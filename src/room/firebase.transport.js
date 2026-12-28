@@ -16,9 +16,15 @@ const NOW = { '.sv': 'timestamp' }; // وقت السيرفر، مش وقت ال�
 const urlOf = (path) => `${FIREBASE_DATABASE_URL.replace(/\/$/, '')}/rooms/${path}.json`;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function request(method, path, data) {
+// urgent: يكمّل حتى لو الصفحة اتقفلت أو الموبايل جمّدها
+async function request(method, path, data, { urgent = false } = {}) {
   const body = data === undefined ? undefined : JSON.stringify(data);
-  const response = await fetch(urlOf(path), { method, body, signal: AbortSignal.timeout?.(REQUEST_TIMEOUT) });
+  const response = await fetch(urlOf(path), {
+    method,
+    body,
+    keepalive: urgent,
+    signal: AbortSignal.timeout?.(REQUEST_TIMEOUT),
+  });
   if (!response.ok) throw new Error(`Firebase ${response.status}`);
   return response.json();
 }
@@ -138,7 +144,12 @@ export function openRoom(code, { onMessage, onAlive, onStatus }) {
   }
 
   return {
-    publish(view) {
+    publish(view, { urgent = false } = {}) {
+      if (urgent) {
+        waiting = null; // دي أحدث
+        request('PUT', `${code}/out/view`, JSON.stringify(view), { urgent }).catch(() => {});
+        return;
+      }
       waiting = JSON.stringify(view);
       flush();
     },
@@ -167,9 +178,14 @@ export function joinRoom(code, key, { onView, onAlive, onGone, onStatus }) {
   let queue = Promise.resolve();
   let sent = 0;
   return {
-    send(message) {
+    send(message, { urgent = false } = {}) {
       // رقم ثابت لكل رسالة، فلو اتبعتت مرتين صاحب القعدة ينفذها مرة
       const id = `${Date.now()}-${String(sent++).padStart(6, '0')}`;
+      if (urgent) {
+        // POST مش محتاج المتصفح يستأذن السيرفر الأول، فبيلحق يتبعت قبل ما الصفحة تتجمّد
+        request('POST', `${code}/in/${key}/msgs`, message, { urgent }).catch(() => {});
+        return;
+      }
       queue = queue
         .then(() => requestWithRetry('PUT', `${code}/in/${key}/msgs/${id}`, message))
         .catch(() => onStatus(false));

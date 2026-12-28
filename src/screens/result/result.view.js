@@ -16,6 +16,7 @@ export function outcome({ player, question: q, text, answer, extra = '', total, 
     escapeHtml(player.name),
     q.via === 'steal' && (q.correct ? 'خطف ناجح' : 'خطف وغلط'),
     q.reason === 'time' && 'الوقت خلص',
+    q.reason === 'away' && 'خرج من اللعبة والسؤال عليه',
     q.lostTurn && 'ضاع منه سؤال',
     total ?? `المجموع ${countUp(player.score - q.points, player.score)}`,
   ];

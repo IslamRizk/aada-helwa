@@ -121,7 +121,7 @@ const codeLine = () =>
 function menuPage() {
   const { view } = session;
   const row = (p, i) => `
-    <div class="${p.online ? '' : 'off'}">${avatar(p)}<span>${escapeHtml(p.name)}<small>${[isMe(i) && 'إنت', i === view.host && 'صاحب القعدة', !p.online && 'فاصل'].filter(Boolean).join('، ')}</small></span>
+    <div class="${p.online ? '' : 'off'}">${avatar(p)}<span>${escapeHtml(p.name)}<small>${[isMe(i) && 'إنت', i === view.host && 'صاحب القعدة', p.away ? 'بره اللعبة' : !p.online && 'فاصل', p.exits > 0 && `خرج ${p.exits === 1 ? 'مرة' : p.exits === 2 ? 'مرتين' : `${p.exits} مرات`}`].filter(Boolean).join('، ')}</small></span>
       ${session.isHost && !isMe(i) ? `<button data-action="kickPlayer" data-id="${escapeHtml(p.id)}">خرّج</button>` : ''}</div>`;
   return `
     ${bar('القعدة', { note: `${view.players.length} في القعدة`, sound: true })}
@@ -157,6 +157,7 @@ const reactions = () =>
 
 function choosingNow(player) {
   const { turn, browsing } = session.view;
+  if (player.away) return [`${nameOf(turn)} بره اللعبة`, 'لو الوقت خلص، السيستم هيتصرف.'];
   if (!player.online) return [`${nameOf(turn)} نته فصل`, 'لو ما رجعش، الدور هيعدّي.'];
   if (browsing) return [`${nameOf(turn)} اختار ${getCategory(browsing).name}`, 'وبيختار الصعوبة'];
   return [`${nameOf(turn)} بيختار القسم`, `السؤال ${player.answered + 1} من ${player.quota}`];
@@ -251,7 +252,7 @@ function questionPhase() {
         : mate || (q.auto ? 'اتأخر، فالسيستم اختار له' : ''));
   return `
     ${top()}
-    ${doing(q.answeredBy, `${nameOf(q.answeredBy)} ${q.typing && !q.choices ? 'بيكتب…' : 'بيفكر'}`, note, clock())}
+    ${doing(q.answeredBy, `${nameOf(q.answeredBy)} ${session.view.players[q.answeredBy].away ? 'بره اللعبة!' : q.typing && !q.choices ? 'بيكتب…' : 'بيفكر'}`, note, clock())}
     ${roomCard({ time: false })}
     ${q.choices ? options(q, false) : ''}
     ${reactions()}
@@ -259,7 +260,15 @@ function questionPhase() {
 }
 
 const wrongTitle = (q) =>
-  q.reason === 'time' ? 'الوقت خلص' : isMe(q.answeredBy) ? 'إجابتك غلط' : `${nameOf(q.answeredBy)} غلط`;
+  q.reason === 'away'
+    ? isMe(q.answeredBy)
+      ? 'خرجت، فالسؤال ضاع'
+      : `${nameOf(q.answeredBy)} خرج، فالسؤال ضاع`
+    : q.reason === 'time'
+      ? 'الوقت خلص'
+      : isMe(q.answeredBy)
+        ? 'إجابتك غلط'
+        : `${nameOf(q.answeredBy)} غلط`;
 
 // لحظة قبل الخطف، الكل يشوف اختار إيه
 function revealPhase() {

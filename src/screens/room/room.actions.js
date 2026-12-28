@@ -219,6 +219,28 @@ function showReaction({ by, kind }) {
   document.body.append(bubble);
 }
 
+function toast(text, seconds = 6) {
+  document.querySelector('.toast')?.remove();
+  const box = document.createElement('div');
+  box.className = 'toast';
+  box.setAttribute('role', 'status');
+  box.innerHTML = text;
+  document.body.append(box);
+  setTimeout(() => box.remove(), seconds * 1000);
+}
+
+// أول ما حد يخرج من اللعبة، الكل يعرف
+function showAway(before) {
+  const { view, me } = session;
+  if (!before || !view || ['lobby', 'final'].includes(view.phase)) return;
+  const wasAway = new Set(before.players.filter((p) => p.away).map((p) => p.id));
+  const left = view.players.filter((p, i) => p.away && i !== me && !wasAway.has(p.id));
+  if (!left.length) return;
+  const names = left.map((p) => escapeHtml(p.name)).join(' و');
+  toast(`${names} بره اللعبة دلوقتي!`, 5);
+  playSound('away');
+}
+
 // حد لبّسني السؤال: إنذار على الشاشة كلها، والدوسة عليه تشيله
 const passedToMe = (view) => view?.question?.via === 'passOn' && view.question.answeredBy === session.me;
 function showDanger(before) {
@@ -248,12 +270,7 @@ function showNewHost(before) {
       : before.players[before.host]?.id === view.players[me]?.id
         ? `القعدة بقت شغالة من موبايل ${now}. نقطك زي ما هي.`
         : `${old} فصل، و${now} مسك القعدة.`;
-  const toast = document.createElement('div');
-  toast.className = 'toast';
-  toast.setAttribute('role', 'status');
-  toast.innerHTML = text;
-  document.body.append(toast);
-  setTimeout(() => toast.remove(), 6000);
+  toast(text);
 }
 
 // اللي مستنيينه أنا؟ التكة وصوت آخر الوقت عنده بس، عشان كذا موبايل في الأوضة ما يعملوش دوشة
@@ -329,6 +346,7 @@ export function startRoomSupport() {
   onRoomChange((before) => {
     if (state.screen !== 'room') return;
     announce(before);
+    showAway(before);
     showNewHost(before);
     if (before?.question?.via !== session.view?.question?.via) showDanger(before);
     render({ scrollToTop: false });

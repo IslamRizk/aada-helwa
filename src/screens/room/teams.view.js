@@ -98,7 +98,7 @@ export function teamStrip(active) {
         <span class="faces">${members
           .slice(0, 3)
           .map((i) => avatar(view.players[i]))
-          .join('')}</span>
+          .join('')}</span>${members.some((m) => view.players[m].away) ? '<u class="away">بره</u>' : ''}
         <span><i></i>${teamName(team)}</span><b dir="ltr">${teamScore(view, team)}</b>
       </div>`;
   });

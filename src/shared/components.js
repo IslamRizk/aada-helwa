@@ -45,7 +45,7 @@ export const strip = (players, active, first = leaders(players.map((p) => p.scor
   <div class="strip">${players
     .map(
       (p, i) =>
-        `<div class="${i === active ? 'on' : ''}${p.online === false ? ' off' : ''}${first[i] ? ' first' : ''}">${first[i] ? crown() : ''}${avatar(p)}<span>${escapeHtml(p.name)}</span><b dir="ltr">${p.score}</b></div>`,
+        `<div class="${i === active ? 'on' : ''}${p.online === false ? ' off' : ''}${first[i] ? ' first' : ''}">${first[i] ? crown() : ''}${avatar(p)}${p.away ? '<u class="away">بره</u>' : ''}<span>${escapeHtml(p.name)}</span><b dir="ltr">${p.score}</b></div>`,
     )
     .join('')}</div>`;
 

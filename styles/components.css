@@ -157,6 +157,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.away {
+  position: absolute;
+  z-index: 1;
+  top: 36px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-decoration: none;
+}
 /* الأول: تاج فوق وشه واسمه على دهبي */
 .strip > div {
   position: relative;
@@ -206,6 +219,13 @@
   border-radius: 20px;
   background: var(--navy);
   color: #fff;
+}
+/* ما يتنسخش ولا يتدوّر عليه بالدوسة الطويلة */
+.qcard,
+.options {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .qcard header {
   display: flex;

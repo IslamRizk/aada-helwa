@@ -21,6 +21,7 @@ import {
   playerByKey,
   publicView,
   setOnline,
+  skipTime,
   takeOver,
   tick,
   unpackView,
@@ -156,9 +157,10 @@ let missed = false; // رسايل وصلت وإحنا بنتأكد، وسايب�
 let recheckUntil = 0;
 let nextCheck = 0;
 
-function publish() {
+// urgent: الصفحة بتتقفل دلوقتي
+function publish({ urgent = false } = {}) {
   const view = publicView(room, Date.now());
-  if (!unsure) link.publish({ ...packView(view), backup: backupOf(room) });
+  if (!unsure) link.publish({ ...packView(view), backup: backupOf(room) }, { urgent });
   showView(view);
   remember();
 }
@@ -250,20 +252,26 @@ function claimRoom() {
   tabs.postMessage(room.code);
 }
 
+// الموبايل كان نايم والعدّاد واقف؟ نتأكد إن القعدة لسه عندنا، والوقت اللي فات ما يتحسبش
+let lastTick = 0;
+function wakeUp() {
+  const now = Date.now();
+  const gap = now - lastTick;
+  lastTick = now;
+  if (gap <= SLEPT) return;
+  unsure = true;
+  skipTime(room, gap);
+  room.players.forEach((_, i) => sawPlayer(i));
+}
+
 function runHost() {
   claimRoom();
   openHostLink();
   room.players.forEach((_, i) => sawPlayer(i));
-  let lastTick = Date.now();
+  lastTick = Date.now();
   clock = setInterval(() => {
+    wakeUp();
     const now = Date.now();
-    const gap = now - lastTick;
-    lastTick = now;
-    if (gap > SLEPT) {
-      unsure = true;
-      if (room.deadline) room.deadline += gap;
-      room.players.forEach((_, i) => sawPlayer(i));
-    }
     if ((unsure || now < recheckUntil) && !checking && now >= nextCheck) checkStillHost();
     if (unsure) return;
     let changed = tick(room, now, state.usedQuestions);
@@ -409,6 +417,29 @@ function reset({ remove }) {
   });
 }
 
+// ---------- خرج من اللعبة أو رجع ----------
+
+let leftAt = 0;
+function tellAway() {
+  if (leftAt || !session.view || session.me < 0) return;
+  leftAt = Date.now();
+  if (!session.isHost) link?.send({ type: 'away', at: leftAt }, { urgent: true });
+  else if (applyAction(room, room.host, { type: 'away', at: leftAt }, leftAt)) publish({ urgent: true });
+}
+function tellBack() {
+  if (!leftAt) return;
+  const now = Date.now();
+  const action = { type: 'back', at: now, seconds: (now - leftAt) / 1000 };
+  leftAt = 0;
+  if (!session.view || session.me < 0) return;
+  if (!session.isHost) {
+    link?.send(action);
+    return;
+  }
+  wakeUp();
+  if (applyAction(room, room.host, action, now)) publish();
+}
+
 function disconnect() {
   reset({ remove: !unsure });
   remember();
@@ -479,6 +510,12 @@ async function keepAwake() {
   }
 }
 export function watchVisibility() {
-  document.addEventListener('visibilitychange', keepAwake);
+  document.addEventListener('visibilitychange', () => {
+    keepAwake();
+    if (document.visibilityState === 'hidden') tellAway();
+    else tellBack();
+  });
+  window.addEventListener('pagehide', tellAway);
+  window.addEventListener('pageshow', tellBack);
   document.addEventListener('click', keepAwake, { passive: true });
 }

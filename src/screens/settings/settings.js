@@ -1,6 +1,6 @@
 // إعدادات اللعبة في الموبايل الواحد والأونلاين
 // عايز تضيف إعداد؟ ضيف سطر هنا، وقيمته الافتراضية في state.js أو createRoom. الـid هو اسم الحقل
-import { QUESTION_COUNTS, ROOM_CHOOSE_TIMES, ROOM_TIME_LIMITS } from '../../core/config.js';
+import { QUESTION_COUNTS, ROOM_CHOOSE_TIMES, ROOM_TIME_LIMITS, ANTI_CHEAT } from '../../core/config.js';
 import { formatQuestions } from '../../shared/text.js';
 import { icon } from '../../services/icons.service.js';
 
@@ -53,6 +53,15 @@ export const roomSettings = (teams) => [
   { id: 'timeLimit', name: 'وقت السؤال', options: ROOM_TIME_LIMITS.map((n) => [n, `${n} ثانية`]) },
   { id: 'chooseTime', name: 'وقت اختيار القسم', options: ROOM_CHOOSE_TIMES.map((n) => [n, `${n} ثانية`]) },
   STEALS,
+  {
+    id: 'antiCheat',
+    name: 'اللي يخرج من اللعبة وعليه سؤال',
+    options: [
+      [ANTI_CHEAT.lose, 'السؤال يضيع'],
+      [ANTI_CHEAT.notify, 'تنبيه بس'],
+      [ANTI_CHEAT.off, 'مقفول'],
+    ],
+  },
 ];
 
 const group = ({ id, name, options }, values) => `

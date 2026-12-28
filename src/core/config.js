@@ -106,6 +106,10 @@ export const ROOM_SECONDS = {
   vote: 10,
 };
 
+// منع الغش: اللي يخرج من اللعبة وعليه سؤال. الكل بيعرف إنه بره في ساعتها، والسماح للعقاب بس
+export const ANTI_CHEAT = { off: 0, notify: 1, lose: 2 };
+export const AWAY_GRACE = 5;
+
 // ردود الفعل اللي بتطير على شاشة الكل. اللي بيتبعت رقمها، فالجديد في الآخر
 export const REACTIONS = ['هههه', 'برافو', 'يا ساتر', 'بسرعة'];
 

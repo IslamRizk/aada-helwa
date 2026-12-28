@@ -1,6 +1,8 @@
 // قواعد الروم. موبايل صاحب الروم هو اللي بيشغّلها، والباقيين بيبعتوا اللي عايزين يعملوه.
 // كل دالة بتاخد الوقت (now) من بره، عشان تتختبر من غير انتظار
 import {
+  ANTI_CHEAT,
+  AWAY_GRACE,
   COMFORT,
   HARD,
   IMPOSSIBLE,
@@ -59,6 +61,7 @@ export const createRoom = (code) => ({
     chooseTime: 30, // لو خلص، السيستم يختار له
     maxSteals: 999,
     noRepeatCategory: 0,
+    antiCheat: ANTI_CHEAT.lose,
     teams: 0, // 1: فرق، شوف teams.js
     teamCount: 2,
     teamQuestions: 10, // كل فرقة، والرقم الفعلي أقرب واحد يتقسم بالتساوي
@@ -82,6 +85,7 @@ const freshScore = () => ({
   usedCategories: [], // لو منع تكرار القسم مفتوح
   usedHelps: {},
   history: [],
+  exits: 0, // خرج من اللعبة كام مرة وهي شغالة
 });
 
 // key سري بين اللاعب وصاحب الروم، و id ظاهر للكل. الروم بتحفظ بصمة الـkey بس،
@@ -108,6 +112,7 @@ export function joinRoom(room, { key: secret, id, name, avatar }, now = 0) {
       .slice(0, 18) || 'لاعب';
   if (known) {
     Object.assign(known, { name: cleanName, avatar: cleanAvatar(avatar) });
+    comeBack(room, room.players.indexOf(known), now); // قفل اللعبة وفتحها تاني
     setOnline(room, room.players.indexOf(known), true, now);
     return true;
   }
@@ -241,6 +246,7 @@ function drawQuestion(room, category, level, used, now) {
   };
   room.phase = 'question';
   room.deadline = now + room.settings.timeLimit * 1000;
+  room.question.since = now;
 }
 
 // ---------- الإجابة ----------
@@ -306,6 +312,53 @@ function submitTyped(room, typed, now) {
   return true;
 }
 
+// ---------- منع الغش ----------
+// away: بره اللعبة دلوقتي. question.leftAt: خرج إمتى واللي عليه السؤال هو، و0 لو موجود. goneFor: مجموع اللي فات
+
+const isAnswering = (room, i) => room.phase === 'question' && room.question.answeredBy === i;
+const isPlaying = (room) => !['lobby', 'final'].includes(room.phase);
+
+function goAway(room, i, now) {
+  const player = room.players[i];
+  player.away = true;
+  if (isPlaying(room)) player.exits++;
+  if (isAnswering(room, i)) room.question.leftAt = now;
+}
+
+function loseQuestion(room, now) {
+  room.question.typed = '';
+  judge(room, false, now, { reason: 'away' });
+}
+
+const losesIfAway = (room) => room.settings.antiCheat === ANTI_CHEAT.lose;
+const goneTooLong = (room, now) =>
+  room.phase === 'question' &&
+  losesIfAway(room) &&
+  room.question.leftAt > 0 &&
+  (room.question.goneFor ?? 0) + now - room.question.leftAt >= AWAY_GRACE * 1000;
+
+function comeBack(room, i, now) {
+  room.players[i].away = false;
+  const q = room.question;
+  if (!isAnswering(room, i) || !q.leftAt) return;
+  if (goneTooLong(room, now)) {
+    loseQuestion(room, now);
+    return;
+  }
+  // بيتجمع، عشان محدش يخرج 4 ثواني كذا مرة
+  q.goneFor = (q.goneFor ?? 0) + now - q.leftAt;
+  q.leftAt = 0;
+}
+
+// اللعبة كانت واقفة (موبايل صاحب القعدة كان نايم): الوقت ده ما يتحسبش على حد غيره
+export function skipTime(room, gap) {
+  if (room.deadline) room.deadline += gap;
+  const q = room.question;
+  if (!q) return;
+  q.since += gap;
+  if (q.leftAt && q.answeredBy !== room.host) q.leftAt += gap;
+}
+
 // ---------- التصويت ----------
 
 const voters = (room) =>
@@ -366,6 +419,7 @@ function giveToFastest(room, now) {
     lostTurn: false,
     claims: [],
   });
+  Object.assign(q, { since: now, leftAt: 0, goneFor: 0 });
   room.phase = 'question';
   room.deadline = now + ROOM_SECONDS.stealAnswer * 1000;
 }
@@ -385,7 +439,7 @@ const HELPS = {
   passOn(room, q, { to }, now) {
     const target = room.players[to];
     if (!target?.online || to === room.turn || sameTeam(room, to, room.turn) || q.doubled) return false;
-    Object.assign(q, { via: 'passOn', answeredBy: to, typing: false });
+    Object.assign(q, { via: 'passOn', answeredBy: to, typing: false, since: now, leftAt: 0, goneFor: 0 });
     owner(room).passes++;
     room.deadline = now + (room.settings.timeLimit + ROOM_SECONDS.danger) * 1000;
     return true;
@@ -580,6 +634,28 @@ const ACTIONS = {
     nextTurn(room, now);
     return true;
   },
+  // at: ساعة موبايله هو، عشان لو «خرج» وصلت بعد «رجع» ما نصدقهاش
+  away(room, player, { at }, now) {
+    const p = room.players[player];
+    if (room.settings.antiCheat === ANTI_CHEAT.off || p.away || !(at > (p.seenAt ?? 0))) return false;
+    p.seenAt = at;
+    goAway(room, player, now);
+    return true;
+  },
+  // seconds: غاب قد إيه. مهمة لو رسالة الخروج ما وصلتش
+  back(room, player, { at, seconds }, now) {
+    const p = room.players[player];
+    if (room.settings.antiCheat === ANTI_CHEAT.off || !(at > (p.seenAt ?? 0))) return false;
+    p.seenAt = at;
+    if (!p.away) {
+      const left = now - seconds * 1000;
+      goAway(room, player, left);
+      // السؤال جاله وهو بره أصلًا، فما شافوش
+      if (isAnswering(room, player) && left < room.question.since) room.question.leftAt = 0;
+    }
+    comeBack(room, player, now);
+    return true;
+  },
   // id مش رقم، لأن الأرقام ممكن تتغير لحد ما يأكد
   kick(room, player, { id }, now) {
     const i = room.players.findIndex((p) => p.id === id);
@@ -590,6 +666,7 @@ const ACTIONS = {
   // خرج بإيده: قبل البداية مكانه يفضى، وفي نص اللعب مكانه ونقطه محفوظين لو رجع
   leave(room, player, _, now) {
     if (player === room.host) return false;
+    room.players[player].away = false;
     if (room.phase === 'lobby') removePlayer(room, player, now);
     else setOnline(room, player, false, now);
     return true;
@@ -611,6 +688,11 @@ export function applyAction(room, player, action, now, used) {
 
 // بتتنادى كل ربع ثانية: وقت السؤال أو الخطف أو التصويت خلص؟
 export function tick(room, now, used = {}) {
+  // نص ثانية زيادة عشان رسالة «رجعت» تلحق توصل
+  if (goneTooLong(room, now - 500)) {
+    loseQuestion(room, now);
+    return true;
+  }
   if (!room.deadline || now < room.deadline) return false;
   if (room.phase === 'choosing') chooseForHim(room, now, used);
   else if (room.phase === 'question') judge(room, false, now, { reason: 'time' });
@@ -681,7 +763,7 @@ function publicQuestion(room, q) {
     voteResult: q.voted ?? null,
     // آخر إجابة غلط، عشان الكل يشوف اختار إيه وقت الخطف
     wrong:
-      ['reveal', 'steal'].includes(room.phase) && q.reason !== 'time'
+      ['reveal', 'steal'].includes(room.phase) && !['time', 'away'].includes(q.reason)
         ? (answers[q.wrongPicks.at(-1)] ?? q.typed ?? '')
         : '',
     typing: Boolean(q.typing),
@@ -758,6 +840,7 @@ export function takeOver({ backup, ...packed }, host, now) {
     room.phase
   ];
   room.deadline = seconds ? now + seconds * 1000 : 0;
+  if (room.question) Object.assign(room.question, { since: now, leftAt: room.question.leftAt ? now : 0 });
   hurryAbsent(room, now);
   return room;
 }

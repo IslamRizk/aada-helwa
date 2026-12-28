@@ -10,6 +10,7 @@ import {
   packView,
   publicView,
   setOnline,
+  skipTime,
   takeOver,
   tick,
   unpackView,
@@ -460,6 +461,8 @@ test('خروج عشوائي في ألعاب كتير: اللعبة دايمًا 
       now += Math.random() < 0.5 ? 500 : 1e5;
       const any = Math.floor(Math.random() * room.players.length);
       const roll = Math.random();
+      if (Math.random() < 0.1) act(any, 'away', { at: now }, now);
+      if (Math.random() < 0.1) act(any, 'back', { at: now, seconds: Math.random() * 20 }, now);
       if (roll < 0.03) act(room.host, 'kick', { id: room.players[any].id }, now);
       else if (roll < 0.06) setOnline(room, any, any === room.host || Math.random() < 0.7, now);
       else if (room.phase === 'choosing') act(room.turn, 'choose', { category: 'geo', level: i % 3 }, now);
@@ -478,6 +481,76 @@ test('خروج عشوائي في ألعاب كتير: اللعبة دايمًا 
       assert.equal(JSON.stringify(takeOver(packed, 0, now)), JSON.stringify(takeOver(sent, 0, now)));
     }
   }
+});
+
+test('منع الغش: الكل يعرف في ساعتها، وبعد 5 ثواني السؤال يضيع ويتخطف', () => {
+  const game = newGame();
+  const { room, act } = game;
+  typedQuestion(game);
+  // حد مش عليه السؤال: تنبيه من غير عقاب
+  act(1, 'away', { at: 100 }, 1000);
+  assert.equal(publicView(room, 1000).players[1].away, true);
+  tick(room, 20000);
+  assert.equal(room.phase, 'question');
+  act(1, 'back', { at: 200, seconds: 19 }, 20000);
+  assert.deepEqual([room.players[1].away, room.players[1].exits], [false, 1]);
+  // صاحب السؤال: 3 ثواني وبعدها 3 تانيين
+  act(0, 'away', { at: 100 }, 21000);
+  assert.equal(publicView(room, 21000).players[0].away, true);
+  act(0, 'back', { at: 200, seconds: 3 }, 24000);
+  tick(room, 24000);
+  assert.equal(room.phase, 'question');
+  act(0, 'away', { at: 150 }, 24100); // رسالة قديمة وصلت متأخرة
+  assert.equal(room.players[0].away, false);
+  act(0, 'away', { at: 300 }, 25000);
+  tick(room, 27000);
+  assert.equal(room.phase, 'question');
+  tick(room, 27600);
+  assert.equal(room.phase, 'reveal');
+  assert.equal(room.question.reason, 'away');
+  assert.equal(publicView(room, 27600).question.wrong, '');
+  assert.deepEqual(scores(room), [-1, 0, 0]);
+  tick(room, 30000);
+  assert.deepEqual(publicView(room, 30000).question.thieves, [1, 2]);
+  // اللي خطف وخرج هو كمان
+  act(1, 'steal', { reaction: 1 }, 30000);
+  tick(room, 31000);
+  act(1, 'away', { at: 900 }, 32000);
+  tick(room, 37600);
+  assert.deepEqual([room.question.reason, room.players[1].score, room.players[1].answered], ['away', -2, 1]);
+});
+
+test('منع الغش: رسالة الخروج ما وصلتش، واللي كان بره قبل السؤال، والإعدادات التانية', () => {
+  const start = (antiCheat) => {
+    const game = newGame();
+    game.room.settings.antiCheat = antiCheat;
+    typedQuestion(game);
+    return game;
+  };
+  let { room, act } = start(2);
+  act(0, 'back', { at: 500, seconds: 8 }, 10000);
+  assert.deepEqual([room.phase, room.question.reason, room.players[0].exits], ['reveal', 'away', 1]);
+  ({ room, act } = start(2));
+  act(0, 'back', { at: 500, seconds: 30 }, 10000); // خرج قبل ما السؤال ييجي له
+  assert.equal(room.phase, 'question');
+  ({ room, act } = start(1));
+  act(0, 'away', { at: 1 }, 0);
+  assert.equal(publicView(room, 0).players[0].away, true);
+  tick(room, 30000);
+  assert.equal(room.phase, 'question');
+  ({ room, act } = start(0));
+  assert.equal(act(0, 'away', { at: 1 }, 0), false);
+  // قفل اللعبة وفتحها بعد 8 ثواني
+  ({ room, act } = start(2));
+  act(0, 'away', { at: 1 }, 1000);
+  joinRoom(room, { key: 'k0', id: 'p0', name: 'أ', avatar: 0 }, 9000);
+  assert.deepEqual([room.phase, room.question.reason, room.players[0].away], ['reveal', 'away', false]);
+  // موبايل صاحب القعدة نام: الوقت ده عليه هو بس
+  ({ room, act } = start(2));
+  act(0, 'away', { at: 1 }, 1000);
+  skipTime(room, 60000);
+  act(0, 'back', { at: 2, seconds: 60 }, 61000);
+  assert.equal(room.question.reason, 'away');
 });
 
 test('أسامي الفرق: صاحب القعدة بس يكتبها، وبتوصل للكل وبتفضل بعد النقل', () => {
@@ -519,7 +592,10 @@ test('صاحب القعدة فصل: موبايل تاني يكمّل من نفس
   assert.equal(moved.epoch, 1);
   assert.equal(moved.players[0].online, false);
   assert.deepEqual(scores(moved), [3, 0, 0]);
-  assert.deepEqual(moved.question, JSON.parse(JSON.stringify(room.question)));
+  const { since, leftAt, ...same } = moved.question;
+  assert.deepEqual([since, leftAt], [50000, 0]);
+  const { since: _, ...sentQuestion } = JSON.parse(JSON.stringify(room.question));
+  assert.deepEqual(same, sentQuestion);
   const go = (player, type, data = {}, now = 50000) => applyAction(moved, player, { type, ...data }, now, {});
   assert.equal(go(1, 'type', { answer }), true);
   assert.deepEqual(scores(moved), [3, 3, 0]);
