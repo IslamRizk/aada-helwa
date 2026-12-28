@@ -1,11 +1,12 @@
 // شاشات الفرق في الأونلاين: التقسيم، شريط النقط، والنتيجة
-import { ROOM_TEAMS } from '../../core/config.js';
+import { ROOM_TEAMS, TEAM_NAME_LENGTH } from '../../core/config.js';
 import { session } from '../../room/room.service.js';
 import {
   NO_TEAM,
   activeTeams,
   membersOf,
   mostTeams,
+  nameOfTeam,
   quotas,
   teamCounts,
   teamQuestions,
@@ -17,7 +18,7 @@ import { avatar, bar, button } from '../../shared/components.js';
 import { escapeHtml, formatPoints, formatQuestions } from '../../shared/text.js';
 import { awardsList, winnerFaces } from '../final/final.view.js';
 
-export const teamName = (team) => `الفرقة ${ROOM_TEAMS[team].name}`;
+export const teamName = (team) => escapeHtml(nameOfTeam(session.view, team));
 const colors = (team) => `--team:${ROOM_TEAMS[team].color};--on-team:${ROOM_TEAMS[team].text}`;
 
 export const teamTotal = (team) => `${teamName(team)} <span dir="ltr">${teamScore(session.view, team)}</span>`;
@@ -32,6 +33,9 @@ const member = (i, editable) => {
   return `<button class="member" data-action="holdPlayer" data-player="${i}" data-drag="${i}" aria-pressed="${session.held === i}">${content}</button>`;
 };
 
+const nameInput = (team) => `
+  <label>${icon('ui/edit')}<input id="team-name-${team}" data-room="teamName" data-team="${team}" maxlength="${TEAM_NAME_LENGTH}" autocomplete="off" enterkeyhint="done" value="${escapeHtml(session.view.teamNames[team])}" placeholder="${ROOM_TEAMS[team].name}" aria-label="اسم ${ROOM_TEAMS[team].name}"></label>`;
+
 function teamCard(team, counts, editable) {
   const { view, held } = session;
   const members = membersOf(view, team);
@@ -40,9 +44,9 @@ function teamCard(team, counts, editable) {
   const remove = editable && !members.length && view.settings.teamCount > 2;
   return `
     <section class="team" data-team="${team}" style="${colors(team)}"${editable && held >= 0 ? ' data-action="putInTeam"' : ''}>
-      <header><h2>${teamName(team)}</h2>
+      <header>${editable ? nameInput(team) : `<h2>${teamName(team)}</h2>`}
         ${!teamsProblem(view) ? `<span>${each.join(' أو ')} لكل واحد</span>` : ''}
-        ${remove ? `<button data-action="removeTeam" data-team="${team}" aria-label="شيل ${teamName(team)}">${icon('ui/close')}</button>` : ''}</header>
+        ${remove ? `<button data-action="removeTeam" data-team="${team}" aria-label="شيل ${ROOM_TEAMS[team].name}">${icon('ui/close')}</button>` : ''}</header>
       <div class="members">${members.map((i) => member(i, editable)).join('')}
         ${editable && held >= 0 && !members.includes(held) ? `<button class="member put" data-action="putInTeam" data-team="${team}"><i>${icon('ui/plus')}</i><span>حطه هنا</span></button>` : ''}
         ${!members.length && held < 0 ? '<p>لسه فاضية</p>' : ''}</div>
@@ -69,7 +73,7 @@ export function teamsPage() {
       `<button data-action="setSetting" data-setting="teamQuestions" data-value="${n}" aria-pressed="${n === count}">${n}</button>`,
   );
   return `
-    ${bar('قسّم الفرق', { note: 'اسحب اللاعب لفرقته، أو دوس عليه ثم عليها' })}
+    ${bar('قسّم الفرق', { note: 'اسحب كل لاعب لفرقته، واكتب اسمها' })}
     ${teamsBoard({ editable: true })}
     <div class="grow"></div>
     ${problem ? '' : `<div class="count"><h2>كل فرقة تاخد كام سؤال؟</h2><div class="seg">${options.join('')}</div></div>`}
@@ -92,7 +96,7 @@ export function teamStrip(active) {
           .slice(0, 3)
           .map((i) => avatar(view.players[i]))
           .join('')}</span>
-        <span><i></i>${ROOM_TEAMS[team].name}</span><b dir="ltr">${teamScore(view, team)}</b>
+        <span><i></i>${teamName(team)}</span><b dir="ltr">${teamScore(view, team)}</b>
       </div>`;
   });
   return `<div class="strip team-strip">${chips.join('')}</div>`;
@@ -119,7 +123,7 @@ export function teamsSummary() {
   const title =
     best.length > 1
       ? `تعادل بين ${best.map((t) => teamName(t.team)).join(' و')}`
-      : `مبروك للفرقة ${ROOM_TEAMS[best[0].team].name}!`;
+      : `مبروك ${teamName(best[0].team)}!`;
   return `
     ${winnerFaces(byScore(best[0].team))}
     <div class="final-title"><h1>${title}</h1><p>${formatPoints(ranked[0].score)}</p></div>

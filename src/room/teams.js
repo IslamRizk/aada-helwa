@@ -15,6 +15,9 @@ export const mostTeams = (room) => Math.min(ROOM_TEAMS.length, Math.floor(room.p
 export const sameTeam = (room, a, b) =>
   inTeams(room) && room.players[a].team !== NO_TEAM && room.players[a].team === room.players[b].team;
 
+// الاسم زي ما اتكتب، فلازم يعدي على escapeHtml قبل ما يترسم
+export const nameOfTeam = (room, team) => room.teamNames?.[team]?.trim() || ROOM_TEAMS[team].name;
+
 export const teamScore = (room, team) => membersOf(room, team).reduce((sum, i) => sum + room.players[i].score, 0);
 
 // اللي ناقص قبل ما يبدأوا، أو '' لو كله تمام

@@ -158,9 +158,10 @@ export function submitRoomAnswer() {
   if (answer) send('type', { answer });
 }
 
-export function roomInput(field, value) {
+export function roomInput({ room: field, team }, value) {
   if (field === 'name') profile.name = value;
   else if (field === 'code') session.code = value;
+  else if (field === 'teamName') send('nameTeam', { team: Number(team), name: value });
   else if (field === 'draft') {
     session.draft = value;
     if (value.trim() && !session.view?.question?.typing && !session.typingSent) {

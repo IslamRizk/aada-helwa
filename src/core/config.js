@@ -98,12 +98,13 @@ export const ROOM_SECONDS = { offline: 28, takeover: 60, reveal: 1.8, steal: 10,
 // ردود الفعل اللي بتطير على شاشة الكل. اللي بيتبعت رقمها، فالجديد في الآخر
 export const REACTIONS = ['هههه', 'برافو', 'يا ساتر', 'بسرعة'];
 
-// فرق الأونلاين بالترتيب
+// فرق الأونلاين بالترتيب. الاسم ده لو صاحب القعدة ما كتبش اسم، واللون للتمييز بس
+export const TEAM_NAME_LENGTH = 18;
 export const ROOM_TEAMS = [
-  { name: 'الكحلي', color: '#14365f', text: '#fff' },
-  { name: 'الدهبي', color: '#e0ad4f', text: '#0e1f36' },
-  { name: 'الخضرا', color: '#14664a', text: '#fff' },
-  { name: 'النبيتي', color: '#7a2e3f', text: '#fff' },
-  { name: 'التركواز', color: '#1f6b78', text: '#fff' },
-  { name: 'البني', color: '#6b5138', text: '#fff' },
+  { name: 'الفريق الأول', color: '#14365f', text: '#fff' },
+  { name: 'الفريق التاني', color: '#e0ad4f', text: '#0e1f36' },
+  { name: 'الفريق التالت', color: '#14664a', text: '#fff' },
+  { name: 'الفريق الرابع', color: '#7a2e3f', text: '#fff' },
+  { name: 'الفريق الخامس', color: '#1f6b78', text: '#fff' },
+  { name: 'الفريق السادس', color: '#6b5138', text: '#fff' },
 ];

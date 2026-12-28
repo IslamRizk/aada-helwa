@@ -12,6 +12,8 @@ import {
   ROOM_CHOICE_POINTS,
   ROOM_MAX_PLAYERS,
   ROOM_SECONDS,
+  ROOM_TEAMS,
+  TEAM_NAME_LENGTH,
 } from '../core/config.js';
 import { acceptedAnswers, canBeTyped, categories, getCategory } from '../questions/index.js';
 import { cleanAvatar } from '../shared/avatars.js';
@@ -60,6 +62,7 @@ export const createRoom = (code) => ({
     teamCount: 2,
     teamQuestions: 10, // كل فرقة، والرقم الفعلي أقرب واحد يتقسم بالتساوي
   },
+  teamNames: ROOM_TEAMS.map(() => ''), // اللي صاحب القعدة كتبه. الفاضي ياخد الاسم الجاهز
   lastInTeam: {}, // آخر واحد لعب من كل فرقة
   question: null,
   deadline: 0,
@@ -381,7 +384,14 @@ const ACTIONS = {
     if (player !== room.host || room.phase !== 'lobby' || room.settings.teamCount <= 2) return false;
     if (!(team >= 0 && team < room.settings.teamCount) || membersOf(room, team).length) return false;
     for (const p of room.players) if (p.team > team) p.team--;
+    room.teamNames.splice(team, 1);
+    room.teamNames.push('');
     room.settings.teamCount--;
+    return true;
+  },
+  nameTeam(room, player, { team, name }) {
+    if (player !== room.host || room.phase !== 'lobby' || !(team >= 0 && team < room.settings.teamCount)) return false;
+    room.teamNames[team] = String(name ?? '').slice(0, TEAM_NAME_LENGTH);
     return true;
   },
   start(room, player, _, now) {
@@ -526,6 +536,7 @@ export function publicView(room, now) {
     browsing: room.browsing ?? '',
     reactions: room.reactions ?? [],
     settings: room.settings,
+    teamNames: room.teamNames,
     remaining: room.deadline ? Math.max(0, room.deadline - now) : 0,
     next: room.phase === 'lobby' || room.phase === 'final' ? -1 : nextPlayer({ ...room, players: after }),
     players: room.players.map(({ key, ...p }, i) => ({ ...p, usedHelps: usedHelpsOf(room, i) })),
@@ -591,6 +602,7 @@ export function takeOver({ backup, ...view }, host, now) {
     phase: view.phase,
     turn: view.turn,
     settings: view.settings,
+    teamNames: view.teamNames ?? createRoom('').teamNames,
     host,
     epoch: view.epoch + 1,
     players: view.players.map((p, i) => ({ ...p, key: keys[i], online: p.online && i !== view.host })),

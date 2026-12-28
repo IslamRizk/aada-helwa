@@ -31,14 +31,16 @@ document.addEventListener('submit', (event) => {
 
 document.addEventListener('input', ({ target }) => {
   const { name, room, faceName } = target.dataset;
-  if (room) roomInput(room, target.value);
+  if (room) roomInput(target.dataset, target.value);
   else if (name) state.players[name].name = target.value;
   else if (faceName !== undefined) faceOwner().name = target.value;
   saveState();
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Enter' || !event.target.dataset?.name) return;
+  if (event.key !== 'Enter') return;
+  if (event.target.dataset?.room === 'teamName') event.target.blur();
+  if (!event.target.dataset?.name) return;
   event.preventDefault();
   nextName(Number(event.target.dataset.name));
 });

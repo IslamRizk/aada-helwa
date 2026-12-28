@@ -15,7 +15,10 @@ const byId = (id) => document.getElementById(id);
 const THEME_COLORS = { light: '#f2f4f7', navy: '#14365f', ok: '#14664a', bad: '#a8322c' };
 let countdown;
 let lastView = '';
-let lastHtml = '';
+let lastShape = '';
+
+// الخانة فيها خلاص اللي اتكتب، فمش بنرسمها تاني مع كل حرف: ده بيقطع كيبورد الموبايل
+const shapeOf = (html) => html.replace(/(<input[^>]*?) value="[^"]*"/g, '$1');
 
 // بيتغير لما الشاشة أو السؤال أو اللي بيجاوب يتغير، عشان نعرف نشغّل حركة الدخول
 function viewKey() {
@@ -36,11 +39,12 @@ export function render({ scrollToTop = true } = {}) {
   const themeName = typeof theme === 'function' ? theme() : theme;
   const screen = byId('screen');
   const html = view();
-  if (!keepSame || isNewView || html !== lastHtml)
+  const shape = shapeOf(html);
+  if (!keepSame || isNewView || shape !== lastShape)
     replaceContent(screen, html + (html.includes('class="winner"') && isNewView ? confetti() : ''));
   document.body.dataset.theme = themeName;
   document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[themeName];
-  lastHtml = html;
+  lastShape = shape;
 
   if (isNewView) {
     playEntrance(screen);

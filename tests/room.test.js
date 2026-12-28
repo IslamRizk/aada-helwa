@@ -11,7 +11,7 @@ import {
   takeOver,
   tick,
 } from '../src/room/room-game.js';
-import { quotas, teamCounts, teamsProblem } from '../src/room/teams.js';
+import { nameOfTeam, quotas, teamCounts, teamsProblem } from '../src/room/teams.js';
 import { ROOM_SECONDS } from '../src/core/config.js';
 import { checkAnswer } from '../src/room/answer-check.js';
 import { canBeTyped, getCategory } from '../src/questions/index.js';
@@ -311,6 +311,28 @@ test('تقسيم الفرق: صاحب القعدة بس، وما تبدأش نا
   joinRoom(room, { key: 'new', id: 'new', name: 'جديد', avatar: 0 });
   assert.equal(room.players[4].quota, 0);
   assert.notEqual(room.players[4].team, -1);
+});
+
+test('أسامي الفرق: صاحب القعدة بس يكتبها، وبتوصل للكل وبتفضل بعد النقل', () => {
+  const { room, act } = teamGame([2, 2, 2]);
+  assert.equal(act(1, 'nameTeam', { team: 0, name: 'هاك' }), false);
+  assert.equal(act(0, 'nameTeam', { team: 3, name: 'برة' }), false);
+  assert.equal(act(0, 'nameTeam', { team: 'length', name: 'x' }), false);
+  assert.equal(act(0, 'nameTeam', { team: 2, name: `ولاد العم${'م'.repeat(200)}` }), true);
+  assert.equal(room.teamNames[2].length, 18);
+  act(0, 'nameTeam', { team: 1, name: '   ' });
+  act(0, 'nameTeam', { team: 2, name: 'ولاد العم' });
+  const names = (r) => [0, 1, 2].map((t) => nameOfTeam(r, t));
+  assert.deepEqual(names(publicView(room, 0)), ['الفريق الأول', 'الفريق التاني', 'ولاد العم']);
+  const sent = JSON.parse(JSON.stringify({ ...publicView(room, 0), backup: backupOf(room) }));
+  assert.deepEqual(names(takeOver(sent, 1, 0)), names(room));
+  // فرقة اتشالت: الاسم يفضل مع أصحابه
+  act(0, 'assign', { who: 2, team: 0 });
+  act(0, 'assign', { who: 3, team: 0 });
+  act(0, 'removeTeam', { team: 1 });
+  assert.deepEqual(names(room), ['الفريق الأول', 'ولاد العم', 'الفريق التالت']);
+  act(0, 'start');
+  assert.equal(act(0, 'nameTeam', { team: 0, name: 'بعد البداية' }), false);
 });
 
 test('صاحب القعدة فصل: موبايل تاني يكمّل من نفس السؤال وبنفس النقط، والقديم يرجع لاعب عادي', () => {
