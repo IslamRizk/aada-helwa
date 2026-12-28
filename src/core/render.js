@@ -44,6 +44,7 @@ export function render({ scrollToTop = true } = {}) {
 
   if (isNewView) {
     playEntrance(screen);
+    runCounters(screen);
     if (state.screen === 'question' && state.readAloud && !state.question.call) speakQuestion();
   }
   lastView = viewKey();
@@ -64,6 +65,22 @@ function replaceContent(screen, html) {
   if (!typing || !byId(id)) return;
   byId(id).focus({ preventScroll: true });
   byId(id).setSelectionRange?.(selectionStart, selectionStart);
+}
+
+const COUNT_TIME = 600;
+function runCounters(screen) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const el of screen.querySelectorAll('[data-from]')) {
+    const from = Number(el.dataset.from);
+    const to = Number(el.dataset.to);
+    const start = performance.now();
+    const step = (now) => {
+      const part = Math.min(1, Math.max(0, now - start) / COUNT_TIME);
+      el.textContent = Math.round(from + (to - from) * part);
+      if (part < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
 }
 
 function playEntrance(screen) {

@@ -30,7 +30,7 @@ globalThis.document = {
   activeElement: null,
   body: { append() {}, dataset: {} },
 };
-globalThis.window = { scrollTo() {}, addEventListener() {} };
+globalThis.window = { matchMedia: () => ({ matches: true }), scrollTo() {}, addEventListener() {} };
 globalThis.history = { state: null, pushState() {}, back() {} };
 
 buildFromDisk();

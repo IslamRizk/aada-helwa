@@ -78,3 +78,12 @@ export function bestCategory(player) {
   for (const h of player.history) if (h.correct) totals[h.category] = (totals[h.category] || 0) + h.points;
   return Object.keys(totals).sort((a, b) => totals[b] - totals[a])[0];
 }
+
+// طلع كام مركز بعد السؤال ده؟ scores: النقط دلوقتي، وi اللي كسب points. '' لو مكانه زي ما هو
+export function climbed(scores, i, points) {
+  if (points <= 0) return '';
+  const place = (score) => 1 + scores.filter((s, j) => j !== i && s > score).length;
+  const now = place(scores[i]);
+  if (now === place(scores[i] - points)) return '';
+  return now === 1 ? 'طلع الأول!' : `طلع للمركز ${now}`;
+}

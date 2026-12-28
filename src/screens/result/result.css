@@ -33,3 +33,11 @@
     transform: scale(1.12);
   }
 }
+.outcome .climb {
+  padding: 6px 18px;
+  border-radius: 20px;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+  animation: pop 0.45s 0.35s ease-out backwards;
+}

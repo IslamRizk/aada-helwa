@@ -1,6 +1,7 @@
 import { nextPlayerIndex } from '../../core/game.js';
 import { questionText, state } from '../../core/state.js';
-import { avatar, button } from '../../shared/components.js';
+import { climbed } from '../../core/stats.js';
+import { avatar, button, countUp } from '../../shared/components.js';
 import { escapeHtml, signed } from '../../shared/text.js';
 
 function nextLabel() {
@@ -10,13 +11,13 @@ function nextLabel() {
 }
 
 // بتتعرض في الأونلاين برضه. extra: سطر زيادة تحت الإجابة. total: بدل مجموع اللاعب، للفرق
-export function outcome({ player, question: q, text, answer, extra = '', total }) {
+export function outcome({ player, question: q, text, answer, extra = '', total, climb = '' }) {
   const details = [
     escapeHtml(player.name),
     q.via === 'steal' && (q.correct ? 'خطف ناجح' : 'خطف وغلط'),
     q.reason === 'time' && 'الوقت خلص',
     q.lostTurn && 'ضاع منه سؤال',
-    total ?? `المجموع <span dir="ltr">${player.score}</span>`,
+    total ?? `المجموع ${countUp(player.score - q.points, player.score)}`,
   ];
   return `
     <div class="outcome">
@@ -24,6 +25,7 @@ export function outcome({ player, question: q, text, answer, extra = '', total }
       <h1>${q.comment}</h1>
       <b dir="ltr">${signed(q.points)}</b>
       <p>${details.filter(Boolean).join('، ')}</p>
+      ${climb ? `<p class="climb">${climb}</p>` : ''}
     </div>
     <div class="answer"><p>${text}</p><b>${answer}</b>${extra}</div>`;
 }
@@ -31,7 +33,12 @@ export function outcome({ player, question: q, text, answer, extra = '', total }
 export function resultView() {
   const q = state.question;
   const [text, answer] = questionText();
+  const climb = climbed(
+    state.players.map((p) => p.score),
+    q.answeredBy,
+    q.points,
+  );
   return `
-    ${outcome({ player: state.players[q.answeredBy], question: q, text, answer })}
+    ${outcome({ player: state.players[q.answeredBy], question: q, text, answer, climb })}
     ${button('nextTurn', nextLabel())}`;
 }

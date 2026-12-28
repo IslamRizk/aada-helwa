@@ -11,6 +11,7 @@ import {
   stealQuestion,
 } from '../src/core/game.js';
 import { migrateV5 } from '../src/core/migrate.js';
+import { climbed } from '../src/core/stats.js';
 import { state } from '../src/core/state.js';
 import { buildFromDisk } from '../tools/questions.js';
 
@@ -130,4 +131,11 @@ test('الألعاب المحفوظة من النسخة القديمة بتتح�
   assert.deepEqual(s.players[0].history[0], { category: 'geo', level: 1, points: 3, via: 'passOn', correct: true });
   assert.deepEqual(s.question.call, { name: 'بابا', secondsLeft: 9 });
   assert.equal(s.question.via, 'passOn');
+});
+
+test('طلع في الترتيب', () => {
+  assert.equal(climbed([5, 3, 9], 2, 5), 'طلع الأول!');
+  assert.equal(climbed([5, 6, 9], 1, 3), 'طلع للمركز 2');
+  assert.equal(climbed([5, 3, 9], 2, 1), '');
+  assert.equal(climbed([5, 3, 9], 0, -1), '');
 });

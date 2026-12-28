@@ -35,6 +35,9 @@ export function bar(title, { note = '', player = null, back = true, menu = false
     </div>`;
 }
 
+// رقم بيعدّ قدامك. الحركة نفسها في render.js
+export const countUp = (from, to) => `<span dir="ltr" data-from="${from}" data-to="${to}">${to}</span>`;
+
 // نقط كل اللاعيبة. active: رقم اللي عليه الدور أو بيجاوب
 export const strip = (players, active) => `
   <div class="strip">${players

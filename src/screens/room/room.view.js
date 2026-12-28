@@ -1,14 +1,15 @@
 // شاشات الأونلاين. كل موبايل بيرسم نفس الحالة (session.view) بس حسب هو مين
 import { LEVELS, REACTIONS, ROOM_CHOICE_POINTS } from '../../core/config.js';
+import { climbed } from '../../core/stats.js';
 import { getCategory } from '../../questions/index.js';
 import { availableCategories } from '../../room/room-game.js';
-import { inTeams, sameTeam, teamQuestions, teamsProblem } from '../../room/teams.js';
+import { activeTeams, inTeams, sameTeam, teamQuestions, teamScore, teamsProblem } from '../../room/teams.js';
 import { profile, secondsLeft, session } from '../../room/room.service.js';
 import { icon } from '../../services/icons.service.js';
 import { face } from '../../shared/avatars.js';
 import { avatar, bar, button, card, roundButton, strip } from '../../shared/components.js';
 import { escapeHtml, formatQuestions, signed } from '../../shared/text.js';
-import { categoryTiles } from '../category/category.view.js';
+import { categoryTiles, questionNumber } from '../category/category.view.js';
 import { winnersSummary } from '../final/final.view.js';
 import { teamStrip, teamTotal, teamsBoard, teamsPage, teamsSummary } from './teams.view.js';
 import { levelButtons } from '../level/level.view.js';
@@ -142,7 +143,7 @@ function choosingView() {
       ${bar(getCategory(session.category).name)}
       ${levelButtons('roomLevel', ROOM_CHOICE_POINTS)}`;
   return `
-    ${bar('دورك!', { note: `السؤال ${player.answered + 1} من ${player.quota}، ومعاك ${player.score}`, player, back: false, extra: exitButton() })}
+    ${bar('دورك!', { note: `${questionNumber(player.answered + 1, player.quota)}، ومعاك ${player.score}`, player, back: false, extra: exitButton() })}
     ${categoryTiles(availableCategories(session.view, player), player.impossibleCount, 'roomCategory')}`;
 }
 
@@ -258,13 +259,25 @@ function votePhase() {
 
 function resultPhase() {
   const { question: q, players } = session.view;
+  const teams = activeTeams(session.view);
+  const climb = inTeams(session.view)
+    ? climbed(
+        teams.map((t) => teamScore(session.view, t)),
+        teams.indexOf(players[q.answeredBy].team),
+        q.points,
+      )
+    : climbed(
+        players.map((p) => p.score),
+        q.answeredBy,
+        q.points,
+      );
   const total = inTeams(session.view) ? teamTotal(players[q.answeredBy].team) : undefined;
   const extra = [
     q.typed && `اتكتبت: ${escapeHtml(q.typed)}`,
     q.voteResult && `التصويت: ${q.voteResult.yes} صح، ${q.voteResult.no} غلط`,
   ].filter(Boolean);
   return `
-    ${outcome({ player: players[q.answeredBy], question: q, text: q.text, answer: q.answer, total, extra: extra.map((t) => `<p>${t}</p>`).join('') })}
+    ${outcome({ player: players[q.answeredBy], question: q, text: q.text, answer: q.answer, total, climb, extra: extra.map((t) => `<p>${t}</p>`).join('') })}
     ${button('roomNext', 'كمّلوا')}`;
 }
 

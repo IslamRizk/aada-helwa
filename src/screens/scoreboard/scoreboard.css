@@ -60,3 +60,11 @@
   display: grid;
   place-items: center;
 }
+.in .meter i {
+  animation: fill 0.6s ease-out backwards;
+}
+@keyframes fill {
+  from {
+    width: 0;
+  }
+}
