@@ -347,7 +347,7 @@ const HELPS = {
     if (!target?.online || to === room.turn || sameTeam(room, to, room.turn) || q.doubled) return false;
     Object.assign(q, { via: 'passOn', answeredBy: to, typing: false });
     owner(room).passes++;
-    room.deadline = now + room.settings.timeLimit * 1000;
+    room.deadline = now + (room.settings.timeLimit + ROOM_SECONDS.danger) * 1000;
     return true;
   },
 };

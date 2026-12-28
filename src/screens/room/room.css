@@ -58,6 +58,7 @@
   border: 2px solid var(--line);
   border-radius: 12px;
   background: var(--card);
+  color: var(--ink);
   font-size: 19px;
   font-weight: 600;
 }
@@ -391,4 +392,57 @@ button.member {
   color: var(--soft);
   font-size: 13px;
   font-weight: 500;
+}
+
+/* حد لبّسك السؤال */
+.danger {
+  --size: 132px;
+  position: fixed;
+  z-index: 8;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  background: var(--bad);
+  color: #fff;
+  text-align: center;
+  animation: alarm 0.5s steps(2, jump-none) 4;
+}
+.danger h1 {
+  font-size: 72px;
+  line-height: 1.3;
+}
+.danger p {
+  font-size: 26px;
+  font-weight: 700;
+}
+.danger > b {
+  margin-top: 14px;
+  padding: 8px 20px;
+  border-radius: 14px;
+  background: var(--ink);
+  font-size: 20px;
+}
+.danger .face {
+  border: 5px solid #fff;
+  animation: shake 0.12s linear 14 alternate;
+}
+@keyframes alarm {
+  from {
+    background: var(--bad);
+  }
+  to {
+    background: var(--ink);
+  }
+}
+@keyframes shake {
+  from {
+    transform: translateX(-7px) rotate(-3deg);
+  }
+  to {
+    transform: translateX(7px) rotate(3deg);
+  }
 }

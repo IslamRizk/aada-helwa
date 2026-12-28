@@ -1,4 +1,4 @@
-import { IMPOSSIBLE, REACTIONS } from '../../core/config.js';
+import { IMPOSSIBLE, LEVELS, REACTIONS, ROOM_SECONDS } from '../../core/config.js';
 import { inviteIn } from '../../core/navigation.js';
 import { KEEP_SCROLL, NO_RENDER, render } from '../../core/render.js';
 import { leaveRoomScreen, openInvitedRoom, saveState, state } from '../../core/state.js';
@@ -22,7 +22,7 @@ import { passwordRequired } from '../../services/password.service.js';
 import { playSound } from '../../services/sound.service.js';
 import { face } from '../../shared/avatars.js';
 import { ask } from '../../shared/confirm.js';
-import { escapeHtml } from '../../shared/text.js';
+import { escapeHtml, signed } from '../../shared/text.js';
 
 const byId = (id) => document.getElementById(id);
 const westernDigits = (text) => text.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
@@ -198,6 +198,24 @@ function showReaction({ by, kind }) {
   document.body.append(bubble);
 }
 
+// حد لبّسني السؤال: إنذار على الشاشة كلها، والدوسة عليه تشيله
+const passedToMe = (view) => view?.question?.via === 'passOn' && view.question.answeredBy === session.me;
+function showDanger(before) {
+  const { view } = session;
+  document.querySelector('.danger')?.remove();
+  if (!before || view.phase !== 'question' || !passedToMe(view) || passedToMe(before)) return;
+  const from = view.players[view.turn];
+  const alarm = document.createElement('div');
+  alarm.className = 'danger';
+  alarm.setAttribute('role', 'alert');
+  alarm.innerHTML = `${face(from.avatar)}<h1>خطر!</h1><p>${escapeHtml(from.name)} لبّسك السؤال</p>
+    <b>لو غلطت <span dir="ltr">${signed(-LEVELS[view.question.level].otherPenalty)}</span></b>`;
+  alarm.addEventListener('click', () => alarm.remove());
+  document.body.append(alarm);
+  setTimeout(() => alarm.remove(), ROOM_SECONDS.danger * 1000);
+  playSound('danger');
+}
+
 // القعدة اتنقلت لموبايل تاني
 function showNewHost(before) {
   const { view, me } = session;
@@ -275,6 +293,7 @@ export function startRoomSupport() {
     if (state.screen !== 'room') return;
     announce(before);
     showNewHost(before);
+    if (before?.question?.via !== session.view?.question?.via) showDanger(before);
     render({ scrollToTop: false });
   });
   watchTeamDrag();

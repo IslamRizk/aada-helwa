@@ -31,12 +31,25 @@ const SOUNDS = {
     const times = [0, 0.14, 0.28, 0.42, 0.62, 0.82, 0.96, 1.1];
     notes.forEach((f, i) => tone(f, times[i], i === 7 ? 0.9 : 0.22));
   },
+  // صفارة إنذار: السؤال اتلبّس لك
+  danger() {
+    for (let i = 0; i < 3; i++) {
+      tone(620, i * 0.5, 0.27, { type: 'square', volume: 0.16, slideTo: 980 });
+      tone(980, i * 0.5 + 0.25, 0.27, { type: 'square', volume: 0.16, slideTo: 620 });
+    }
+  },
   help() {
     tone(440, 0, 0.25, { type: 'sine', volume: 0.2, slideTo: 880 });
   },
 };
 
-const VIBRATION = { right: 40, wrong: [60, 50, 60], win: [40, 60, 40, 60, 120], help: 30 };
+const VIBRATION = {
+  right: 40,
+  wrong: [60, 50, 60],
+  win: [40, 60, 40, 60, 120],
+  help: 30,
+  danger: [400, 100, 400, 100, 600],
+};
 
 // الصوت والاهتزاز مع بعض، والزرار بيقفل الاتنين
 export function playSound(name) {

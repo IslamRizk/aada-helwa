@@ -9,10 +9,11 @@ export const choosePlayerActions = {
     const index = Number(player);
     const q = state.question;
     currentPlayer().usedHelps[q.helpInProgress] = 1;
-    playSound('help');
     if (q.helpInProgress === 'callFriend') {
+      playSound('help');
       q.call = { name: index < 0 ? 'صاحبه' : state.players[index].name, secondsLeft: CALL_SECONDS };
     } else {
+      playSound('danger');
       passQuestionTo(index);
     }
     state.screen = 'question';

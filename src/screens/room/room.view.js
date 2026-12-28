@@ -349,7 +349,9 @@ export function roomView() {
 export function roomTheme() {
   if (!joined() || session.showMenu) return 'light';
   const { phase, question } = session.view;
-  if (phase === 'reveal') return 'bad';
+  // اتلبّس لي: الشاشة تفضل حمرا لحد ما أجاوب
+  if (phase === 'reveal' || (phase === 'question' && question.via === 'passOn' && isMe(question.answeredBy)))
+    return 'bad';
   if (phase === 'result') return question.correct ? 'ok' : 'bad';
   return ['steal', 'final'].includes(phase) ? 'navy' : 'light';
 }

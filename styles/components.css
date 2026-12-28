@@ -142,6 +142,7 @@
 }
 .strip .on {
   background: var(--card);
+  color: var(--ink);
 }
 .strip .face {
   --size: 40px;
