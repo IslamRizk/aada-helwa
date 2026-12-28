@@ -1,5 +1,5 @@
 // توصيل الموبايلات عن طريق Firebase Realtime Database (بالـREST، من غير مكتبات).
-// عايز تنقل لسيرفر تاني زي SignalR؟ اعمل ملف فيه نفس الدوال الأربعة: openRoom و joinRoom و findFreeCode و deleteRoom
+// عايز تنقل لسيرفر تاني زي SignalR؟ اعمل ملف فيه نفس الدوال اللي عليها export
 //
 // شكل الروم في الداتابيز:
 //   rooms/<code>/out/view   آخر حالة للعبة، بيكتبها صاحب الروم
@@ -51,8 +51,8 @@ function listen(path, onChange, onStatus) {
   return () => stream.close();
 }
 
-function startBeating(path) {
-  const beat = () => request('PUT', path, NOW).catch(() => {});
+function startBeating(path, onFail = () => {}) {
+  const beat = () => request('PUT', path, NOW).catch(onFail);
   beat();
   const timer = setInterval(beat, BEAT_EVERY);
   return () => clearInterval(timer);
@@ -70,15 +70,27 @@ export async function findFreeCode() {
   throw new Error('no free code');
 }
 
+// آخر حالة على السيرفر، أو null لو الروم اتقفلت
+export async function readView(code) {
+  const view = await request('GET', `${code}/out/view`);
+  return view && JSON.parse(view);
+}
+
+// بقاله قد إيه صاحب الروم ساكت، بوقت السيرفر مش الموبايل
+export async function hostSilence(code, key) {
+  await request('PUT', `${code}/in/${key}/beat`, NOW);
+  const [now, beat] = await Promise.all([request('GET', `${code}/in/${key}/beat`), request('GET', `${code}/out/beat`)]);
+  return now - beat;
+}
+
 export const deleteRoom = (code) => request('DELETE', code).catch(() => {});
 
-// موبايل صاحب الروم
+// موبايل صاحب الروم. onMessage لو رجّعت false الرسالة تفضل على السيرفر
 export function openRoom(code, { onMessage, onAlive, onStatus }) {
   const done = new Set();
   const receive = (key, id, message) => {
-    if (!message || done.has(id)) return;
+    if (!message || done.has(id) || onMessage(key, message) === false) return;
     done.add(id);
-    onMessage(key, message);
     request('DELETE', `${code}/in/${key}/msgs/${id}`).catch(() => {});
   };
   const receivePlayer = (key, data) => {
@@ -96,7 +108,7 @@ export function openRoom(code, { onMessage, onAlive, onStatus }) {
     },
     onStatus,
   );
-  const stopBeating = startBeating(`${code}/out/beat`);
+  const stopBeating = startBeating(`${code}/out/beat`, () => onStatus(false));
 
   // بنبعت آخر حالة بس، وواحدة ورا التانية، عشان القديمة ما توصلش بعد الجديدة
   let waiting = null;

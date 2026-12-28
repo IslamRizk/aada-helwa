@@ -1,7 +1,16 @@
 // اختبارات الروم: التصحيح وقواعد اللعب من كذا موبايل
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyAction, availableCategories, createRoom, joinRoom, publicView, tick } from '../src/room/room-game.js';
+import {
+  applyAction,
+  availableCategories,
+  backupOf,
+  createRoom,
+  joinRoom,
+  publicView,
+  takeOver,
+  tick,
+} from '../src/room/room-game.js';
 import { quotas, teamCounts, teamsProblem } from '../src/room/teams.js';
 import { ROOM_SECONDS } from '../src/core/config.js';
 import { checkAnswer } from '../src/room/answer-check.js';
@@ -302,4 +311,33 @@ test('تقسيم الفرق: صاحب القعدة بس، وما تبدأش نا
   joinRoom(room, { key: 'new', id: 'new', name: 'جديد', avatar: 0 });
   assert.equal(room.players[4].quota, 0);
   assert.notEqual(room.players[4].team, -1);
+});
+
+test('صاحب القعدة فصل: موبايل تاني يكمّل من نفس السؤال وبنفس النقط، والقديم يرجع لاعب عادي', () => {
+  const game = newGame();
+  const { room, act } = game;
+  typedQuestion(game);
+  act(0, 'type', { answer: getCategory('geo').questions[1][room.question.index][1] });
+  act(0, 'next');
+  const [, answer] = typedQuestion(game);
+  // اللي بيوصل للموبايلات: نص
+  const sent = JSON.parse(JSON.stringify({ ...publicView(room, 0), backup: backupOf(room) }));
+  assert.ok(!JSON.stringify(sent).includes(answer));
+  assert.ok(!sent.backup.includes(room.players[1].key));
+
+  const moved = takeOver(sent, 2, 50000);
+  assert.equal(moved.host, 2);
+  assert.equal(moved.epoch, 1);
+  assert.equal(moved.players[0].online, false);
+  assert.deepEqual(scores(moved), [3, 0, 0]);
+  assert.deepEqual(moved.question, JSON.parse(JSON.stringify(room.question)));
+  const go = (player, type, data = {}, now = 50000) => applyAction(moved, player, { type, ...data }, now, {});
+  assert.equal(go(1, 'type', { answer }), true);
+  assert.deepEqual(scores(moved), [3, 3, 0]);
+  go(1, 'next');
+  assert.equal(go(0, 'skip'), false); // مبقاش صاحبها
+  assert.equal(go(2, 'choose', { category: 'geo', level: 0 }), true);
+  joinRoom(moved, { key: 'k0', id: 'p0', name: 'رجع', avatar: 0 });
+  assert.equal(moved.players.length, 3);
+  assert.deepEqual([moved.players[0].name, moved.players[0].online, moved.players[0].score], ['رجع', true, 3]);
 });

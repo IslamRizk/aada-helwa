@@ -21,6 +21,7 @@ import { passwordRequired } from '../../services/password.service.js';
 import { playSound } from '../../services/sound.service.js';
 import { face } from '../../shared/avatars.js';
 import { ask } from '../../shared/confirm.js';
+import { escapeHtml } from '../../shared/text.js';
 
 const byId = (id) => document.getElementById(id);
 const westernDigits = (text) => text.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
@@ -181,6 +182,25 @@ function showReaction({ by, kind }) {
   document.body.append(bubble);
 }
 
+// القعدة اتنقلت لموبايل تاني
+function showNewHost(before) {
+  const { view, me } = session;
+  if (!before || !view || before.host === view.host) return;
+  const [old, now] = [before.host, view.host].map((i) => escapeHtml(view.players[i]?.name ?? ''));
+  const text =
+    view.host === me
+      ? `${old} فصل، فالقعدة بقت شغالة من موبايلك. سيب اللعبة مفتوحة.`
+      : before.host === me
+        ? `القعدة بقت شغالة من موبايل ${now}. نقطك زي ما هي.`
+        : `${old} فصل، و${now} مسك القعدة.`;
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.setAttribute('role', 'status');
+  toast.innerHTML = text;
+  document.body.append(toast);
+  setTimeout(() => toast.remove(), 6000);
+}
+
 const SOUNDS = { reveal: 'wrong', vote: 'help', final: 'win' };
 function announce(before) {
   const { view, me } = session;
@@ -199,6 +219,7 @@ export function startRoomSupport() {
   onRoomChange((before) => {
     if (state.screen !== 'room') return;
     announce(before);
+    showNewHost(before);
     render({ scrollToTop: false });
   });
   watchTeamDrag();

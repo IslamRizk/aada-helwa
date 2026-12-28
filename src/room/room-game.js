@@ -47,6 +47,9 @@ export const createRoom = (code) => ({
   code,
   phase: 'lobby', // lobby ثم choosing ثم question ثم (steal أو vote) ثم result، وفي الآخر final
   players: [],
+  host: 0, // رقم اللي القعدة شغالة من موبايله
+  epoch: 0, // بيزيد كل ما القعدة تتنقل لموبايل تاني، فالأحدث هو الصح
+  asked: {}, // الأسئلة اللي طلعت هنا، عشان ما تتكررش لو القعدة اتنقلت
   turn: 0,
   settings: {
     questionsPerPlayer: 5,
@@ -76,8 +79,23 @@ const freshScore = () => ({
   history: [],
 });
 
-// key سري بين اللاعب وصاحب الروم، و id ظاهر للكل
-export function joinRoom(room, { key, id, name, avatar }) {
+// key سري بين اللاعب وصاحب الروم، و id ظاهر للكل. الروم بتحفظ بصمة الـkey بس،
+// عشان النسخة اللي عند الباقيين ما ينفعش حد يدخل بيها باسم حد تاني
+export function hashKey(key) {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (const char of String(key)) {
+    a = Math.imul(a ^ char.charCodeAt(0), 2654435761);
+    b = Math.imul(b ^ char.charCodeAt(0), 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return `h${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+export const playerByKey = (room, key) => room.players.findIndex((p) => p.key === hashKey(key));
+
+export function joinRoom(room, { key: secret, id, name, avatar }) {
+  const key = hashKey(secret);
   const known = room.players.find((p) => p.key === key);
   const cleanName =
     String(name ?? '')
@@ -157,10 +175,11 @@ function nextTurn(room) {
 function drawQuestion(room, category, level, used, now) {
   const key = category + level;
   const total = getCategory(category).questions[level].length;
-  let seen = used[key] || [];
+  let seen = [...new Set([...(used[key] || []), ...(room.asked[key] || [])])];
   if (seen.length >= total) seen = seen.slice(-1);
   const index = pick([...Array(total).keys()].filter((i) => !seen.includes(i)));
   used[key] = [...seen, index];
+  room.asked[key] = [...(room.asked[key] || []), index];
 
   const mustChoose = !canBeTyped(getCategory(category).questions[level][index]);
   room.question = {
@@ -335,38 +354,38 @@ const HELPS = {
 
 const ACTIONS = {
   settings(room, player, changes) {
-    if (player !== 0 || room.phase !== 'lobby') return false;
+    if (player !== room.host || room.phase !== 'lobby') return false;
     for (const name of Object.keys(room.settings)) if (name in changes) room.settings[name] = Number(changes[name]);
     return true;
   },
   // تقسيم الفرق
   assign(room, player, { who, team }) {
-    if (player !== 0 || room.phase !== 'lobby' || !room.players[who]) return false;
+    if (player !== room.host || room.phase !== 'lobby' || !room.players[who]) return false;
     if (team !== NO_TEAM && !(team >= 0 && team < room.settings.teamCount)) return false;
     room.players[who].team = team;
     return true;
   },
   shuffleTeams(room, player) {
-    if (player !== 0 || room.phase !== 'lobby') return false;
+    if (player !== room.host || room.phase !== 'lobby') return false;
     const count = Math.max(1, Math.min(room.settings.teamCount, mostTeams(room)));
     shuffle(room.players.map((_, i) => i)).forEach((i, place) => (room.players[i].team = place % count));
     return true;
   },
   addTeam(room, player) {
-    if (player !== 0 || room.phase !== 'lobby' || room.settings.teamCount >= mostTeams(room)) return false;
+    if (player !== room.host || room.phase !== 'lobby' || room.settings.teamCount >= mostTeams(room)) return false;
     room.settings.teamCount++;
     return true;
   },
   // الفاضية بس، واللي بعدها يتزحزحوا مكانها
   removeTeam(room, player, { team }) {
-    if (player !== 0 || room.phase !== 'lobby' || room.settings.teamCount <= 2) return false;
+    if (player !== room.host || room.phase !== 'lobby' || room.settings.teamCount <= 2) return false;
     if (!(team >= 0 && team < room.settings.teamCount) || membersOf(room, team).length) return false;
     for (const p of room.players) if (p.team > team) p.team--;
     room.settings.teamCount--;
     return true;
   },
   start(room, player, _, now) {
-    if (player !== 0 || !['lobby', 'final'].includes(room.phase) || room.players.length < 2) return false;
+    if (player !== room.host || !['lobby', 'final'].includes(room.phase) || room.players.length < 2) return false;
     if (inTeams(room) && teamsProblem(room)) return false;
     startGame(room, now);
     return true;
@@ -458,7 +477,7 @@ const ACTIONS = {
   },
   // صاحب الروم يعدّي دور حد نته فصل
   skip(room, player) {
-    if (player !== 0 || room.phase !== 'choosing') return false;
+    if (player !== room.host || room.phase !== 'choosing') return false;
     owner(room).answered++;
     nextTurn(room);
     return true;
@@ -483,8 +502,9 @@ export function tick(room, now) {
   return true;
 }
 
-export function setOnline(room, key, online) {
-  const player = room.players.find((p) => p.key === key);
+// i: رقم اللاعب
+export function setOnline(room, i, online) {
+  const player = room.players[i];
   if (!player || player.online === online) return false;
   player.online = online;
   return true;
@@ -499,6 +519,8 @@ export function publicView(room, now) {
   const after = room.players.map((p, i) => (playingNow && i === room.turn ? { ...p, answered: p.answered + 1 } : p));
   return {
     code: room.code,
+    host: room.host,
+    epoch: room.epoch,
     phase: room.phase,
     turn: room.turn,
     browsing: room.browsing ?? '',
@@ -543,4 +565,38 @@ function publicQuestion(room, q) {
     correct: finished ? q.correct : null,
     comment: finished ? q.comment : '',
   };
+}
+
+// ---------- نقل القعدة لموبايل تاني ----------
+// اللي مش ظاهر في publicView ومحتاجه أي حد يكمّل مكان صاحب القعدة. متشفّر شكلًا بس، عشان الإجابة
+// ما تبانش لحد بالغلط. مش سر حقيقي: الأسئلة نفسها موجودة في ملفات اللعبة
+
+export function backupOf(room) {
+  const { question, asked, lastInTeam } = room;
+  const json = JSON.stringify({ question, asked, lastInTeam, keys: room.players.map((p) => p.key) });
+  return btoa(String.fromCharCode(...new TextEncoder().encode(json).map((byte) => byte ^ 90)));
+}
+
+function readBackup(text) {
+  const bytes = Uint8Array.from(atob(text), (char) => char.charCodeAt(0) ^ 90);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+// view: آخر حالة اتبعتت ومعاها backup. host: رقم اللي هيمسك القعدة
+export function takeOver({ backup, ...view }, host, now) {
+  const { keys, ...hidden } = readBackup(backup);
+  const room = {
+    ...createRoom(view.code),
+    ...hidden,
+    phase: view.phase,
+    turn: view.turn,
+    settings: view.settings,
+    host,
+    epoch: view.epoch + 1,
+    players: view.players.map((p, i) => ({ ...p, key: keys[i], online: p.online && i !== view.host })),
+  };
+  // وقت جديد للمرحلة اللي وقفوا عندها، عشان محدش يتظلم
+  const seconds = { ...ROOM_SECONDS, question: room.settings.timeLimit }[room.phase];
+  room.deadline = seconds ? now + seconds * 1000 : 0;
+  return room;
 }

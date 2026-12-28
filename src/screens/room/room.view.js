@@ -88,7 +88,7 @@ function lobbyView() {
     ${problem ? '' : button('startRoom', alone ? 'لازم واحد كمان يدخل' : 'ابدأ اللعب', { disabled: alone })}
     <p class="soft center" style="font-size:13px">سيب اللعبة مفتوحة، القعدة شغالة من موبايلك.</p>`;
   return `
-    ${bar(isHost ? 'مستنيين الباقي' : `مستنيين ${nameOf(0)} يبدأ`, { note: `${view.players.length} في القعدة`, sound: true })}
+    ${bar(isHost ? 'مستنيين الباقي' : `مستنيين ${nameOf(session.view.host)} يبدأ`, { note: `${view.players.length} في القعدة`, sound: true })}
     ${teams && !isHost ? teamsBoard() : table(view)}
     ${button('shareRoom', `${icon('ui/share')}ابعت الكود`, { style: 'dark small' })}
     <div class="grow"></div>
@@ -271,7 +271,7 @@ function resultPhase() {
 const finalPhase = () => `
   ${inTeams(session.view) ? teamsSummary() : winnersSummary()}
   <div class="grow"></div>
-  ${session.isHost ? button('startRoom', 'دور جديد بنفس الناس') : waiting(`لو عايزين دور تاني، ${nameOf(0)} يبدأه.`)}
+  ${session.isHost ? button('startRoom', 'دور جديد بنفس الناس') : waiting(`لو عايزين دور تاني، ${nameOf(session.view.host)} يبدأه.`)}
   ${leave()}`;
 
 const PHASES = {
@@ -288,7 +288,10 @@ const PHASES = {
 export function roomView() {
   if (session.status === 'entry') return entryView();
   if (!session.view) return connectingView();
-  const lost = session.status === 'lost' ? '<div class="note" role="status">الاتصال قطع. بنحاول نرجّعه…</div>' : '';
+  const lost =
+    session.status === 'lost'
+      ? `<div class="note" role="status">${session.hostGone ? `${nameOf(session.view.host)} نته فصل. لو ما رجعش خلال دقيقة، حد تاني هيمسك القعدة.` : 'الاتصال قطع. بنحاول نرجّعه…'}</div>`
+      : '';
   return lost + PHASES[session.view.phase]();
 }
 

@@ -1,15 +1,36 @@
 // بيربط بين الشاشة والتوصيل والقواعد.
 // صاحب الروم: بيشغّل القواعد وبيبعت الحالة للكل. الباقيين: بيبعتوا اللي عايزينه وبيعرضوا الحالة
-import { ROOM_ENABLED } from '../core/config.js';
+import { ROOM_ENABLED, ROOM_SECONDS } from '../core/config.js';
 import { setRoomPlayers, state } from '../core/state.js';
 import { cleanAvatar, presetAvatar } from '../shared/avatars.js';
-import { deleteRoom, findFreeCode, joinRoom as connect, openRoom } from './firebase.transport.js';
-import { applyAction, createRoom, joinRoom as addPlayer, publicView, setOnline, tick } from './room-game.js';
+import {
+  deleteRoom,
+  findFreeCode,
+  hostSilence,
+  joinRoom as connect,
+  openRoom,
+  readView,
+} from './firebase.transport.js';
+import {
+  applyAction,
+  backupOf,
+  createRoom,
+  hashKey,
+  joinRoom as addPlayer,
+  playerByKey,
+  publicView,
+  setOnline,
+  takeOver,
+  tick,
+} from './room-game.js';
 import { NO_TEAM } from './teams.js';
 
 const SESSION_KEY = 'aada-room';
 const SESSION_EXPIRES = 3 * 60 * 60 * 1000;
-const OFFLINE_AFTER = 28000; // تلات نبضات فاتوا
+const OFFLINE_AFTER = ROOM_SECONDS.offline * 1000; // تلات نبضات فاتوا
+const TAKEOVER_AFTER = ROOM_SECONDS.takeover * 1000;
+const TAKEOVER_STEP = 8000; // كل واحد يستنى اللي قبله، عشان اتنين ما يمسكوهاش مع بعض
+const SLEPT = 5000; // لو العدّاد وقف كل ده، الموبايل كان نايم
 
 export const roomAvailable = () => ROOM_ENABLED;
 
@@ -17,6 +38,7 @@ export const roomAvailable = () => ROOM_ENABLED;
 export const session = {
   status: 'entry', // entry شاشة الدخول، connecting، ready، lost
   error: '',
+  hostGone: false, // صاحب القعدة فصل، مش النت بتاعي
   code: '',
   isHost: false,
   view: null, // آخر حالة من صاحب الروم
@@ -110,42 +132,104 @@ function setStatus(status) {
 
 // ---------- صاحب الروم ----------
 
+// لو الموبايل كان نايم أو النت قطع، ممكن حد تاني يكون مسك القعدة. فما نبعتش حاجة قبل ما نتأكد
+let unsure = false;
+let checking = false;
+let missed = false; // رسايل وصلت وإحنا بنتأكد، وسايبينها على السيرفر
+let recheckUntil = 0;
+let nextCheck = 0;
+
 function publish() {
   const view = publicView(room, Date.now());
-  link.publish(view);
+  if (!unsure) link.publish({ ...view, backup: backupOf(room) });
   showView(view);
   remember();
 }
 
-function runHost() {
+function openHostLink() {
+  missed = false;
   link = openRoom(room.code, {
     onMessage(key, message) {
-      lastAlive[key] = Date.now();
-      const changed =
-        message.type === 'join'
-          ? addPlayer(room, { ...message, key })
-          : applyAction(
-              room,
-              room.players.findIndex((p) => p.key === key),
-              message,
-              Date.now(),
-              state.usedQuestions,
-            );
+      if (unsure) {
+        missed = true;
+        return false;
+      }
+      const join = message.type === 'join';
+      const before = playerByKey(room, key);
+      const changed = join
+        ? addPlayer(room, { ...message, key })
+        : applyAction(room, before, message, Date.now(), state.usedQuestions);
+      lastAlive[playerByKey(room, key)] = Date.now();
       if (changed) publish();
     },
     onAlive(key) {
-      lastAlive[key] = Date.now();
-      if (setOnline(room, key, true)) publish();
+      const i = playerByKey(room, key);
+      lastAlive[i] = Date.now();
+      if (!unsure && setOnline(room, i, true)) publish();
     },
-    onStatus: (connected) => setStatus(connected ? 'ready' : 'lost'),
+    onStatus(connected) {
+      if (!connected) unsure = true; // هنتأكد لما النت يرجع، وساعتها الحالة ترجع ready
+      setStatus(connected && !unsure ? 'ready' : 'lost');
+    },
   });
-  for (const p of room.players) lastAlive[p.key] = Date.now();
+}
+
+async function checkStillHost() {
+  checking = true;
+  const mine = room;
+  try {
+    const latest = await readView(mine.code);
+    if (room !== mine) return;
+    const newer = latest && latest.epoch > mine.epoch;
+    const tie = latest && latest.epoch === mine.epoch && latest.host < mine.host;
+    if (newer || tie) {
+      stepDown();
+      return;
+    }
+    const wasUnsure = unsure;
+    unsure = false;
+    if (wasUnsure && missed) {
+      link.close({ remove: false });
+      openHostLink();
+    }
+    if (wasUnsure || latest?.host !== mine.host) publish();
+  } catch {
+    // النت لسه مقطوع: نجرّب تاني بعد شوية
+  } finally {
+    checking = false;
+    nextCheck = Date.now() + 3000;
+  }
+}
+
+// حد تاني مسك القعدة، فنكمّل كلاعب عادي بنفس النقط
+function stepDown() {
+  const { code } = room;
+  clearInterval(clock);
+  link.close({ remove: false });
+  room = null;
+  Object.assign(session, { showSettings: false, showTeams: false, held: -1 });
+  enterRoom(code);
+}
+
+function runHost() {
+  openHostLink();
+  room.players.forEach((_, i) => (lastAlive[i] = Date.now()));
+  let lastTick = Date.now();
   clock = setInterval(() => {
     const now = Date.now();
-    let changed = tick(room, now);
-    for (const p of room.players.slice(1)) {
-      if (now - lastAlive[p.key] > OFFLINE_AFTER) changed = setOnline(room, p.key, false) || changed;
+    const gap = now - lastTick;
+    lastTick = now;
+    if (gap > SLEPT) {
+      unsure = true;
+      if (room.deadline) room.deadline += gap;
+      room.players.forEach((_, i) => (lastAlive[i] = now));
     }
+    if ((unsure || now < recheckUntil) && !checking && now >= nextCheck) checkStillHost();
+    if (unsure) return;
+    let changed = tick(room, now);
+    room.players.forEach((_, i) => {
+      if (i !== room.host && now - lastAlive[i] > OFFLINE_AFTER) changed = setOnline(room, i, false) || changed;
+    });
     if (changed) publish();
   }, 250);
   publish();
@@ -160,6 +244,8 @@ export async function hostRoom() {
     fail('مش عارفين نعمل قعدة دلوقتي. اتأكد من النت وجرب تاني.');
     return;
   }
+  unsure = false;
+  recheckUntil = 0;
   session.code = room.code;
   addPlayer(room, profile);
   runHost();
@@ -168,28 +254,75 @@ export async function hostRoom() {
 // ---------- الباقيين ----------
 
 export function enterRoom(code) {
-  Object.assign(session, { status: 'connecting', error: '', isHost: false, code });
+  Object.assign(session, { status: 'connecting', error: '', isHost: false, hostGone: false, code });
   remember();
   let lastBeat = Date.now();
-  link = connect(code, profile.key, {
+  let connected = true;
+  let trying = false;
+  const back = () => {
+    lastBeat = Date.now();
+    session.hostGone = false;
+  };
+  const mine = connect(code, profile.key, {
     onView(view) {
-      lastBeat = Date.now();
+      if (view.epoch < session.view?.epoch) return; // من صاحب القعدة القديم
+      back();
       showView(view);
     },
     onAlive() {
-      lastBeat = Date.now();
+      back();
       if (session.view) setStatus('ready');
     },
     onGone: () => fail(session.view ? 'اللي عامل القعدة قفلها.' : 'مفيش قعدة بالكود ده. اتأكد من الرقم.'),
-    onStatus(connected) {
-      if (!connected && session.view) setStatus('lost');
+    onStatus(ok) {
+      connected = ok;
+      if (!ok && session.view) setStatus('lost');
     },
   });
+  link = mine;
   link.send({ type: 'join', id: profile.id, name: profile.name, avatar: profile.avatar });
+
+  async function tryTakeOver() {
+    trying = true;
+    try {
+      const silence = await hostSilence(code, profile.key);
+      const latest = await readView(code);
+      if (link !== mine) return;
+      if (silence < TAKEOVER_AFTER || !latest?.backup || latest.epoch !== session.view.epoch) {
+        lastBeat = Date.now() - Math.min(silence, TAKEOVER_AFTER - 3000);
+        return;
+      }
+      clearInterval(clock);
+      link.close();
+      room = takeOver(latest, session.me, Date.now());
+      Object.assign(session, { isHost: true, hostGone: false });
+      unsure = false;
+      recheckUntil = Date.now() + 40000;
+      runHost();
+    } catch {
+      // النت عندي أنا اللي مقطوع
+    } finally {
+      trying = false;
+    }
+  }
+
   clock = setInterval(() => {
-    if (Date.now() - lastBeat < OFFLINE_AFTER) return;
-    if (session.view) setStatus('lost');
-    else fail('القعدة مش بترد. اتأكد من الرقم والنت وجرب تاني.');
+    const silence = Date.now() - lastBeat;
+    if (silence < OFFLINE_AFTER) return;
+    if (!session.view) {
+      fail('القعدة مش بترد. اتأكد من الرقم والنت وجرب تاني.');
+      return;
+    }
+    if (session.hostGone !== connected) {
+      session.hostGone = connected;
+      session.status = 'ready'; // عشان الرسالة تتغير
+    }
+    setStatus('lost');
+    const { players, host } = session.view;
+    const order = players.map((_, i) => i).filter((i) => i !== host && players[i].online);
+    const place = order.includes(session.me) ? order.indexOf(session.me) : order.length;
+    const visible = document.visibilityState === 'visible';
+    if (visible && !trying && session.me >= 0 && silence > TAKEOVER_AFTER + place * TAKEOVER_STEP) tryTakeOver();
   }, 1000);
   onChange();
 }
@@ -200,12 +333,13 @@ export function send(type, data = {}) {
   const action = { type, ...data };
   if (type === 'steal') action.reaction = Date.now() - shownAt;
   if (!session.isHost) link?.send(action);
-  else if (applyAction(room, 0, action, Date.now(), state.usedQuestions)) publish();
+  else if (!unsure && applyAction(room, room.host, action, Date.now(), state.usedQuestions)) publish();
 }
 
 function disconnect() {
   clearInterval(clock);
-  link?.close();
+  link?.close({ remove: !unsure });
+  unsure = false;
   link = null;
   room = null;
   deadline = 0;
@@ -234,9 +368,17 @@ function fail(message) {
   onChange();
 }
 
+async function closeIfMine({ code, epoch }) {
+  try {
+    if ((await readView(code))?.epoch === (epoch ?? 0)) deleteRoom(code);
+  } catch {
+    // النت مقطوع
+  }
+}
+
 // خرج من غير ما يرجع لها. لو هو اللي عاملها تتقفل عند الباقي
 export function closeSavedRoom() {
-  if (saved.isHost) deleteRoom(saved.code);
+  if (saved.isHost) closeIfMine(saved.room);
   leaveRoom();
 }
 
@@ -258,14 +400,15 @@ export function resumeRoom(invited) {
   if (!saved.room) return false;
   room = saved.room;
   // روم محفوظة من قبل ما الإعدادات دي تتضاف
-  room.settings = { ...createRoom('').settings, ...room.settings };
-  room.lastInTeam ??= {};
+  room = { ...createRoom(''), ...room, settings: { ...createRoom('').settings, ...room.settings } };
   for (const p of room.players) {
     p.usedCategories ??= [];
     p.quota ??= room.settings.questionsPerPlayer;
     p.team ??= NO_TEAM;
+    if (!p.key.startsWith('h')) p.key = hashKey(p.key);
   }
   Object.assign(session, { code: room.code, isHost: true, status: 'connecting' });
+  unsure = true; // ممكن حد مسكها وهو قافل
   runHost();
   return true;
 }
