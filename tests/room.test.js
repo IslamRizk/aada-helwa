@@ -488,7 +488,7 @@ test('خروج عشوائي في ألعاب كتير: اللعبة دايمًا 
   }
 });
 
-test('منع الغش: الكل يعرف في ساعتها، وبعد 5 ثواني السؤال يضيع ويتخطف', () => {
+test('منع الغش: الكل يعرف في ساعتها، وبعد 3 ثواني السؤال يضيع ويتخطف', () => {
   const game = newGame();
   const { room, act } = game;
   typedQuestion(game);
@@ -499,21 +499,21 @@ test('منع الغش: الكل يعرف في ساعتها، وبعد 5 ثوان
   assert.equal(room.phase, 'question');
   act(1, 'back', { at: 200, seconds: 19 }, 20000);
   assert.deepEqual([room.players[1].away, room.players[1].exits], [false, 1]);
-  // صاحب السؤال: 3 ثواني وبعدها 3 تانيين
+  // صاحب السؤال: ثانيتين وبعدهم ثانية ونص
   act(0, 'away', { at: 100 }, 21000);
   assert.equal(publicView(room, 21000).players[0].away, true);
-  act(0, 'back', { at: 200, seconds: 3 }, 24000);
-  tick(room, 24000);
+  act(0, 'back', { at: 200, seconds: 2 }, 23000);
+  tick(room, 23000);
   assert.equal(room.phase, 'question');
   act(0, 'away', { at: 150 }, 24100); // رسالة قديمة وصلت متأخرة
   assert.equal(room.players[0].away, false);
   act(0, 'away', { at: 300 }, 25000);
-  tick(room, 27000);
+  tick(room, 25900);
   assert.equal(room.phase, 'question');
-  tick(room, 27600);
+  tick(room, 26600);
   assert.equal(room.phase, 'reveal');
   assert.equal(room.question.reason, 'away');
-  assert.equal(publicView(room, 27600).question.wrong, '');
+  assert.equal(publicView(room, 26600).question.wrong, '');
   assert.deepEqual(scores(room), [-1, 0, 0]);
   tick(room, 30000);
   assert.deepEqual(publicView(room, 30000).question.thieves, [1, 2]);

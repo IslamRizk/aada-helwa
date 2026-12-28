@@ -108,7 +108,7 @@ export const ROOM_SECONDS = {
 
 // منع الغش: اللي يخرج من اللعبة وعليه سؤال. الكل بيعرف إنه بره في ساعتها، والسماح للعقاب بس
 export const ANTI_CHEAT = { off: 0, notify: 1, lose: 2 };
-export const AWAY_GRACE = 5;
+export const AWAY_GRACE = 3;
 
 // الشات: بيقف وقت السؤال عشان محدش يبعت الإجابة فيه
 export const CHAT = { length: 80, keep: 30, every: 1000, closedIn: ['question', 'reveal', 'steal', 'vote'] };

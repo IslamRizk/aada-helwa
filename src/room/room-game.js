@@ -347,7 +347,7 @@ function comeBack(room, i, now) {
     loseQuestion(room, now);
     return;
   }
-  // بيتجمع، عشان محدش يخرج 4 ثواني كذا مرة
+  // بيتجمع، عشان محدش يخرج ثانيتين كذا مرة
   q.goneFor = (q.goneFor ?? 0) + now - q.leftAt;
   q.leftAt = 0;
 }
