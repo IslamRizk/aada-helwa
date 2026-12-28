@@ -1,4 +1,4 @@
-import { IMPOSSIBLE } from '../../core/config.js';
+import { IMPOSSIBLE, REACTIONS } from '../../core/config.js';
 import { NO_RENDER, render } from '../../core/render.js';
 import { startFresh, saveState, state } from '../../core/state.js';
 import {
@@ -12,10 +12,12 @@ import {
   secondsLeft,
   send,
   session,
+  watchReactions,
   watchVisibility,
 } from '../../room/room.service.js';
 import { passwordRequired } from '../../services/password.service.js';
 import { playSound } from '../../services/sound.service.js';
+import { face } from '../../shared/avatars.js';
 import { ask } from '../../shared/confirm.js';
 
 const byId = (id) => document.getElementById(id);
@@ -48,8 +50,10 @@ export const roomActions = {
     if (session.status === 'entry') return roomActions.exitRoomScreen();
     if (session.showSettings) session.showSettings = false;
     else if (session.passing) session.passing = false;
-    else if (session.category) session.category = '';
-    else return roomActions.leaveRoom();
+    else if (session.category) {
+      session.category = '';
+      send('browse', { category: '' });
+    } else return roomActions.leaveRoom();
   },
   leaveRoom() {
     if (!session.view || session.view.phase === 'final') return leaveRoom();
@@ -98,6 +102,7 @@ export const roomActions = {
   roomCategory({ category }) {
     if (category === IMPOSSIBLE) return sendAndWait('choose', { category });
     session.category = category;
+    send('browse', { category });
   },
   roomLevel: ({ level }) => sendAndWait('choose', { category: session.category, level: Number(level) }),
   roomShowChoices: () => sendAndWait('showChoices'),
@@ -112,6 +117,7 @@ export const roomActions = {
   },
   roomSteal: () => sendAndWait('steal'),
   roomVote: ({ yes }) => sendAndWait('vote', { yes: Boolean(yes) }),
+  roomReact: ({ kind }) => sendAndWait('react', { kind: Number(kind) }),
   roomNext: () => sendAndWait('next'),
 };
 
@@ -129,10 +135,28 @@ export function submitRoomAnswer() {
 export function roomInput(field, value) {
   if (field === 'name') profile.name = value;
   else if (field === 'code') session.code = value;
-  else if (field === 'draft') session.draft = value;
+  else if (field === 'draft') {
+    session.draft = value;
+    if (value.trim() && !session.view?.question?.typing && !session.typingSent) {
+      session.typingSent = true;
+      send('typing');
+    }
+  }
 }
 
-const SOUNDS = { steal: 'wrong', vote: 'help', final: 'win' };
+// رد فعل بيطير فوق الشاشة ثانيتين، من غير ما الشاشة نفسها تترسم تاني
+function showReaction({ by, kind }) {
+  if (state.screen !== 'room') return;
+  const bubble = document.createElement('div');
+  bubble.className = 'reaction';
+  bubble.style.insetInlineStart = `${8 + Math.random() * 50}%`;
+  bubble.innerHTML = `${face(session.view.players[by]?.avatar)}<b>${REACTIONS[kind]}</b>`;
+  bubble.addEventListener('animationend', () => bubble.remove());
+  setTimeout(() => bubble.remove(), 2400);
+  document.body.append(bubble);
+}
+
+const SOUNDS = { reveal: 'wrong', vote: 'help', final: 'win' };
 function announce(before) {
   const { view, me } = session;
   if (!view || !before || before.phase === view.phase) return;
@@ -152,6 +176,7 @@ export function startRoomSupport() {
     announce(before);
     render({ scrollToTop: false });
   });
+  watchReactions(showReaction);
   watchVisibility();
   setInterval(() => {
     const time = byId('room-time');

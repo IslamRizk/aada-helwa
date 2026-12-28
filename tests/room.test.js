@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyAction, availableCategories, createRoom, joinRoom, publicView, tick } from '../src/room/room-game.js';
+import { ROOM_SECONDS } from '../src/core/config.js';
 import { checkAnswer } from '../src/room/answer-check.js';
 import { canBeTyped, getCategory } from '../src/questions/index.js';
 import { buildFromDisk } from '../tools/questions.js';
@@ -54,6 +55,7 @@ function newGame(count = 3) {
   act(0, 'start');
   return { room, act };
 }
+const REVEAL = ROOM_SECONDS.reveal * 1000;
 const scores = (room) => room.players.map((p) => p.score);
 // سؤال ينفع يتكتب، من غير ما نعتمد على الحظ
 function typedQuestion({ room, act }, level = 1) {
@@ -91,7 +93,8 @@ test('الإجابة الصح ما بتتبعتش للموبايلات قبل م
   assert.ok(!JSON.stringify(publicView(game.room, 0)).includes(answer));
   assert.ok(!JSON.stringify(publicView(game.room, 0)).includes('"key"'));
   game.act(0, 'type', { answer: 'زززززز' });
-  assert.equal(game.room.phase, 'steal');
+  assert.equal(game.room.phase, 'reveal');
+  assert.equal(publicView(game.room, 0).question.wrong, 'زززززز');
   assert.ok(!JSON.stringify(publicView(game.room, 0)).includes(answer));
 });
 
@@ -100,14 +103,17 @@ test('الخطف لأسرع واحد حتى لو رسالته وصلت متأخ�
   const { room, act } = game;
   typedQuestion(game);
   act(0, 'type', { answer: 'زززززز' }, 1000);
-  assert.equal(act(0, 'steal', { reaction: 1 }, 1000), false);
-  act(1, 'steal', { reaction: 900 }, 2000);
-  act(2, 'steal', { reaction: 400 }, 2100);
-  tick(room, 2100);
+  assert.equal(act(1, 'steal', { reaction: 1 }, 1000), false); // لسه الإجابة الغلط بتتعرض
+  tick(room, 1000 + REVEAL);
+  assert.equal(act(0, 'steal', { reaction: 1 }, 3000), false);
+  act(1, 'steal', { reaction: 900 }, 3000);
+  act(2, 'steal', { reaction: 400 }, 3100);
+  tick(room, 3100);
   assert.equal(room.question.answeredBy, 2);
-  act(2, 'pick', { position: room.question.order.indexOf(1) }, 3000);
+  act(2, 'pick', { position: room.question.order.indexOf(1) }, 4000);
   assert.deepEqual(scores(room), [-1, 0, -2]);
   assert.equal(room.players[2].answered, 1);
+  tick(room, 4000 + REVEAL);
   assert.equal(room.phase, 'steal');
   tick(room, 60000);
   assert.equal(room.phase, 'result');
@@ -186,4 +192,22 @@ test('الوش اللي جاي من موبايل تاني بيتراجع قبل 
   joinRoom(room, { key: 'c', id: 'c', name: 'ج', avatar: 3 });
   assert.equal(room.players[0].avatar, '5010072');
   for (const p of room.players) assert.match(p.avatar, /^\d{7}$/);
+});
+
+test('اللي بيتفرج: القسم اللي اتداس عليه، وبيكتب، وردود الفعل', () => {
+  const game = newGame();
+  const { room, act } = game;
+  assert.equal(act(1, 'browse', { category: 'geo' }), false);
+  act(0, 'browse', { category: 'geo' });
+  assert.equal(publicView(room, 0).browsing, 'geo');
+  typedQuestion(game);
+  act(0, 'typing');
+  assert.equal(publicView(room, 0).question.typing, true);
+  assert.equal(act(2, 'react', { kind: 1 }, 5000), true);
+  assert.equal(act(2, 'react', { kind: 1 }, 5100), false); // من غير إغراق
+  assert.equal(act(1, 'react', { kind: 99 }, 5100), false);
+  assert.deepEqual(
+    publicView(room, 0).reactions.map((r) => [r.by, r.kind]),
+    [[2, 1]],
+  );
 });

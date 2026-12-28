@@ -7,10 +7,15 @@ import { escapeHtml, signed } from '../../shared/text.js';
 
 const LEFT = ['خلّصت المرتين', 'فاضل لك مرة', 'فاضل لك مرتين'];
 
-// بتتعرض في الأونلاين برضه. action: اسم الزرار. random: خانة «اختارلي»
-export function categoryTiles(available, impossibleCount, action, { random = false } = {}) {
+// بتتعرض في الأونلاين برضه، حتى للي بيتفرج. action: اسم الزرار. random: خانة «اختارلي»
+export function categoryTiles(available, impossibleCount, action, { random = false, chosen } = {}) {
   const left = Math.max(0, MAX_IMPOSSIBLE - impossibleCount);
-  const tile = (c) => `<button data-action="${action}" data-category="${c.id}">${categoryIcon(c.id)}${c.name}</button>`;
+  // chosen: للي بيتفرج، من غير ما يدوس، والقسم اللي اتداس عليه بينوّر
+  const attributes = (c) =>
+    chosen === undefined
+      ? `data-action="${action}" data-category="${c.id}"`
+      : `tabindex="-1" aria-hidden="true"${c.id === chosen ? ' aria-current="true"' : ''}`;
+  const tile = (c) => `<button ${attributes(c)}>${categoryIcon(c.id)}${c.name}</button>`;
   const anyTile = `<button class="any" data-action="randomCategory">${icon('ui/dice')}اختارلي إنت</button>`;
   const groups = GROUPS.slice(0, 2).map(({ id, title }) => {
     const tiles = available.filter((c) => c.group === id).map(tile);
@@ -21,7 +26,7 @@ export function categoryTiles(available, impossibleCount, action, { random = fal
     .filter((c) => c.group === 'impossible')
     .map(
       (c) => `
-        <button class="impossible" data-action="${action}" data-category="${c.id}"${left ? '' : ' disabled'}>
+        <button class="impossible" ${attributes(c)}${left ? '' : ' disabled'}>
           ${categoryIcon(c.id)}<span><b>${c.name}</b>${LEFT[left]}، والغلط ${signed(-LEVELS[IMPOSSIBLE_LEVEL].ownPenalty)}</span>
           <b dir="ltr">${signed(LEVELS[IMPOSSIBLE_LEVEL].points)}</b>
         </button>`,

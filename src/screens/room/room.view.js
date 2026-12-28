@@ -1,11 +1,11 @@
 // شاشات الأونلاين. كل موبايل بيرسم نفس الحالة (session.view) بس حسب هو مين
-import { IMPOSSIBLE_LEVEL, LEVELS, ROOM_CHOICE_POINTS } from '../../core/config.js';
+import { LEVELS, REACTIONS, ROOM_CHOICE_POINTS } from '../../core/config.js';
 import { getCategory } from '../../questions/index.js';
 import { availableCategories } from '../../room/room-game.js';
 import { profile, secondsLeft, session } from '../../room/room.service.js';
 import { icon } from '../../services/icons.service.js';
 import { face } from '../../shared/avatars.js';
-import { avatar, bar, button, card, strip } from '../../shared/components.js';
+import { avatar, bar, button, card, roundButton, strip } from '../../shared/components.js';
 import { escapeHtml, signed } from '../../shared/text.js';
 import { categoryTiles } from '../category/category.view.js';
 import { winnersSummary } from '../final/final.view.js';
@@ -17,6 +17,7 @@ const nameOf = (i) => escapeHtml(session.view.players[i]?.name ?? '');
 const isMe = (i) => i === session.me;
 const waiting = (text) => `<p class="soft center" style="padding:14px 0">${text}</p>`;
 const clock = () => `<span class="clock" style="flex:none"><time id="room-time">${secondsLeft()}</time></span>`;
+const exitButton = () => roundButton('leaveRoom', 'exit', session.isHost ? 'اقفل القعدة' : 'اخرج من القعدة');
 const leave = () =>
   `<button class="link" data-action="leaveRoom" style="align-self:center">${session.isHost ? 'اقفل القعدة' : 'اخرج من القعدة'}</button>`;
 
@@ -83,7 +84,7 @@ function lobbyView() {
 
 function top() {
   const { players, turn, question, phase } = session.view;
-  return `<div class="top">${strip(players, question && phase !== 'choosing' ? question.answeredBy : turn)}</div>`;
+  return `<div class="top">${strip(players, question && phase !== 'choosing' ? question.answeredBy : turn)}${exitButton()}</div>`;
 }
 
 // اللي مش عليه الدور: مين بيعمل إيه دلوقتي
@@ -102,7 +103,17 @@ function upNext() {
   return '';
 }
 
+const reactions = () =>
+  `<div class="reactions">${REACTIONS.map((text, i) => `<button data-action="roomReact" data-kind="${i}">${text}</button>`).join('')}</div>`;
+
 // ---------- اختيار القسم والصعوبة ----------
+
+function choosingNow(player) {
+  const { turn, settings, browsing } = session.view;
+  if (!player.online) return [`${nameOf(turn)} نته فصل`, 'مستنيينه يرجع.'];
+  if (browsing) return [`${nameOf(turn)} اختار ${getCategory(browsing).name}`, 'وبيختار الصعوبة'];
+  return [`${nameOf(turn)} بيختار القسم`, `السؤال ${player.answered + 1} من ${settings.questionsPerPlayer}`];
+}
 
 function choosingView() {
   const { turn, players, settings } = session.view;
@@ -110,12 +121,10 @@ function choosingView() {
   if (!isMe(turn)) {
     return `
       ${top()}
-      <div class="grow"></div>
-      <div class="thief">${avatar(player)}<h2>${player.online ? `${nameOf(turn)} بيختار القسم` : `${nameOf(turn)} نته فصل`}</h2>
-        <p class="soft">${player.online ? `السؤال ${player.answered + 1} من ${settings.questionsPerPlayer}` : 'مستنيينه يرجع.'}</p></div>
-      <div class="grow"></div>
+      ${doing(turn, ...choosingNow(player))}
+      ${player.online ? `<div class="watching">${categoryTiles(availableCategories(session.view, player), player.impossibleCount, '', { chosen: session.view.browsing })}</div>` : '<div class="grow"></div>'}
+      ${reactions()}
       ${session.isHost ? button('skipTurn', 'عدّي دوره', { style: 'plain small' }) : ''}
-      ${leave()}
       ${upNext()}`;
   }
   if (session.category)
@@ -123,9 +132,8 @@ function choosingView() {
       ${bar(getCategory(session.category).name)}
       ${levelButtons('roomLevel', ROOM_CHOICE_POINTS)}`;
   return `
-    ${bar('دورك!', { note: `السؤال ${player.answered + 1} من ${settings.questionsPerPlayer}، ومعاك ${player.score}`, player, back: false })}
-    ${categoryTiles(availableCategories(session.view, player), player.impossibleCount, 'roomCategory')}
-    ${leave()}`;
+    ${bar('دورك!', { note: `السؤال ${player.answered + 1} من ${settings.questionsPerPlayer}، ومعاك ${player.score}`, player, back: false, extra: exitButton() })}
+    ${categoryTiles(availableCategories(session.view, player), player.impossibleCount, 'roomCategory')}`;
 }
 
 // ---------- السؤال ----------
@@ -189,19 +197,31 @@ function questionPhase() {
   const note = notes[q.via] ?? (q.doubled ? 'استخدم «الضعف»' : removed ? 'استخدم «حذف إجابتين»' : '');
   return `
     ${top()}
-    ${doing(q.answeredBy, `${nameOf(q.answeredBy)} ${q.choices ? 'بيفكر' : 'بيكتب الإجابة'}`, note, clock())}
+    ${doing(q.answeredBy, `${nameOf(q.answeredBy)} ${q.typing && !q.choices ? 'بيكتب…' : 'بيفكر'}`, note, clock())}
     ${roomCard({ time: false })}
     ${q.choices ? options(q, false) : ''}
+    ${reactions()}
     ${upNext()}`;
+}
+
+const wrongTitle = (q) =>
+  q.reason === 'time' ? 'الوقت خلص' : isMe(q.answeredBy) ? 'إجابتك غلط' : `${nameOf(q.answeredBy)} غلط`;
+
+// لحظة قبل الخطف، الكل يشوف اختار إيه
+function revealPhase() {
+  const { question: q } = session.view;
+  const player = session.view.players[q.answeredBy];
+  return `
+    <div class="outcome">${avatar(player)}<h1>${wrongTitle(q)}</h1><b dir="ltr">${signed(q.lastPoints)}</b></div>
+    <div class="answer"><p>${q.text}</p>${q.wrong ? `<b>جاوب: ${escapeHtml(q.wrong)}</b>` : ''}</div>`;
 }
 
 function stealPhase() {
   const { question: q } = session.view;
   const canSteal = q.thieves.includes(session.me);
   const claimed = q.claimed.includes(session.me);
-  const title = q.reason === 'time' ? 'الوقت خلص' : isMe(q.answeredBy) ? 'إجابتك غلط' : `${nameOf(q.answeredBy)} غلط`;
   return `
-    ${doing(q.answeredBy, title, q.wrong ? `جاوب «${escapeHtml(q.wrong)}»` : '', clock())}
+    ${doing(q.answeredBy, wrongTitle(q), q.wrong ? `جاوب «${escapeHtml(q.wrong)}»` : '', clock())}
     <h2 style="font-size:20px">${q.text}</h2>
     ${
       canSteal
@@ -246,6 +266,7 @@ const PHASES = {
   lobby: lobbyView,
   choosing: choosingView,
   question: questionPhase,
+  reveal: revealPhase,
   steal: stealPhase,
   vote: votePhase,
   result: resultPhase,
@@ -261,6 +282,7 @@ export function roomView() {
 
 export function roomTheme() {
   const { phase, question } = session.view ?? {};
+  if (phase === 'reveal') return 'bad';
   if (phase === 'result') return question.correct ? 'ok' : 'bad';
   return ['steal', 'final'].includes(phase) ? 'navy' : 'light';
 }

@@ -32,6 +32,11 @@ let clock = null;
 let deadline = 0;
 let shownAt = 0;
 let lastAlive = {};
+let lastReaction = Infinity; // آخر رد فعل اتعرض، عشان ما يتعرضش مرتين
+let onReaction = () => {};
+export const watchReactions = (callback) => {
+  onReaction = callback;
+};
 let onChange = () => {};
 export const onRoomChange = (callback) => {
   onChange = callback;
@@ -82,7 +87,7 @@ function showView(view) {
     before.question?.answeredBy === view.question?.answeredBy;
   if (!sameMoment) {
     shownAt = Date.now();
-    Object.assign(session, { category: '', passing: false, draft: '' });
+    Object.assign(session, { category: '', passing: false, draft: '', typingSent: false });
   }
   session.view = view;
   session.me = view.players.findIndex((p) => p.id === profile.id);
@@ -90,6 +95,8 @@ function showView(view) {
   deadline = view.remaining ? Date.now() + view.remaining : 0;
   setRoomPlayers(view.players);
   onChange(before);
+  for (const r of view.reactions ?? []) if (before && r.id > lastReaction) onReaction(r);
+  lastReaction = view.reactions?.at(-1)?.id ?? 0;
 }
 
 function setStatus(status) {

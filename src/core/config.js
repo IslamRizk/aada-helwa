@@ -91,4 +91,8 @@ export const FIREBASE_DATABASE_URL = 'https://aada-helwa-default-rtdb.europe-wes
 export const ROOM_CHOICE_POINTS = [1, 2, 4, 8];
 export const ROOM_MAX_PLAYERS = 12;
 export const ROOM_TIME_LIMITS = [30, 60, 90];
-export const ROOM_SECONDS = { steal: 10, stealAnswer: 20, vote: 10 };
+// reveal: الكل يشوف الإجابة الغلط قبل ما «اخطف» يظهر
+export const ROOM_SECONDS = { reveal: 1.8, steal: 10, stealAnswer: 20, vote: 10 };
+
+// ردود الفعل اللي بتطير على شاشة الكل. اللي بيتبعت رقمها، فالجديد في الآخر
+export const REACTIONS = ['هههه', 'برافو', 'يا ساتر', 'بسرعة'];

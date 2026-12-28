@@ -23,7 +23,7 @@ const soundButton = () =>
   roundButton('toggleSound', state.soundOn ? 'sound' : 'mute', state.soundOn ? 'اقفل الصوت' : 'شغّل الصوت');
 
 // أول الشاشة. player: وشه يظهر جنب العنوان. back: الرجوع بيظهر لوحده لو فيه حاجة يرجع لها. menu: زرار القايمة. sound: زرار الصوت
-export function bar(title, { note = '', player = null, back = true, menu = false, sound = false } = {}) {
+export function bar(title, { note = '', player = null, back = true, menu = false, sound = false, extra = '' } = {}) {
   return `
     <div class="bar">
       ${back && canGoBack() ? roundButton('back', 'back', 'رجوع') : ''}
@@ -31,6 +31,7 @@ export function bar(title, { note = '', player = null, back = true, menu = false
       <div><h1>${title}</h1>${note ? `<p>${note}</p>` : ''}</div>
       ${menu ? roundButton('openMenu', 'menu', 'القايمة') : ''}
       ${sound ? soundButton() : ''}
+      ${extra}
     </div>`;
 }
 

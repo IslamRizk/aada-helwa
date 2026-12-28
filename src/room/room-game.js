@@ -8,6 +8,7 @@ import {
   LEVELS,
   MAX_IMPOSSIBLE,
   PRAISE,
+  REACTIONS,
   ROOM_CHOICE_POINTS,
   ROOM_MAX_PLAYERS,
   ROOM_SECONDS,
@@ -17,6 +18,7 @@ import { cleanAvatar } from '../shared/avatars.js';
 import { checkAnswer } from './answer-check.js';
 
 const STEAL_GRACE = 700; // بنستنى شوية بعد أول «اخطف»، عشان اللي نته أبطأ ما يتظلمش
+const REACTION_EVERY = 900;
 const RIGHT = 0; // الإجابة الصح دايمًا أول واحدة، و order هو اللي بيلخبطها
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -36,6 +38,8 @@ export const createRoom = (code) => ({
   settings: { questionsPerPlayer: 5, timeLimit: 60, maxSteals: 999, noRepeatCategory: 0 },
   question: null,
   deadline: 0,
+  browsing: '', // القسم اللي صاحب الدور داس عليه ولسه بيختار الصعوبة
+  reactions: [], // آخر كام رد فعل: { id, by, kind }
 });
 
 const freshScore = () => ({
@@ -96,6 +100,7 @@ function startGame(room, now) {
 
 function nextTurn(room) {
   room.question = null;
+  room.browsing = '';
   room.deadline = 0;
   const { length } = room.players;
   for (let step = 1; step <= length; step++) {
@@ -227,6 +232,11 @@ function possibleThieves(room) {
 
 function openSteal(room, now) {
   room.question.claims = [];
+  room.phase = 'reveal';
+  room.deadline = now + ROOM_SECONDS.reveal * 1000;
+}
+
+function startSteal(room, now) {
   room.phase = 'steal';
   room.deadline = now + ROOM_SECONDS.steal * 1000;
 }
@@ -243,6 +253,7 @@ function giveToFastest(room, now) {
     doubled: false,
     picked: undefined,
     typed: '',
+    typing: false,
     lostTurn: false,
     claims: [],
   });
@@ -265,7 +276,7 @@ const HELPS = {
   passOn(room, q, { to }, now) {
     const target = room.players[to];
     if (!target?.online || to === room.turn || q.doubled) return false;
-    Object.assign(q, { via: 'passOn', answeredBy: to });
+    Object.assign(q, { via: 'passOn', answeredBy: to, typing: false });
     owner(room).passes++;
     room.deadline = now + room.settings.timeLimit * 1000;
     return true;
@@ -302,6 +313,25 @@ const ACTIONS = {
     if (![0, 1, HARD].includes(level)) return false;
     p.usedCategories.push(category);
     drawQuestion(room, category, level, used, now);
+    return true;
+  },
+  // بيختار، وبيكتب: للي بيتفرج بس، ومش بيأثروا على اللعب
+  browse(room, player, { category }) {
+    if (room.phase !== 'choosing' || player !== room.turn) return false;
+    room.browsing = getCategory(category) ? category : '';
+    return true;
+  },
+  typing(room, player) {
+    const q = room.question;
+    if (room.phase !== 'question' || player !== q.answeredBy || q.showChoices || q.typing) return false;
+    q.typing = true;
+    return true;
+  },
+  react(room, player, { kind }, now) {
+    const last = (room.reactions ??= []).findLast((r) => r.by === player);
+    if (!REACTIONS[kind] || (last && now - last.at < REACTION_EVERY)) return false;
+    const id = (room.reactions.at(-1)?.id ?? 0) + 1;
+    room.reactions = [...room.reactions, { id, by: player, kind, at: now }].slice(-6);
     return true;
   },
   showChoices(room, player) {
@@ -372,6 +402,7 @@ export function tick(room, now) {
   if (!room.deadline || now < room.deadline) return false;
   if (room.phase === 'question') judge(room, false, now, { reason: 'time' });
   else if (room.phase === 'vote') closeVote(room, now);
+  else if (room.phase === 'reveal') startSteal(room, now);
   else if (room.phase === 'steal' && room.question.claims.length) giveToFastest(room, now);
   else if (room.phase === 'steal') finish(room, false, room.question.points);
   else return false;
@@ -393,6 +424,8 @@ export function publicView(room, now) {
     code: room.code,
     phase: room.phase,
     turn: room.turn,
+    browsing: room.browsing ?? '',
+    reactions: room.reactions ?? [],
     settings: room.settings,
     remaining: room.deadline ? Math.max(0, room.deadline - now) : 0,
     players: room.players.map(({ key, ...p }) => p),
@@ -408,6 +441,7 @@ function publicQuestion(room, q) {
     level: q.level,
     text: question,
     points: finished ? q.points : pointsFor(q),
+    lastPoints: room.phase === 'reveal' ? q.points : 0,
     choicePoints: pointsFor({ ...q, showChoices: true }),
     choices: q.showChoices ? q.order.map((i) => (visibleChoices(q).includes(i) ? answers[i] : null)) : null,
     canType: !q.mustChoose && q.level > 0,
@@ -421,7 +455,11 @@ function publicQuestion(room, q) {
     voted: Object.keys(q.votes).map(Number),
     voteResult: q.voted ?? null,
     // آخر إجابة غلط، عشان الكل يشوف اختار إيه وقت الخطف
-    wrong: room.phase === 'steal' && q.reason !== 'time' ? (answers[q.wrongPicks.at(-1)] ?? q.typed ?? '') : '',
+    wrong:
+      ['reveal', 'steal'].includes(room.phase) && q.reason !== 'time'
+        ? (answers[q.wrongPicks.at(-1)] ?? q.typed ?? '')
+        : '',
+    typing: Boolean(q.typing),
     typed: room.phase === 'vote' || finished ? (q.typed ?? '') : '',
     answer: room.phase === 'vote' || finished ? answers[RIGHT] : '',
     correct: finished ? q.correct : null,
