@@ -16,6 +16,7 @@ export const roomAvailable = () => ROOM_ENABLED;
 export const session = {
   status: 'entry', // entry شاشة الدخول، connecting، ready، lost
   error: '',
+  creating: false, // شاشة الدخول: بيعمل روم ولا بيدخل واحدة
   code: '',
   isHost: false,
   view: null, // آخر حالة من صاحب الروم
@@ -163,7 +164,7 @@ export function enterRoom(code) {
       lastBeat = Date.now();
       if (session.view) setStatus('ready');
     },
-    onGone: () => fail(session.view ? 'صاحب الروم قفلها.' : 'مفيش روم بالكود ده. اتأكد من الرقم.'),
+    onGone: () => fail(session.view ? 'صاحب الروم قفلها.' : 'مفيش روم بالباسورد ده. اتأكد من الرقم.'),
     onStatus(connected) {
       if (!connected && session.view) setStatus('lost');
     },

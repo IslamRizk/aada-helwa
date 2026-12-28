@@ -35,7 +35,8 @@ export function startHosting() {
 }
 
 export const roomActions = {
-  openRoomScreen() {
+  openRoomScreen({ mode }) {
+    session.creating = mode === 'create';
     session.error = '';
     state.screen = 'room';
   },
@@ -66,16 +67,16 @@ export const roomActions = {
     if (!hasName()) return;
     const code = westernDigits(session.code);
     if (code.length === 6) enterRoom(code);
-    else session.error = 'الكود لازم يبقى 6 أرقام.';
+    else session.error = 'باسورد الروم 6 أرقام.';
   },
   async shareRoom() {
-    const url = `${location.origin}${location.pathname}#room=${session.view.code}`;
-    const text = `ادخلوا نلعب قعدة حلوة. كود الروم: ${session.view.code}`;
+    const url = location.origin + location.pathname;
+    const text = `يلا نلعب قعدة حلوة! افتح اللعبة، دوس «ادخل روم»، واكتب الباسورد: ${session.view.code}`;
     try {
       if (navigator.share) await navigator.share({ text, url });
       else {
         await navigator.clipboard.writeText(`${text}\n${url}`);
-        document.querySelector('[data-action="shareRoom"]').textContent = 'اللينك اتنسخ';
+        document.querySelector('[data-action="shareRoom"]').textContent = 'الباسورد اتنسخ';
       }
     } catch {
       // قفل قايمة المشاركة

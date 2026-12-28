@@ -1,6 +1,7 @@
 import { MAX_PLAYERS, QUESTION_COUNTS } from '../../core/config.js';
 import { isTeamMode, state } from '../../core/state.js';
 import { countQuestions } from '../../questions/index.js';
+import { icon } from '../../services/icons.service.js';
 import { face } from '../../shared/avatars.js';
 import { avatar } from '../../shared/components.js';
 import { roomAvailable } from '../../room/room.service.js';
@@ -92,19 +93,24 @@ function playerRow(player, i, team) {
     </div>`;
 }
 
-const roomInvite = `
-  <button class="big1" data-action="openRoomScreen"><b>كل واحد من موبايله</b><small>اعمل روم أو ادخل بكود، والكل يلعب مع بعض</small></button>`;
+const roomButtons = () => `
+  <h3 class="gh">كل واحد من موبايله</h3>
+  <div class="room-start">
+    <button data-action="openRoomScreen" data-mode="join">${icon('ui/join')}ادخل روم</button>
+    <button data-action="openRoomScreen" data-mode="create">${icon('ui/create')}اعمل روم</button>
+  </div>
+  <h3 class="gh">كلنا من موبايل واحد</h3>`;
 
 export function setupView() {
   const team = isTeamMode();
   return `
     <div class="fam">${[1, 2, 0, 3, 4].map(face).join('')}</div>
     <div class="hero"><h1>مين هيلعب؟</h1></div>
+    ${roomAvailable() ? roomButtons() : ''}
     <div class="sw" role="group" aria-label="طريقة اللعب">
       <button data-action="setMode" data-mode="solo" aria-pressed="${!team}">فردي</button>
       <button data-action="setMode" data-mode="team" aria-pressed="${team}">فرق</button>
     </div>
-    ${roomAvailable() ? roomInvite : ''}
     <div><p class="mut">${team ? 'اكتبوا اسم كل فريق ومين فيه.' : 'اكتبوا الأسامي.'} دوس على الوش لو عايز تغيره. الخانة الفاضية مش هتتحسب. عندكم ${countQuestions()} سؤال.</p></div>
     <div class="pl">${state.players.map((p, i) => playerRow(p, i, team)).join('')}</div>
     <button data-action="addPlayer"${state.players.length >= MAX_PLAYERS ? ' disabled' : ''}>${team ? 'زود فريق' : 'زود لاعب'}</button>

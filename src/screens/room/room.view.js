@@ -27,20 +27,26 @@ const leave = () => button('leaveRoom', session.isHost ? 'اقفل الروم' :
 
 function entryView() {
   return `
-    <div class="hero"><h1>كل واحد من موبايله</h1></div>
+    <div class="hero"><h1>${session.creating ? 'اعمل روم' : 'ادخل روم'}</h1></div>
     ${session.error ? `<p class="note" role="alert">${session.error}</p>` : ''}
     <div class="pl"><div>
       <button class="av" data-action="roomAvatar" aria-label="غيّر الوش">${face(profile.avatar)}</button>
       <input data-room="name" maxlength="18" autocomplete="off" value="${escapeHtml(profile.name)}" placeholder="اسمك" aria-label="اسمك">
     </div></div>
-    <div class="room-join">
-      <label for="room-code">معاك كود؟</label>
-      <input id="room-code" data-room="code" inputmode="numeric" maxlength="7" autocomplete="off" value="${escapeHtml(session.code)}" placeholder="الكود، 6 أرقام">
-      ${button('enterRoom', 'ادخل الروم')}
-    </div>
-    ${button('createRoom', 'اعمل روم جديدة', { style: 'go alt' })}
+    ${session.creating ? createForm() : joinForm()}
     ${button('exitRoomScreen', 'ارجع', { style: '' })}`;
 }
+
+const createForm = () => `
+    <p class="mut">هيطلع لك باسورد للروم، ابعته للي هيلعبوا معاك.</p>
+    ${button('createRoom', 'اعمل الروم')}`;
+
+const joinForm = () => `
+    <div class="room-join">
+      <label for="room-code">باسورد الروم</label>
+      <input id="room-code" data-room="code" inputmode="numeric" maxlength="7" autocomplete="off" value="${escapeHtml(session.code)}" placeholder="6 أرقام من صاحب الروم">
+      ${button('enterRoom', 'ادخل الروم')}
+    </div>`;
 
 const connectingView = () => `${waiting('بنوصّلك بالروم…')}${leave()}`;
 
@@ -58,7 +64,7 @@ function lobbyView() {
     <div class="row">${button('startRoom', 'ابدأ اللعب', { disabled: players.length < 2 })}</div>
     ${players.length < 2 ? waiting('لازم واحد كمان يدخل عشان تبدأوا.') : ''}`;
   return `
-    <div class="room-code"><small>كود الروم</small><b dir="ltr">${code}</b>${button('shareRoom', 'ابعت اللينك', { style: 'go' })}</div>
+    <div class="room-code"><small>باسورد الروم</small><b dir="ltr">${code}</b>${button('shareRoom', 'ابعت الباسورد', { style: 'go' })}</div>
     <h3 class="gh">في الروم (${players.length})</h3>
     <div class="ppl">${players.map((p, i) => `<div class="room-player${p.online ? '' : ' off'}">${face(p.avatar)}<span>${escapeHtml(p.name)}${isMe(i) ? ' (إنت)' : ''}</span></div>`).join('')}</div>
     ${session.isHost ? hostControls : waiting(`مستنيين ${nameOf(0)} يبدأ اللعب.`)}

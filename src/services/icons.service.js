@@ -4,7 +4,7 @@ import { CATEGORIES } from '../core/config.js';
 const ICONS = [
   ...CATEGORIES.map((c) => `categories/${c.id}`),
   ...['removeTwo', 'callFriend', 'passOn', 'double'].map((name) => `help/${name}`),
-  ...['speaker', 'play', 'pause'].map((name) => `ui/${name}`),
+  ...['speaker', 'play', 'pause', 'join', 'create'].map((name) => `ui/${name}`),
 ];
 const loaded = {};
 
