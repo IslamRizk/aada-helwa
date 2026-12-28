@@ -22,13 +22,14 @@ async function request(method, path, data) {
   return response.json();
 }
 
-async function requestWithRetry(method, path, data) {
+async function requestWithRetry(method, path, data, stopped = () => false) {
   for (let attempt = 1; ; attempt++) {
     try {
       return await request(method, path, data);
     } catch (error) {
       if (attempt >= 4) throw error;
       await wait(attempt * 700);
+      if (stopped()) throw error;
     }
   }
 }
@@ -113,16 +114,17 @@ export function openRoom(code, { onMessage, onAlive, onStatus }) {
   // بنبعت آخر حالة بس، وواحدة ورا التانية، عشان القديمة ما توصلش بعد الجديدة
   let waiting = null;
   let sending = false;
+  let closed = false;
   async function flush() {
     if (sending) return;
     sending = true;
-    while (waiting) {
+    while (waiting && !closed) {
       const view = waiting;
       waiting = null;
       try {
-        await requestWithRetry('PUT', `${code}/out/view`, view);
+        await requestWithRetry('PUT', `${code}/out/view`, view, () => closed);
       } catch {
-        onStatus(false);
+        if (!closed) onStatus(false);
       }
     }
     sending = false;
@@ -134,6 +136,7 @@ export function openRoom(code, { onMessage, onAlive, onStatus }) {
       flush();
     },
     close({ remove = true } = {}) {
+      closed = true; // عشان حالة قديمة ما تتكتبش فوق اللي مسك القعدة بعدنا
       stopListening();
       stopBeating();
       if (remove) deleteRoom(code);

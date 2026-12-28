@@ -311,9 +311,12 @@ const PHASES = {
   final: finalPhase,
 };
 
+// الحالة بتوصل قبل ما صاحب القعدة يسجّل اللي لسه داخل
+const joined = () => Boolean(session.view) && session.me >= 0;
+
 export function roomView() {
   if (session.status === 'entry') return state.invite ? invitedView() : entryView();
-  if (!session.view) return connectingView();
+  if (!joined()) return connectingView();
   const lost =
     session.status === 'lost'
       ? `<div class="note" role="status">${session.hostGone ? `${nameOf(session.view.host)} نته فصل. لو ما رجعش خلال دقيقة، حد تاني هيمسك القعدة.` : 'الاتصال قطع. بنحاول نرجّعه…'}</div>`
@@ -322,7 +325,8 @@ export function roomView() {
 }
 
 export function roomTheme() {
-  const { phase, question } = session.view ?? {};
+  if (!joined()) return 'light';
+  const { phase, question } = session.view;
   if (phase === 'reveal') return 'bad';
   if (phase === 'result') return question.correct ? 'ok' : 'bad';
   return ['steal', 'final'].includes(phase) ? 'navy' : 'light';
@@ -331,7 +335,7 @@ export function roomTheme() {
 // بيتغير لما الشاشة تتغير فعلًا، عشان حركة الدخول ما تشتغلش مع كل تحديث
 export function roomKey() {
   const { view, status, category, passing, showSettings } = session;
-  if (!view) return `room ${status}`;
+  if (!joined()) return `room ${status}`;
   return [
     'room',
     view.phase,

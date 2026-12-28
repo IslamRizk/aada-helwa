@@ -1,6 +1,6 @@
 // بيربط بين الشاشة والتوصيل والقواعد.
 // صاحب الروم: بيشغّل القواعد وبيبعت الحالة للكل. الباقيين: بيبعتوا اللي عايزينه وبيعرضوا الحالة
-import { ROOM_ENABLED, ROOM_SECONDS } from '../core/config.js';
+import { ROOM_ENABLED, ROOM_MAX_PLAYERS, ROOM_SECONDS } from '../core/config.js';
 import { setRoomPlayers, state } from '../core/state.js';
 import { cleanAvatar, presetAvatar } from '../shared/avatars.js';
 import {
@@ -180,6 +180,14 @@ async function checkStillHost() {
   try {
     const latest = await readView(mine.code);
     if (room !== mine) return;
+    // حد دخلها قبل كده يعني كانت على السيرفر، فلو مش موجودة يبقى اللي مسكها قفلها
+    if (!latest && mine.players.length > 1) {
+      reset({ remove: true }); // إشارة «لسه موجود» اتبعتت قبل ما نعرف
+      remember();
+      session.error = 'القعدة اتقفلت.';
+      onChange();
+      return;
+    }
     const newer = latest && latest.epoch > mine.epoch;
     const tie = latest && latest.epoch === mine.epoch && latest.host < mine.host;
     if (newer || tie) {
@@ -253,12 +261,15 @@ function runHost() {
 export async function hostRoom() {
   Object.assign(session, { status: 'connecting', error: '', isHost: true });
   onChange();
+  let code;
   try {
-    room = createRoom(await findFreeCode());
+    code = await findFreeCode();
   } catch {
-    fail('مش عارفين نعمل قعدة دلوقتي. اتأكد من النت وجرب تاني.');
+    if (session.status === 'connecting' && session.isHost) fail('مش عارفين نعمل قعدة دلوقتي. اتأكد من النت وجرب تاني.');
     return;
   }
+  if (session.status !== 'connecting' || !session.isHost) return; // داس رجوع قبل ما تتعمل
+  room = createRoom(code);
   unsure = false;
   recheckUntil = 0;
   session.code = room.code;
@@ -283,6 +294,7 @@ export function enterRoom(code) {
       if (view.epoch < session.view?.epoch) return; // من صاحب القعدة القديم
       back();
       showView(view);
+      if (session.me < 0 && view.players.length >= ROOM_MAX_PLAYERS) fail(`القعدة كاملة (${ROOM_MAX_PLAYERS} لاعب).`);
     },
     onAlive() {
       back();
@@ -324,7 +336,7 @@ export function enterRoom(code) {
   clock = setInterval(() => {
     const silence = Date.now() - lastBeat;
     if (silence < OFFLINE_AFTER) return;
-    if (!session.view) {
+    if (!session.view || session.me < 0) {
       fail('القعدة مش بترد. اتأكد من الرقم والنت وجرب تاني.');
       return;
     }

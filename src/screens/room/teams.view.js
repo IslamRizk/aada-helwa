@@ -121,9 +121,7 @@ export function teamsSummary() {
         .join('، ')}</small></span>
       <b dir="ltr">${score}</b></div>`;
   const title =
-    best.length > 1
-      ? `تعادل بين ${best.map((t) => teamName(t.team)).join(' و')}`
-      : `مبروك ${teamName(best[0].team)}!`;
+    best.length > 1 ? `تعادل بين ${best.map((t) => teamName(t.team)).join(' و')}` : `مبروك ${teamName(best[0].team)}!`;
   return `
     ${winnerFaces(byScore(best[0].team))}
     <div class="final-title"><h1>${title}</h1><p>${formatPoints(ranked[0].score)}</p></div>
