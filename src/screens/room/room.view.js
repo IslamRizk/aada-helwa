@@ -155,7 +155,7 @@ const reactions = () =>
 
 function choosingNow(player) {
   const { turn, browsing } = session.view;
-  if (!player.online) return [`${nameOf(turn)} نته فصل`, 'مستنيينه يرجع.'];
+  if (!player.online) return [`${nameOf(turn)} نته فصل`, 'لو ما رجعش، الدور هيعدّي.'];
   if (browsing) return [`${nameOf(turn)} اختار ${getCategory(browsing).name}`, 'وبيختار الصعوبة'];
   return [`${nameOf(turn)} بيختار القسم`, `السؤال ${player.answered + 1} من ${player.quota}`];
 }
@@ -166,7 +166,7 @@ function choosingView() {
   if (!isMe(turn)) {
     return `
       ${top()}
-      ${doing(turn, ...choosingNow(player))}
+      ${doing(turn, ...choosingNow(player), clock())}
       ${player.online ? `<div class="watching">${categoryTiles(availableCategories(session.view, player), player.impossibleCount, '', { chosen: session.view.browsing })}</div>` : '<div class="grow"></div>'}
       ${reactions()}
       ${session.isHost ? button('skipTurn', 'عدّي دوره', { style: 'plain small' }) : ''}
@@ -174,10 +174,10 @@ function choosingView() {
   }
   if (session.category)
     return `
-      ${bar(getCategory(session.category).name)}
+      ${bar(getCategory(session.category).name, { extra: clock() })}
       ${levelButtons('roomLevel', ROOM_CHOICE_POINTS)}`;
   return `
-    ${bar('دورك!', { note: `${questionNumber(player.answered + 1, player.quota)}، ومعاك ${player.score}`, player, back: false, extra: exitButton() })}
+    ${bar('دورك!', { note: `${questionNumber(player.answered + 1, player.quota)}، ومعاك ${player.score}`, player, back: false, extra: clock() + exitButton() })}
     ${categoryTiles(availableCategories(session.view, player), player.impossibleCount, 'roomCategory')}`;
 }
 
@@ -234,13 +234,19 @@ function questionPhase() {
   if (mine && session.passing) return passTo();
   if (mine) {
     const notes = { steal: 'خطفت السؤال!', passOn: `${nameOf(turn)} لبّسك السؤال!` };
-    const note = notes[q.via] ?? (q.doubled ? 'السؤال ده بالضعف!' : '');
+    const note = notes[q.via] ?? (q.doubled ? 'السؤال ده بالضعف!' : q.auto ? 'وقت الاختيار خلص، فاخترنا لك إحنا.' : '');
     return `${top()}${note ? `<div class="note">${note}</div>` : ''}${roomCard()}${q.choices ? options(q, true) : typing(q)}${helps(q)}`;
   }
   const notes = { steal: 'خطف السؤال', passOn: `${nameOf(turn)} لبّسه السؤال` };
   const removed = q.choices?.includes(null) && !q.via;
   const mate = sameTeam(session.view, q.answeredBy, session.me) ? 'من فرقتك، قول له لو عارف' : '';
-  const note = notes[q.via] ?? (q.doubled ? 'استخدم «الضعف»' : removed ? 'استخدم «حذف إجابتين»' : mate);
+  const note =
+    notes[q.via] ??
+    (q.doubled
+      ? 'استخدم «الضعف»'
+      : removed
+        ? 'استخدم «حذف إجابتين»'
+        : mate || (q.auto ? 'اتأخر، فالسيستم اختار له' : ''));
   return `
     ${top()}
     ${doing(q.answeredBy, `${nameOf(q.answeredBy)} ${q.typing && !q.choices ? 'بيكتب…' : 'بيفكر'}`, note, clock())}

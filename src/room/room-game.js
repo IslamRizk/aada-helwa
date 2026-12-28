@@ -56,6 +56,7 @@ export const createRoom = (code) => ({
   settings: {
     questionsPerPlayer: 5,
     timeLimit: 60,
+    chooseTime: 30, // لو خلص، السيستم يختار له
     maxSteals: 999,
     noRepeatCategory: 0,
     teams: 0, // 1: فرق، شوف teams.js
@@ -97,7 +98,7 @@ export function hashKey(key) {
 }
 export const playerByKey = (room, key) => room.players.findIndex((p) => p.key === hashKey(key));
 
-export function joinRoom(room, { key: secret, id, name, avatar }) {
+export function joinRoom(room, { key: secret, id, name, avatar }, now = 0) {
   const key = hashKey(secret);
   const known = room.players.find((p) => p.key === key);
   const cleanName =
@@ -105,7 +106,8 @@ export function joinRoom(room, { key: secret, id, name, avatar }) {
       .trim()
       .slice(0, 18) || 'لاعب';
   if (known) {
-    Object.assign(known, { name: cleanName, avatar: cleanAvatar(avatar), online: true });
+    Object.assign(known, { name: cleanName, avatar: cleanAvatar(avatar) });
+    setOnline(room, room.players.indexOf(known), true, now);
     return true;
   }
   if (room.players.length >= ROOM_MAX_PLAYERS) return false;
@@ -161,7 +163,40 @@ function startGame(room, now) {
   nextTurn(room, now);
 }
 
-function nextTurn(room) {
+// اللي عليه الدور نته فاصل: ما نستناش الوقت كله
+function hurryAbsent(room, now) {
+  if (!['choosing', 'question'].includes(room.phase)) return;
+  const waitingFor = room.phase === 'choosing' ? room.turn : room.question.answeredBy;
+  if (!room.players[waitingFor].online) room.deadline = Math.min(room.deadline, now + ROOM_SECONDS.absent * 1000);
+}
+
+function startChoosing(room, now) {
+  room.phase = 'choosing';
+  room.deadline = now + room.settings.chooseTime * 1000;
+  hurryAbsent(room, now);
+}
+
+// وقت الاختيار خلص: القسم اللي كان داس عليه أو أي قسم، ومستوى سهل. والفاصل دوره يعدّي
+function chooseForHim(room, now, used) {
+  const player = owner(room);
+  if (!player.online) {
+    player.answered++;
+    nextTurn(room, now);
+    return;
+  }
+  const easy = (list) => list.filter((c) => c.id !== IMPOSSIBLE);
+  let list = easy(availableCategories(room, player));
+  if (!list.length) {
+    player.usedCategories = [];
+    list = easy(categories);
+  }
+  const category = (list.find((c) => c.id === room.browsing) ?? pick(list)).id;
+  player.usedCategories.push(category);
+  drawQuestion(room, category, 0, used, now);
+  room.question.auto = true;
+}
+
+function nextTurn(room, now) {
   room.question = null;
   room.browsing = '';
   room.deadline = 0;
@@ -172,7 +207,7 @@ function nextTurn(room) {
   }
   room.turn = next;
   room.lastInTeam[room.players[next].team] = next;
-  room.phase = 'choosing';
+  startChoosing(room, now);
 }
 
 function drawQuestion(room, category, level, used, now) {
@@ -480,16 +515,16 @@ const ACTIONS = {
     if (voters(room).every((i) => i in room.question.votes)) closeVote(room, now);
     return true;
   },
-  next(room, player) {
+  next(room, player, _, now) {
     if (room.phase !== 'result') return false;
-    nextTurn(room);
+    nextTurn(room, now);
     return true;
   },
   // صاحب الروم يعدّي دور حد نته فصل
-  skip(room, player) {
+  skip(room, player, _, now) {
     if (player !== room.host || room.phase !== 'choosing') return false;
     owner(room).answered++;
-    nextTurn(room);
+    nextTurn(room, now);
     return true;
   },
 };
@@ -501,9 +536,10 @@ export function applyAction(room, player, action, now, used) {
 }
 
 // بتتنادى كل ربع ثانية: وقت السؤال أو الخطف أو التصويت خلص؟
-export function tick(room, now) {
+export function tick(room, now, used = {}) {
   if (!room.deadline || now < room.deadline) return false;
-  if (room.phase === 'question') judge(room, false, now, { reason: 'time' });
+  if (room.phase === 'choosing') chooseForHim(room, now, used);
+  else if (room.phase === 'question') judge(room, false, now, { reason: 'time' });
   else if (room.phase === 'vote') closeVote(room, now);
   else if (room.phase === 'reveal') startSteal(room, now);
   else if (room.phase === 'steal' && room.question.claims.length) giveToFastest(room, now);
@@ -513,10 +549,12 @@ export function tick(room, now) {
 }
 
 // i: رقم اللاعب
-export function setOnline(room, i, online) {
+export function setOnline(room, i, online, now) {
   const player = room.players[i];
   if (!player || player.online === online) return false;
   player.online = online;
+  if (!online) hurryAbsent(room, now);
+  else if (room.phase === 'choosing' && i === room.turn) startChoosing(room, now); // رجع، فياخد وقته
   return true;
 }
 
@@ -557,6 +595,7 @@ function publicQuestion(room, q) {
     choices: q.showChoices ? q.order.map((i) => (visibleChoices(q).includes(i) ? answers[i] : null)) : null,
     canType: !q.mustChoose && q.level > 0,
     doubled: Boolean(q.doubled),
+    auto: Boolean(q.auto),
     via: q.via ?? '',
     answeredBy: q.answeredBy,
     reason: q.reason ?? '',
@@ -601,14 +640,17 @@ export function takeOver({ backup, ...view }, host, now) {
     ...hidden,
     phase: view.phase,
     turn: view.turn,
-    settings: view.settings,
+    settings: { ...createRoom('').settings, ...view.settings },
     teamNames: view.teamNames ?? createRoom('').teamNames,
     host,
     epoch: view.epoch + 1,
     players: view.players.map((p, i) => ({ ...p, key: keys[i], online: p.online && i !== view.host })),
   };
   // وقت جديد للمرحلة اللي وقفوا عندها، عشان محدش يتظلم
-  const seconds = { ...ROOM_SECONDS, question: room.settings.timeLimit }[room.phase];
+  const seconds = { ...ROOM_SECONDS, question: room.settings.timeLimit, choosing: room.settings.chooseTime }[
+    room.phase
+  ];
   room.deadline = seconds ? now + seconds * 1000 : 0;
+  hurryAbsent(room, now);
   return room;
 }

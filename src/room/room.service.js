@@ -168,7 +168,7 @@ function openHostLink() {
       const join = message.type === 'join';
       const before = playerByKey(room, key);
       const changed = join
-        ? addPlayer(room, { ...message, key })
+        ? addPlayer(room, { ...message, key }, Date.now())
         : applyAction(room, before, message, Date.now(), state.usedQuestions);
       lastAlive[playerByKey(room, key)] = Date.now();
       if (changed) publish();
@@ -176,7 +176,7 @@ function openHostLink() {
     onAlive(key) {
       const i = playerByKey(room, key);
       lastAlive[i] = Date.now();
-      if (!unsure && setOnline(room, i, true)) publish();
+      if (!unsure && setOnline(room, i, true, Date.now())) publish();
     },
     onStatus(connected) {
       if (!connected) unsure = true; // هنتأكد لما النت يرجع، وساعتها الحالة ترجع ready
@@ -260,9 +260,9 @@ function runHost() {
     }
     if ((unsure || now < recheckUntil) && !checking && now >= nextCheck) checkStillHost();
     if (unsure) return;
-    let changed = tick(room, now);
+    let changed = tick(room, now, state.usedQuestions);
     room.players.forEach((_, i) => {
-      if (i !== room.host && now - lastAlive[i] > OFFLINE_AFTER) changed = setOnline(room, i, false) || changed;
+      if (i !== room.host && now - lastAlive[i] > OFFLINE_AFTER) changed = setOnline(room, i, false, now) || changed;
     });
     if (changed) publish();
   }, 250);

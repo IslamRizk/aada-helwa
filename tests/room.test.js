@@ -8,6 +8,7 @@ import {
   createRoom,
   joinRoom,
   publicView,
+  setOnline,
   takeOver,
   tick,
 } from '../src/room/room-game.js';
@@ -225,6 +226,37 @@ test('اللي بيتفرج: القسم اللي اتداس عليه، وبيك�
     publicView(room, 0).reactions.map((r) => [r.by, r.kind]),
     [[2, 1]],
   );
+});
+
+test('وقت اختيار القسم: السيستم يختار سهل، والفاصل دوره يعدّي بعد 10 ثواني', () => {
+  const { room, act } = newGame();
+  tick(room, 29000);
+  assert.equal(room.phase, 'choosing');
+  act(0, 'browse', { category: 'hist' }, 29000);
+  tick(room, 30000);
+  assert.deepEqual([room.phase, room.question.category, room.question.level], ['question', 'hist', 0]);
+  assert.equal(publicView(room, 30000).question.auto, true);
+  act(0, 'pick', { position: room.question.order.indexOf(0) }, 31000);
+  setOnline(room, 1, false, 32000);
+  act(0, 'next', {}, 40000);
+  assert.equal(room.turn, 1);
+  tick(room, 49000);
+  assert.equal(room.turn, 1);
+  tick(room, 50000);
+  assert.deepEqual([room.turn, room.phase, room.players[1].answered], [2, 'choosing', 1]);
+  // فصل في نص اختياره، وبعدها رجع
+  setOnline(room, 2, false, 51000);
+  assert.equal(room.deadline, 61000);
+  setOnline(room, 2, true, 55000);
+  assert.equal(room.deadline, 85000);
+  // فاضل له «مستحيل» بس، والسيستم ما يختارهوش
+  room.settings.noRepeatCategory = 1;
+  room.players[2].usedCategories = availableCategories(room, room.players[2])
+    .map((c) => c.id)
+    .filter((id) => id !== 'imp');
+  tick(room, 85000);
+  assert.notEqual(room.question.category, 'imp');
+  assert.equal(room.question.level, 0);
 });
 
 // sizes: كام واحد في كل فرقة

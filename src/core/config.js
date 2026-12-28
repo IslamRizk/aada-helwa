@@ -91,9 +91,19 @@ export const FIREBASE_DATABASE_URL = 'https://aada-helwa-default-rtdb.europe-wes
 export const ROOM_CHOICE_POINTS = [1, 2, 4, 8];
 export const ROOM_MAX_PLAYERS = 12;
 export const ROOM_TIME_LIMITS = [30, 60, 90];
+export const ROOM_CHOOSE_TIMES = [15, 30, 60]; // وقت اختيار القسم والصعوبة
 // reveal: الكل يشوف الإجابة الغلط قبل ما «اخطف» يظهر
-// danger: إنذار «لبّسك السؤال»، وبيتزود على وقته. offline: يتحسب فصل. takeover: لو صاحب القعدة ما رجعش، موبايل تاني يمسكها
-export const ROOM_SECONDS = { offline: 28, takeover: 60, reveal: 1.8, danger: 2, steal: 10, stealAnswer: 20, vote: 10 };
+// absent: أقصى انتظار لحد نته فاصل وعليه الدور. danger: إنذار «لبّسك السؤال»، وبيتزود على وقته. offline: يتحسب فصل. takeover: لو صاحب القعدة ما رجعش، موبايل تاني يمسكها
+export const ROOM_SECONDS = {
+  offline: 28,
+  takeover: 60,
+  reveal: 1.8,
+  danger: 2,
+  absent: 10,
+  steal: 10,
+  stealAnswer: 20,
+  vote: 10,
+};
 
 // ردود الفعل اللي بتطير على شاشة الكل. اللي بيتبعت رقمها، فالجديد في الآخر
 export const REACTIONS = ['هههه', 'برافو', 'يا ساتر', 'بسرعة'];
