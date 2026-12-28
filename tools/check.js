@@ -1,6 +1,6 @@
 // بيفحص كل الأسئلة: node tools/check.js   (أو: node tools/check.js 5 عشان يطبع 5 عينات من كل مستوى)
-const fs=require('fs'),vm=require('vm'),path=require('path');let s=['questions','facts-deen','facts-fun','facts-world','facts-screen','facts-hard','facts-impossible','quran','expand'].map(f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8')).join('\n');
-s+=`;this.C=CATS;this.E=EXTRA;this.G=FACTS`;const x={};vm.runInNewContext(s,x);
+const fs=require('fs'),vm=require('vm'),path=require('path'),root=path.join(__dirname,'..'),read=id=>JSON.parse(fs.readFileSync(path.join(root,'questions',id+'.json'),'utf8'));
+const x={read};vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+";buildQuestions(CAT_IDS.map(read),read('quran-ayat'));this.C=CATS;this.E=EXTRA",x);
 let T=0;for(const c of x.C){const n=c.q.map(l=>l.length),t=n.reduce((a,b)=>a+b);T+=t;console.log(c.id,n.join('/'),t);for(const l of c.q)for(const q of l)if(q.length!==5||new Set(q.slice(1)).size!==4||q.some(z=>!z||/undefined|\{\}|NaN/.test(z)))console.log('BAD',q)}
 console.log('TOTAL',T);console.log((x.E.short||[]).join('\n'));
 // تعارض: نفس السؤال بإجابتين

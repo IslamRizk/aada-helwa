@@ -1,4 +1,4 @@
-// بيولّد quran.js من حزمة quran-json. قبل التشغيل: npm i --no-save quran-json
+// بيولّد questions/quran-ayat.json من حزمة quran-json (الرسم العثماني)، والتنوين المتتابع بيتحوّل للتنوين العادي عشان يظهر في كل الخطوط. قبل التشغيل: npm i --no-save quran-json
 const q=require('quran-json/dist/quran.json'),fs=require('fs');
 const plain=t=>t.normalize('NFD').replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g,'').replace(/[ٱأإآ]/g,'ا');
 const cnt={};q.forEach(s=>s.verses.forEach(v=>cnt[plain(v.text)]=(cnt[plain(v.text)]||0)+1));
@@ -12,4 +12,4 @@ const out=q.map(s=>{const o={n:({'النبإ':'النبأ','الإنشقاق':'�
  // للمستحيل: رقم الآية، واختيارات من نفس السورة
  if([18,36,55,56,67,19,50,53].includes(s.id)){const c=v.map((x,j)=>[x,j+1]).filter(([x,n])=>n>9&&cnt[plain(x)]===1&&x.length<90);o.no=[2,5,8,11,14].map(d=>Math.min(c.length-2,Math.max(2,Math.floor(c.length*d/16)))).filter((i,k,a)=>i>1&&a.indexOf(i)===k).map(i=>{const [x,n]=c[i];return [n,x,[c[i-2],c[i+1],c[i-1]].map(z=>z[0])]})}
  return o});
-fs.writeFileSync(require('path').join(__dirname,'..','quran.js'),'// نص الآيات من حزمة quran-json (الرسم العثماني)، والتنوين المتتابع متحوّل للتنوين العادي عشان يظهر في كل الخطوط\nconst QURAN='+JSON.stringify(out).replace(/\},\{"n"/g,'},\n{"n"')+';\n');
+fs.writeFileSync(require('path').join(__dirname,'..','questions','quran-ayat.json'),'[\n'+out.map(s=>JSON.stringify(s)).join(',\n')+'\n]\n');
