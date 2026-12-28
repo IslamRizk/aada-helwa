@@ -1,6 +1,6 @@
-import { IMPOSSIBLE, LEVELS, REACTIONS, ROOM_SECONDS } from '../../core/config.js';
+import { IMPOSSIBLE, LAST_SECONDS, LEVELS, REACTIONS, ROOM_SECONDS } from '../../core/config.js';
 import { inviteIn } from '../../core/navigation.js';
-import { KEEP_SCROLL, NO_RENDER, render } from '../../core/render.js';
+import { KEEP_SCROLL, NO_RENDER, render, showClock } from '../../core/render.js';
 import { leaveRoomScreen, openInvitedRoom, saveState, state } from '../../core/state.js';
 import {
   enterRoom,
@@ -255,11 +255,24 @@ function showNewHost(before) {
   setTimeout(() => toast.remove(), 6000);
 }
 
+// اللي مستنيينه أنا؟ التكة وصوت آخر الوقت عنده بس، عشان كذا موبايل في الأوضة ما يعملوش دوشة
+let lastSecond = 0;
+function myMove(view) {
+  if (state.screen !== 'room' || !view) return false;
+  if (view.phase === 'choosing') return view.turn === session.me;
+  return view.phase === 'question' && view.question.answeredBy === session.me;
+}
+const ranOut = (before, { phase, question }) =>
+  myMove(before) &&
+  ((before.phase === 'choosing' && phase === 'question' && question.auto) ||
+    (['reveal', 'result'].includes(phase) && question?.reason === 'time'));
+
 const SOUNDS = { reveal: 'wrong', vote: 'help', final: 'win' };
 function announce(before) {
   const { view, me } = session;
   if (!view || !before || before.phase === view.phase) return;
-  if (view.phase === 'result') playSound(view.question.correct ? 'right' : 'wrong');
+  if (ranOut(before, view)) playSound('timeUp');
+  else if (view.phase === 'result') playSound(view.question.correct ? 'right' : 'wrong');
   else if (view.phase === 'choosing' && view.turn === me) playSound('help');
   else if (SOUNDS[view.phase]) playSound(SOUNDS[view.phase]);
 }
@@ -320,8 +333,10 @@ export function startRoomSupport() {
   watchReactions(showReaction);
   watchVisibility();
   setInterval(() => {
-    const time = byId('room-time');
-    if (time) time.textContent = secondsLeft();
+    const seconds = secondsLeft();
+    showClock('room-time', seconds);
+    if (seconds !== lastSecond && seconds > 0 && seconds <= LAST_SECONDS && myMove(session.view)) playSound('tick');
+    lastSecond = seconds;
   }, 250);
 
   window.addEventListener('hashchange', inviteWhileOpen);

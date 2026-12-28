@@ -31,6 +31,14 @@ const SOUNDS = {
     const times = [0, 0.14, 0.28, 0.42, 0.62, 0.82, 0.96, 1.1];
     notes.forEach((f, i) => tone(f, times[i], i === 7 ? 0.9 : 0.22));
   },
+  // آخر 5 ثواني، تكة كل ثانية، وبعدها الوقت خلص
+  tick() {
+    tone(1180, 0, 0.09, { type: 'square', volume: 0.14 });
+  },
+  timeUp() {
+    [0, 0.22].forEach((at) => tone(330, at, 0.16, { type: 'square', volume: 0.16 }));
+    tone(196, 0.44, 0.8, { type: 'square', volume: 0.16 });
+  },
   // صفارة إنذار: السؤال اتلبّس لك
   danger() {
     for (let i = 0; i < 3; i++) {
@@ -49,6 +57,8 @@ const VIBRATION = {
   win: [40, 60, 40, 60, 120],
   help: 30,
   danger: [400, 100, 400, 100, 600],
+  tick: 40,
+  timeUp: [120, 60, 120, 60, 400],
 };
 
 // الصوت والاهتزاز مع بعض، والزرار بيقفل الاتنين

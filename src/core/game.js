@@ -114,7 +114,7 @@ export function finishQuestion(correct, points) {
 export function answerQuestion(correct, reason = '') {
   const q = state.question;
   q.reason = reason;
-  playSound(correct ? 'right' : 'wrong');
+  playSound(correct ? 'right' : reason === 'time' ? 'timeUp' : 'wrong');
   if (q.via) answerForOwner(q, correct);
   else answerOwnQuestion(q, correct);
 }

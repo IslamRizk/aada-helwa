@@ -537,3 +537,18 @@ dialog p {
     transform: translateY(100vh) rotate(var(--r));
   }
 }
+
+/* آخر 5 ثواني */
+.clock.last {
+  background: var(--bad);
+  color: #fff;
+  animation: beat 1s ease-in-out infinite;
+}
+@keyframes beat {
+  15% {
+    transform: scale(1.16);
+  }
+  40% {
+    transform: none;
+  }
+}

@@ -2,6 +2,8 @@
 import { SCREENS } from '../screens/index.js';
 import { speakQuestion, stopSpeaking } from '../services/speech.service.js';
 import { confetti } from '../shared/confetti.js';
+import { playSound } from '../services/sound.service.js';
+import { LAST_SECONDS } from './config.js';
 import { answerQuestion } from './game.js';
 import { syncHistory } from './navigation.js';
 import { saveState, state } from './state.js';
@@ -121,6 +123,7 @@ function startCountdown() {
         render();
       } else {
         showSeconds('time-left', q.timeLeft);
+        if (q.timeLeft <= LAST_SECONDS) playSound('tick');
       }
     });
   }
@@ -130,7 +133,15 @@ function every(tick) {
   countdown = setInterval(tick, 1000);
 }
 
+// العدّاد بيحمر في آخر 5 ثواني
+export function showClock(id, seconds) {
+  const time = byId(id);
+  if (!time) return;
+  time.textContent = seconds;
+  time.parentElement.classList.toggle('last', seconds <= LAST_SECONDS);
+}
+
 function showSeconds(id, seconds) {
-  byId(id).textContent = seconds;
+  showClock(id, seconds);
   saveState();
 }
