@@ -1,0 +1,30 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "$code.matches(/^[0-9]{6}$/)",
+        ".write": "$code.matches(/^[0-9]{6}$/)",
+        "out": {
+          "view": { ".validate": "newData.isString() && newData.val().length < 60000" },
+          "beat": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "in": {
+          "$player": {
+            "beat": { ".validate": "newData.isNumber()" },
+            "msgs": {
+              "$id": {
+                ".validate": "newData.hasChild('type') && newData.child('type').isString()",
+                "$field": { ".validate": "newData.isBoolean() || newData.isNumber() || (newData.isString() && newData.val().length < 100)" }
+              }
+            },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

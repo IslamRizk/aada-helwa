@@ -1,0 +1,160 @@
+// اختبارات الروم: التصحيح وقواعد اللعب من كذا موبايل
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { applyAction, createRoom, joinRoom, publicView, tick } from '../src/room/room-game.js';
+import { checkAnswer } from '../src/room/answer-check.js';
+import { canBeTyped, getCategory } from '../src/questions/index.js';
+import { buildFromDisk } from '../tools/questions.js';
+
+buildFromDisk();
+
+test('التصحيح بيسامح في الإملا', () => {
+  const cases = [
+    ['اسكندريه', 'الإسكندرية', 'right'],
+    ['القاهره', 'القاهرة', 'right'],
+    ['عبدالحليم حافظ', 'عبد الحليم حافظ', 'right'],
+    ['حافظ', 'عبد الحليم حافظ', 'right'],
+    ['نواكشط', 'نواكشوط', 'right'],
+    ['سورة التوبة', 'التوبة', 'right'],
+    ['سيدنا يونس', 'يونس', 'right'],
+    ['هى ام كلثوم', 'أم كلثوم', 'right'],
+    ['١٩٧٣', '1973', 'right'],
+    ['سنة 1973', '1973', 'right'],
+    ['خمسة', '5', 'right'],
+    ['1974', '1973', 'wrong'],
+    ['he', 'He', 'right'],
+    ['باريس', 'القاهرة', 'wrong'],
+    ['عبد الله', 'عبد الله بن مسعود', 'unsure'],
+    ['عمر', 'عمر بن الخطاب', 'unsure'],
+    ['Cairo', 'القاهرة', 'unsure'],
+    ['   ', 'القاهرة', 'wrong'],
+    ['؟!', 'القاهرة', 'wrong'],
+  ];
+  for (const [typed, answer, expected] of cases)
+    assert.equal(checkAnswer(typed, [answer]), expected, `${typed} = ${answer}`);
+  assert.equal(checkAnswer('النيجر', ['نيجيريا'], ['النيجر']), 'wrong');
+  assert.equal(checkAnswer('عمرو يوسف', ['أحمد عز', 'عمرو يوسف']), 'right');
+});
+
+test('كل إجابة ممكن تتكتب بتتحسب صح لو اتكتبت مظبوط، والاختيار الغلط غلط', () => {
+  for (const id of ['geo', 'film', 'foot', 'hist', 'sira', 'imp']) {
+    for (const q of getCategory(id).questions.flat().filter(canBeTyped)) {
+      const [question, answer, ...wrong] = q;
+      assert.equal(checkAnswer(answer, [answer], wrong), 'right', question);
+      for (const w of wrong) assert.notEqual(checkAnswer(w, [answer], wrong), 'right', `${question} ${w}`);
+    }
+  }
+});
+
+function newGame(count = 3) {
+  const room = createRoom('123456');
+  for (let i = 0; i < count; i++) joinRoom(room, { key: `k${i}`, id: `p${i}`, name: `لاعب ${i}`, avatar: i });
+  const used = {};
+  const act = (player, type, data = {}, now = 0) => applyAction(room, player, { type, ...data }, now, used);
+  act(0, 'start');
+  return { room, act };
+}
+const scores = (room) => room.players.map((p) => p.score);
+// سؤال ينفع يتكتب، من غير ما نعتمد على الحظ
+function typedQuestion({ room, act }, level = 1) {
+  act(room.turn, 'choose', { category: 'geo', level });
+  const q = room.question;
+  q.index = getCategory('geo').questions[level].findIndex((x) => canBeTyped(x) && /عاصمة/.test(x[0]));
+  Object.assign(q, { mustChoose: false, showChoices: false });
+  return getCategory('geo').questions[level][q.index];
+}
+
+test('صاحب الدور بس هو اللي يختار ويجاوب', () => {
+  const { room, act } = newGame();
+  assert.equal(room.turn, 0);
+  assert.equal(act(1, 'choose', { category: 'geo', level: 0 }), false);
+  assert.equal(act(0, 'choose', { category: 'geo', level: 0 }), true);
+  assert.equal(act(1, 'pick', { position: 0 }), false);
+  assert.equal(act(0, 'constructor'), false);
+});
+
+test('المتوسط بالكتابة 3، وبعد الاختيارات 2', () => {
+  const game = newGame();
+  const [, answer] = typedQuestion(game);
+  game.act(0, 'type', { answer });
+  assert.deepEqual(scores(game.room), [3, 0, 0]);
+  game.act(1, 'next');
+  typedQuestion(game);
+  game.act(1, 'showChoices');
+  game.act(1, 'pick', { position: game.room.question.order.indexOf(0) });
+  assert.deepEqual(scores(game.room), [3, 2, 0]);
+});
+
+test('الإجابة الصح ما بتتبعتش للموبايلات قبل ما السؤال يخلص', () => {
+  const game = newGame();
+  const [, answer] = typedQuestion(game);
+  assert.ok(!JSON.stringify(publicView(game.room, 0)).includes(answer));
+  assert.ok(!JSON.stringify(publicView(game.room, 0)).includes('"key"'));
+  game.act(0, 'type', { answer: 'زززززز' });
+  assert.equal(game.room.phase, 'steal');
+  assert.ok(!JSON.stringify(publicView(game.room, 0)).includes(answer));
+});
+
+test('الخطف لأسرع واحد حتى لو رسالته وصلت متأخرة، والغلط يحرمه من سؤال', () => {
+  const game = newGame();
+  const { room, act } = game;
+  typedQuestion(game);
+  act(0, 'type', { answer: 'زززززز' }, 1000);
+  assert.equal(act(0, 'steal', { reaction: 1 }, 1000), false);
+  act(1, 'steal', { reaction: 900 }, 2000);
+  act(2, 'steal', { reaction: 400 }, 2100);
+  tick(room, 2100);
+  assert.equal(room.question.answeredBy, 2);
+  act(2, 'pick', { position: room.question.order.indexOf(1) }, 3000);
+  assert.deepEqual(scores(room), [-1, 0, -2]);
+  assert.equal(room.players[2].answered, 1);
+  assert.equal(room.phase, 'steal');
+  tick(room, 60000);
+  assert.equal(room.phase, 'result');
+});
+
+test('لو السيستم مش متأكد الباقيين يصوّتوا، والتعادل لصالحه', () => {
+  for (const [votes, points] of [
+    [[true, true], 3],
+    [[true, false], 3],
+    [[false, false], -1],
+  ]) {
+    const game = newGame();
+    const { room, act } = game;
+    typedQuestion(game);
+    act(0, 'type', { answer: 'Cairo' });
+    assert.equal(room.phase, 'vote');
+    assert.equal(act(0, 'vote', { yes: true }), false);
+    act(1, 'vote', { yes: votes[0] });
+    act(2, 'vote', { yes: votes[1] });
+    assert.equal(room.phase, 'result');
+    assert.equal(scores(room)[0], points);
+  }
+});
+
+test('الوقت لو خلص يتحسب غلط، واللعبة بتوصل للنهاية', () => {
+  const { room, act } = newGame(2);
+  let now = 0;
+  for (let i = 0; room.phase !== 'final'; i++) {
+    assert.ok(i < 50, 'اللعبة ما خلصتش');
+    act(room.turn, 'choose', { category: 'film', level: i % 3 }, now);
+    while (room.phase !== 'result') tick(room, (now += 100000));
+    act(0, 'next', {}, now);
+  }
+  assert.deepEqual(
+    room.players.map((p) => p.answered),
+    [5, 5],
+  );
+});
+
+test('المساعدات مرة واحدة، و«لبّس صاحبك» بينقل السؤال', () => {
+  const { room, act } = newGame();
+  act(0, 'choose', { category: 'imp' });
+  assert.equal(act(0, 'help', { help: 'passOn', to: 0 }), false);
+  assert.equal(act(0, 'help', { help: 'passOn', to: 2 }), true);
+  assert.equal(room.question.answeredBy, 2);
+  assert.equal(publicView(room, 0).question.points, 5);
+  tick(room, 1e9);
+  assert.deepEqual(scores(room), [0, 0, -5]);
+  assert.equal(room.phase, 'result');
+});

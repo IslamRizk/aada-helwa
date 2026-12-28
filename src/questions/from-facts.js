@@ -44,6 +44,7 @@ export function addFactQuestions(file, levelIndex, add) {
         level: group.level,
         question: group.question.replace('{}', fact),
         answer,
+        accept: [...accepted.get(fact)].filter((x) => x !== answer),
         pool:
           group.question === JUST_FACT && isNumber(answer)
             ? numberPool(answer, answers)

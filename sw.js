@@ -1,6 +1,6 @@
 // بيحفظ اللعبة على الموبايل عشان تشتغل من غير نت.
 // السطرين دول بيتكتبوا لوحدهم بالأمر: npm run release. ما تعدلهمش بالإيد
-const VERSION = '3712494c37';
+const VERSION = 'cc8182e9f9';
 const FILES = [
   './',
   'index.html',
@@ -64,6 +64,10 @@ const FILES = [
   'src/questions/from-facts.js',
   'src/questions/from-quran.js',
   'src/questions/index.js',
+  'src/room/answer-check.js',
+  'src/room/firebase.transport.js',
+  'src/room/room-game.js',
+  'src/room/room.service.js',
   'src/screens/actions.js',
   'src/screens/category/category.actions.js',
   'src/screens/category/category.css',
@@ -90,6 +94,9 @@ const FILES = [
   'src/screens/question/question.view.js',
   'src/screens/result/result.actions.js',
   'src/screens/result/result.view.js',
+  'src/screens/room/room.actions.js',
+  'src/screens/room/room.css',
+  'src/screens/room/room.view.js',
   'src/screens/scoreboard/scoreboard.actions.js',
   'src/screens/scoreboard/scoreboard.view.js',
   'src/screens/setup/setup.actions.js',

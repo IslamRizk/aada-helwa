@@ -3,6 +3,7 @@ import { isTeamMode, state } from '../../core/state.js';
 import { countQuestions } from '../../questions/index.js';
 import { face } from '../../shared/avatars.js';
 import { avatar } from '../../shared/components.js';
+import { roomAvailable } from '../../room/room.service.js';
 import { escapeHtml } from '../../shared/text.js';
 
 // عايز تضيف إعداد؟ ضيف سطر هنا، وقيمته الافتراضية في state.js. الـid هو اسم الحقل في state
@@ -91,6 +92,9 @@ function playerRow(player, i, team) {
     </div>`;
 }
 
+const roomInvite = `
+  <button class="big1" data-action="openRoomScreen"><b>كل واحد من موبايله</b><small>اعمل روم أو ادخل بكود، والكل يلعب مع بعض</small></button>`;
+
 export function setupView() {
   const team = isTeamMode();
   return `
@@ -100,6 +104,7 @@ export function setupView() {
       <button data-action="setMode" data-mode="solo" aria-pressed="${!team}">فردي</button>
       <button data-action="setMode" data-mode="team" aria-pressed="${team}">فرق</button>
     </div>
+    ${roomAvailable() ? roomInvite : ''}
     <div><p class="mut">${team ? 'اكتبوا اسم كل فريق ومين فيه.' : 'اكتبوا الأسامي.'} دوس على الوش لو عايز تغيره. الخانة الفاضية مش هتتحسب. عندكم ${countQuestions()} سؤال.</p></div>
     <div class="pl">${state.players.map((p, i) => playerRow(p, i, team)).join('')}</div>
     <button data-action="addPlayer"${state.players.length >= MAX_PLAYERS ? ' disabled' : ''}>${team ? 'زود فريق' : 'زود لاعب'}</button>

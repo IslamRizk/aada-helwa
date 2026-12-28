@@ -165,3 +165,6 @@ nav #nav-new {
   position: relative;
   overflow: hidden;
 }
+.pan [hidden] {
+  display: none;
+}

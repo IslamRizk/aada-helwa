@@ -12,6 +12,26 @@ export const categories = [];
 export const getCategory = (id) => categories.find((c) => c.id === id);
 export const countQuestions = () => categories.reduce((sum, c) => sum + c.questions.flat().length, 0);
 
+// ---------- الإجابة بالكتابة (في الروم) ----------
+const needsChoices = new Set(); // أسئلة ليها أكتر من إجابة، فما تنفعش من غير اختيارات
+const alternatives = new Map(); // إجابات تانية صح لنفس السؤال
+const keyOf = ([question, answer]) => question + '|' + answer;
+
+export function canBeTyped(q) {
+  const [question, answer] = q;
+  if (needsChoices.has(keyOf(q)) || answer.includes('class="ay"')) return false;
+  if (/من دول|صح عن/.test(question)) return false;
+  return answer.length <= 28 && answer.split(' ').length <= 4;
+}
+
+export function acceptedAnswers(categoryId, q) {
+  const sameQuestion = getCategory(categoryId)
+    .questions.flat()
+    .filter((other) => other[0] === q[0])
+    .map((other) => other[1]);
+  return [...new Set([q[1], ...sameQuestion, ...(alternatives.get(keyOf(q)) ?? [])])];
+}
+
 // files: محتوى ملف كل قسم بنفس ترتيب CATEGORIES. بترجع الأسئلة اللي اتشالت عشان اختياراتها قليلة
 export function buildQuestions(files, surahs) {
   const skipped = [];
@@ -37,7 +57,7 @@ export function buildQuestions(files, surahs) {
   });
 
   // reverse: السؤال المعكوس ليه أكتر من إجابة فمحتاج اختيارات، عشان كده ما بيدخلش الصعب
-  function add({ category, level, question, answer, pool, reverse = false }) {
+  function add({ category, level, question, answer, pool, accept = [], reverse = false }) {
     if (seen.has(question + answer)) return;
     let finalLevel = levelFor(category, question, answer, level);
     if (reverse && finalLevel === HARD) finalLevel = 1;
@@ -47,6 +67,8 @@ export function buildQuestions(files, surahs) {
       return;
     }
     seen.add(question + answer);
+    if (reverse) needsChoices.add(keyOf([question, answer]));
+    if (accept.length) alternatives.set(keyOf([question, answer]), accept);
     getCategory(category).questions[finalLevel].push([question, answer, ...wrong]);
   }
 

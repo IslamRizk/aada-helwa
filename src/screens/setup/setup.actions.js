@@ -40,6 +40,7 @@ export const setupActions = {
       focusPlayer(0);
       return NO_RENDER;
     }
+    state.passwordFor = '';
     if (passwordRequired()) state.screen = 'password';
     else startWithNamedPlayers();
   },

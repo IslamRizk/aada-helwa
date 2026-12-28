@@ -1,0 +1,407 @@
+// قواعد الروم. موبايل صاحب الروم هو اللي بيشغّلها، والباقيين بيبعتوا اللي عايزين يعملوه.
+// كل دالة بتاخد الوقت (now) من بره، عشان تتختبر من غير انتظار
+import {
+  COMFORT,
+  HARD,
+  IMPOSSIBLE,
+  IMPOSSIBLE_LEVEL,
+  LEVELS,
+  MAX_IMPOSSIBLE,
+  PRAISE,
+  ROOM_CHOICE_POINTS,
+  ROOM_MAX_PLAYERS,
+  ROOM_SECONDS,
+} from '../core/config.js';
+import { acceptedAnswers, canBeTyped, getCategory } from '../questions/index.js';
+import { checkAnswer } from './answer-check.js';
+
+const STEAL_GRACE = 700; // بنستنى شوية بعد أول «اخطف»، عشان اللي نته أبطأ ما يتظلمش
+const RIGHT = 0; // الإجابة الصح دايمًا أول واحدة، و order هو اللي بيلخبطها
+
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+export const createRoom = (code) => ({
+  code,
+  phase: 'lobby', // lobby ثم choosing ثم question ثم (steal أو vote) ثم result، وفي الآخر final
+  players: [],
+  turn: 0,
+  settings: { questionsPerPlayer: 5, timeLimit: 60 },
+  question: null,
+  deadline: 0,
+});
+
+const freshScore = () => ({
+  score: 0,
+  answered: 0,
+  steals: 0,
+  passes: 0,
+  impossibleCount: 0,
+  usedHelps: {},
+  history: [],
+});
+
+// key سري بين اللاعب وصاحب الروم، و id ظاهر للكل
+export function joinRoom(room, { key, id, name, avatar }) {
+  const known = room.players.find((p) => p.key === key);
+  const cleanName =
+    String(name ?? '')
+      .trim()
+      .slice(0, 18) || 'لاعب';
+  if (known) {
+    Object.assign(known, { name: cleanName, avatar: Number(avatar) || 0, online: true });
+    return true;
+  }
+  if (room.players.length >= ROOM_MAX_PLAYERS) return false;
+  // اللي يدخل في النص يبدأ بعدد أسئلة زي أقل واحد فاضله، عشان اللعبة ما تطولش
+  const answered = room.phase === 'lobby' ? 0 : Math.min(...room.players.map((p) => p.answered));
+  room.players.push({ key, id, name: cleanName, avatar: Number(avatar) || 0, online: true, ...freshScore(), answered });
+  return true;
+}
+
+const text = (q) => getCategory(q.category).questions[q.level][q.index];
+const owner = (room) => room.players[room.turn];
+const visibleChoices = (q) => q.order.filter((i) => !q.hidden.includes(i) && !q.wrongPicks.includes(i));
+
+export function pointsFor(q) {
+  if (q.level === IMPOSSIBLE_LEVEL && q.via === 'passOn') return LEVELS[q.level].passedPoints;
+  const reduced = q.showChoices && !q.mustChoose;
+  return (reduced ? ROOM_CHOICE_POINTS[q.level] : LEVELS[q.level].points) * (q.doubled ? 2 : 1);
+}
+
+// ---------- الدور ----------
+
+function startGame(room, now) {
+  for (const p of room.players) Object.assign(p, freshScore());
+  room.turn = room.players.length - 1;
+  nextTurn(room, now);
+}
+
+function nextTurn(room) {
+  room.question = null;
+  room.deadline = 0;
+  const { length } = room.players;
+  for (let step = 1; step <= length; step++) {
+    const i = (room.turn + step) % length;
+    if (room.players[i].answered < room.settings.questionsPerPlayer) {
+      room.turn = i;
+      room.phase = 'choosing';
+      return;
+    }
+  }
+  room.phase = 'final';
+}
+
+function drawQuestion(room, category, level, used, now) {
+  const key = category + level;
+  const total = getCategory(category).questions[level].length;
+  let seen = used[key] || [];
+  if (seen.length >= total) seen = seen.slice(-1);
+  const index = pick([...Array(total).keys()].filter((i) => !seen.includes(i)));
+  used[key] = [...seen, index];
+
+  const mustChoose = !canBeTyped(getCategory(category).questions[level][index]);
+  room.question = {
+    category,
+    level,
+    index,
+    mustChoose,
+    order: shuffle([0, 1, 2, 3]),
+    showChoices: level === 0 || mustChoose,
+    hidden: [],
+    wrongPicks: [],
+    answeredBy: room.turn,
+    tried: [], // اللي خطفوا قبل كده في السؤال ده
+    claims: [],
+    votes: {},
+  };
+  room.phase = 'question';
+  room.deadline = now + room.settings.timeLimit * 1000;
+}
+
+// ---------- الإجابة ----------
+
+function addScore(room, correct, points) {
+  const q = room.question;
+  const player = room.players[q.answeredBy];
+  player.score += points;
+  player.history.push({ category: q.category, level: q.level, correct, points, via: q.via });
+}
+
+function finish(room, correct, points) {
+  Object.assign(room.question, { correct, points, comment: pick(correct ? PRAISE : COMFORT) });
+  owner(room).answered++;
+  room.phase = 'result';
+  room.deadline = 0;
+}
+
+// canSteal = false لما الإجابة الصح تكون اتكشفت في التصويت
+function judge(room, correct, now, { reason = '', canSteal = true } = {}) {
+  const q = room.question;
+  q.reason = reason;
+  if (correct) {
+    const points = pointsFor(q);
+    addScore(room, true, points);
+    finish(room, true, points);
+    return;
+  }
+  const penalty = q.via ? LEVELS[q.level].otherPenalty : LEVELS[q.level].ownPenalty;
+  addScore(room, false, -penalty);
+  q.points = -penalty;
+  if (q.picked) q.wrongPicks.push(q.picked);
+  q.picked = undefined;
+  if (q.via === 'steal') {
+    const thief = room.players[q.answeredBy];
+    if (thief.answered < room.settings.questionsPerPlayer) {
+      thief.answered++;
+      q.lostTurn = true;
+    }
+  }
+  if (canSteal && q.via !== 'passOn' && possibleThieves(room).length) openSteal(room, now);
+  else finish(room, false, -penalty);
+}
+
+function submitTyped(room, typed, now) {
+  const q = room.question;
+  const [, answer, ...wrong] = text(q);
+  q.typed = String(typed).trim().slice(0, 60);
+  if (!q.typed) return false;
+  const verdict = checkAnswer(q.typed, acceptedAnswers(q.category, text(q)), wrong);
+  if (verdict !== 'unsure') {
+    judge(room, verdict === 'right', now);
+    return true;
+  }
+  q.votes = {};
+  if (!voters(room).length) {
+    judge(room, true, now);
+    return true;
+  }
+  q.answer = answer;
+  room.phase = 'vote';
+  room.deadline = now + ROOM_SECONDS.vote * 1000;
+  return true;
+}
+
+// ---------- التصويت ----------
+
+const voters = (room) =>
+  room.players.map((_, i) => i).filter((i) => i !== room.question.answeredBy && room.players[i].online);
+
+function closeVote(room, now) {
+  const votes = Object.values(room.question.votes);
+  const yes = votes.filter(Boolean).length;
+  room.question.voted = { yes, no: votes.length - yes };
+  // التعادل لصالح اللي جاوب، عشان محدش يتظلم بسبب غلطة إملا
+  judge(room, yes >= votes.length - yes, now, { reason: 'vote', canSteal: false });
+}
+
+// ---------- الخطف: لأسرع واحد ----------
+
+function possibleThieves(room) {
+  const q = room.question;
+  if (visibleChoices(q).length < 2) return [];
+  return room.players.map((_, i) => i).filter((i) => i !== room.turn && !q.tried.includes(i) && room.players[i].online);
+}
+
+function openSteal(room, now) {
+  room.question.claims = [];
+  room.phase = 'steal';
+  room.deadline = now + ROOM_SECONDS.steal * 1000;
+}
+
+function giveToFastest(room, now) {
+  const q = room.question;
+  const { player } = [...q.claims].sort((a, b) => a.reaction - b.reaction)[0];
+  room.players[player].steals++;
+  q.tried.push(player);
+  Object.assign(q, {
+    via: 'steal',
+    answeredBy: player,
+    showChoices: true,
+    doubled: false,
+    picked: undefined,
+    typed: '',
+    lostTurn: false,
+    claims: [],
+  });
+  room.phase = 'question';
+  room.deadline = now + ROOM_SECONDS.stealAnswer * 1000;
+}
+
+// ---------- المساعدات ----------
+
+const HELPS = {
+  removeTwo(room, q) {
+    if (!q.showChoices) return false;
+    q.hidden = shuffle([1, 2, 3]).slice(0, 2);
+    return true;
+  },
+  double(room, q) {
+    q.doubled = true;
+    return true;
+  },
+  passOn(room, q, { to }, now) {
+    const target = room.players[to];
+    if (!target?.online || to === room.turn || q.doubled) return false;
+    Object.assign(q, { via: 'passOn', answeredBy: to });
+    owner(room).passes++;
+    room.deadline = now + room.settings.timeLimit * 1000;
+    return true;
+  },
+};
+
+// ---------- اللي اللاعيبة بيبعتوه ----------
+// بترجع true لو الروم اتغيرت. أي حاجة مش وقتها أو مش من حقه بتتجاهل
+
+const ACTIONS = {
+  settings(room, player, { questionsPerPlayer, timeLimit }) {
+    if (player !== 0 || room.phase !== 'lobby') return false;
+    Object.assign(room.settings, { questionsPerPlayer: Number(questionsPerPlayer), timeLimit: Number(timeLimit) });
+    return true;
+  },
+  start(room, player, _, now) {
+    if (player !== 0 || !['lobby', 'final'].includes(room.phase) || room.players.length < 2) return false;
+    startGame(room, now);
+    return true;
+  },
+  choose(room, player, { category, level }, now, used) {
+    if (room.phase !== 'choosing' || player !== room.turn || !getCategory(category)) return false;
+    const p = room.players[player];
+    if (category === IMPOSSIBLE) {
+      if (p.impossibleCount >= MAX_IMPOSSIBLE) return false;
+      p.impossibleCount++;
+      drawQuestion(room, category, IMPOSSIBLE_LEVEL, used, now);
+      return true;
+    }
+    if (![0, 1, HARD].includes(level)) return false;
+    drawQuestion(room, category, level, used, now);
+    return true;
+  },
+  showChoices(room, player) {
+    const q = room.question;
+    if (room.phase !== 'question' || player !== q.answeredBy || q.showChoices) return false;
+    q.showChoices = true;
+    return true;
+  },
+  type(room, player, { answer }, now) {
+    const q = room.question;
+    if (room.phase !== 'question' || player !== q.answeredBy || q.showChoices) return false;
+    return submitTyped(room, answer, now);
+  },
+  pick(room, player, { position }, now) {
+    const q = room.question;
+    if (room.phase !== 'question' || player !== q.answeredBy || !q.showChoices) return false;
+    const choice = q.order[position];
+    if (!visibleChoices(q).includes(choice)) return false;
+    q.picked = choice;
+    judge(room, choice === RIGHT, now);
+    return true;
+  },
+  help(room, player, data, now) {
+    const q = room.question;
+    if (room.phase !== 'question' || q.via || player !== room.turn || !HELPS[data.help]) return false;
+    const { usedHelps } = room.players[player];
+    if (usedHelps[data.help] || !HELPS[data.help](room, q, data, now)) return false;
+    usedHelps[data.help] = 1;
+    return true;
+  },
+  steal(room, player, { reaction }, now) {
+    const { claims } = room.question ?? {};
+    if (room.phase !== 'steal' || !possibleThieves(room).includes(player)) return false;
+    if (claims.some((c) => c.player === player)) return false;
+    claims.push({ player, reaction: Math.max(0, Number(reaction) || 0) });
+    const everyone = claims.length === possibleThieves(room).length;
+    room.deadline = everyone ? now : Math.min(room.deadline, now + STEAL_GRACE);
+    return true;
+  },
+  vote(room, player, { yes }, now) {
+    if (room.phase !== 'vote' || !voters(room).includes(player)) return false;
+    room.question.votes[player] = Boolean(yes);
+    if (voters(room).every((i) => i in room.question.votes)) closeVote(room, now);
+    return true;
+  },
+  next(room, player) {
+    if (room.phase !== 'result') return false;
+    nextTurn(room);
+    return true;
+  },
+  // صاحب الروم يعدّي دور حد نته فصل
+  skip(room, player) {
+    if (player !== 0 || room.phase !== 'choosing') return false;
+    owner(room).answered++;
+    nextTurn(room);
+    return true;
+  },
+};
+
+// used: أرقام الأسئلة اللي اتسألت قبل كده على موبايل صاحب الروم
+export function applyAction(room, player, action, now, used) {
+  if (!room.players[player] || !Object.hasOwn(ACTIONS, action?.type)) return false;
+  return ACTIONS[action.type](room, player, action, now, used);
+}
+
+// بتتنادى كل ربع ثانية: وقت السؤال أو الخطف أو التصويت خلص؟
+export function tick(room, now) {
+  if (!room.deadline || now < room.deadline) return false;
+  if (room.phase === 'question') judge(room, false, now, { reason: 'time' });
+  else if (room.phase === 'vote') closeVote(room, now);
+  else if (room.phase === 'steal' && room.question.claims.length) giveToFastest(room, now);
+  else if (room.phase === 'steal') finish(room, false, room.question.points);
+  else return false;
+  return true;
+}
+
+export function setOnline(room, key, online) {
+  const player = room.players.find((p) => p.key === key);
+  if (!player || player.online === online) return false;
+  player.online = online;
+  return true;
+}
+
+// ---------- اللي بيظهر على كل الموبايلات ----------
+// الإجابة الصح ما بتخرجش من موبايل صاحب الروم غير بعد السؤال (أو في التصويت)
+export function publicView(room, now) {
+  const q = room.question;
+  return {
+    code: room.code,
+    phase: room.phase,
+    turn: room.turn,
+    settings: room.settings,
+    remaining: room.deadline ? Math.max(0, room.deadline - now) : 0,
+    players: room.players.map(({ key, ...p }) => p),
+    question: q && publicQuestion(room, q),
+  };
+}
+
+function publicQuestion(room, q) {
+  const [question, ...answers] = text(q);
+  const finished = room.phase === 'result';
+  return {
+    category: q.category,
+    level: q.level,
+    text: question,
+    points: finished ? q.points : pointsFor(q),
+    choicePoints: pointsFor({ ...q, showChoices: true }),
+    choices: q.showChoices ? q.order.map((i) => (visibleChoices(q).includes(i) ? answers[i] : null)) : null,
+    canType: !q.mustChoose && q.level > 0,
+    doubled: Boolean(q.doubled),
+    via: q.via ?? '',
+    answeredBy: q.answeredBy,
+    reason: q.reason ?? '',
+    lostTurn: Boolean(q.lostTurn),
+    thieves: room.phase === 'steal' ? possibleThieves(room) : [],
+    claimed: q.claims.map((c) => c.player),
+    voted: Object.keys(q.votes).map(Number),
+    voteResult: q.voted ?? null,
+    typed: room.phase === 'vote' || finished ? (q.typed ?? '') : '',
+    answer: room.phase === 'vote' || finished ? answers[RIGHT] : '',
+    correct: finished ? q.correct : null,
+    comment: finished ? q.comment : '',
+  };
+}

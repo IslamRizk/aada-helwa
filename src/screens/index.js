@@ -11,6 +11,7 @@ import { penaltyView } from './penalty/penalty.view.js';
 import { scoreboardView } from './scoreboard/scoreboard.view.js';
 import { menuView } from './menu/menu.view.js';
 import { finalView } from './final/final.view.js';
+import { roomCelebrates, roomKey, roomView } from './room/room.view.js';
 
 // view: دالة بترجع HTML الشاشة
 // strip: شريط النقط يظهر فوقها
@@ -27,5 +28,7 @@ export const SCREENS = {
   penalty: { view: penaltyView, disabledNav: ['penalty'] },
   scoreboard: { view: scoreboardView, disabledNav: ['scoreboard'] },
   menu: { view: menuView, disabledNav: ['new', 'penalty', 'scoreboard'] },
+  // key و celebrates: الروم ليها حالتها، مش من state. keepSame: ما نعيدش رسم شاشة ما اتغيرتش، عشان اللي بيكتب
+  room: { view: roomView, key: roomKey, celebrates: roomCelebrates, keepSame: true, hideNav: true },
   final: { view: finalView, disabledNav: ['back', 'penalty', 'scoreboard'] },
 };

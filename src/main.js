@@ -5,6 +5,7 @@ import { loadQuestions } from './questions/index.js';
 import { ACTIONS } from './screens/actions.js';
 import { SCREENS } from './screens/index.js';
 import { submitPassword } from './screens/password/password.actions.js';
+import { roomInput, startRoomSupport, submitRoomAnswer } from './screens/room/room.actions.js';
 import { loadIcons } from './services/icons.service.js';
 import { warmUpVoices } from './services/speech.service.js';
 
@@ -21,11 +22,16 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('submit', (event) => {
   event.preventDefault();
-  submitPassword();
+  if (event.target.dataset.form === 'roomAnswer') submitRoomAnswer();
+  else submitPassword();
 });
 
 document.addEventListener('input', ({ target }) => {
-  const { setting, name, members } = target.dataset;
+  const { setting, name, members, room } = target.dataset;
+  if (room) {
+    roomInput(room, target.value);
+    return;
+  }
   if (setting) state[setting] = setting === 'turnOrder' ? target.value : Number(target.value);
   else if (name) state.players[name].name = target.value;
   else if (members) state.players[members].members = target.value;
@@ -69,6 +75,7 @@ async function start() {
     return;
   }
   restoreState(Object.keys(SCREENS));
+  startRoomSupport();
   render();
 }
 

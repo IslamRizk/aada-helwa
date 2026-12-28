@@ -1,0 +1,95 @@
+.room-join {
+  display: grid;
+  gap: 10px;
+  font-weight: 700;
+}
+#room-code {
+  direction: ltr;
+  text-align: center;
+  font-size: 26px;
+  letter-spacing: 4px;
+}
+#room-code::placeholder {
+  font-size: 17px;
+  letter-spacing: 0;
+}
+.room-code {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  background: var(--deep);
+  color: #fff;
+  border-radius: 18px;
+  padding: 16px;
+}
+.room-code b {
+  font:
+    400 54px/1 Lalezar,
+    sans-serif;
+  letter-spacing: 6px;
+  color: var(--yel);
+}
+.room-code .go {
+  justify-self: stretch;
+}
+.room-player {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.off {
+  opacity: 0.45;
+}
+.room-wait {
+  text-align: center;
+  font-weight: 700;
+  color: var(--soft);
+  padding: 6px;
+}
+.room-type {
+  display: grid;
+  gap: 10px;
+}
+#room-answer {
+  font-size: 22px;
+  min-height: 58px;
+}
+.op button[data-action='roomPick']:disabled {
+  opacity: 0.8;
+}
+.room-helps {
+  grid-template-columns: repeat(3, 1fr);
+}
+.room-steal {
+  font-size: 34px;
+  min-height: 110px;
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 6px 0 #8f1c0d;
+}
+.room-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.room-compare div {
+  display: grid;
+  gap: 2px;
+  background: #ecdcb8;
+  border-radius: 14px;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+.room-compare b {
+  font-size: 21px;
+}
+.room-leave {
+  background: none;
+  text-decoration: underline;
+  color: var(--soft);
+  font-size: 15px;
+}

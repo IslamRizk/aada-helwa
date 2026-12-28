@@ -1,4 +1,3 @@
-import { state } from '../../core/state.js';
 import { placeOf, ranking } from '../../core/stats.js';
 import { avatar, awardsList, scoreBars, standingsSummary } from '../../shared/components.js';
 import { escapeHtml, joinNames } from '../../shared/text.js';
@@ -15,22 +14,23 @@ function podiumStep(player) {
   return `<div>${avatar(player)}${escapeHtml(player.name)}<span style="--c:${color};height:${height}px">${place}</span></div>`;
 }
 
-export function finalView() {
+// بتتعرض برضه في آخر الروم
+export function winnersSummary() {
   const [first, second, third] = ranking();
   const winners = ranking().filter((p) => placeOf(p) === 1);
-  const headline =
-    state.players.length > 1 && winners.length > 1
-      ? `تعادل بين ${joinNames(winners)}`
-      : `مبروك يا ${escapeHtml(first.name)}!`;
+  const headline = winners.length > 1 ? `تعادل بين ${joinNames(winners)}` : `مبروك يا ${escapeHtml(first.name)}!`;
   return `
     <div><h1 style="font-size:clamp(34px,7vw,50px);color:var(--red)">${headline}</h1><p>${standingsSummary()}</p></div>
     <div class="pod">${[second, first, third].filter(Boolean).map(podiumStep).join('')}</div>
     ${scoreBars()}
-    ${awardsList()}
+    ${awardsList()}`;
+}
+
+export const finalView = () => `
+    ${winnersSummary()}
     <div class="row">
       <button class="go" data-action="extraQuestion">سؤال زيادة لكل واحد</button>
       <button class="go alt" data-action="restart">دور جديد بنفس الأسامي</button>
     </div>
     <button data-action="newGame">غيّر الأسامي والإعدادات</button>
     <div></div>`;
-}

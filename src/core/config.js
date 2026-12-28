@@ -89,3 +89,13 @@ export const COMFORT = [
 // بصمة الباسورد (PBKDF2) مش الباسورد نفسه؛ فاضية = من غير باسورد. طريقة تغييرها في README
 export const PASSWORD_HASH = '5699dd37bf7808151cd548af990186980be37607f397d3e395c7c0232742e30c';
 export const PASSWORD_SALT = 'soal-el3eila';
+
+// ---------- الروم (كل واحد من موبايله) ----------
+// رابط Realtime Database بتاع مشروع Firebase. فاضي = زرار الروم ما يظهرش
+export const FIREBASE_DATABASE_URL = '';
+
+// المتوسط والصعب بالكتابة، واللي يطلب اختيارات ياخد النقط دي بدل points
+export const ROOM_CHOICE_POINTS = [1, 2, 4, 8];
+export const ROOM_MAX_PLAYERS = 12;
+export const ROOM_TIME_LIMITS = [30, 60, 90];
+export const ROOM_SECONDS = { steal: 10, stealAnswer: 20, vote: 10 };

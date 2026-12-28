@@ -43,7 +43,15 @@ function initialState() {
 
 export let state = initialState();
 
-export const isTeamMode = () => state.mode === 'team';
+// لاعيبة الروم جايين من موبايل صاحب الروم، ومش محفوظين في state
+let roomPlayers = null;
+export const setRoomPlayers = (players) => {
+  roomPlayers = players;
+};
+const inRoom = () => state.screen === 'room' && roomPlayers !== null;
+export const activePlayers = () => (inRoom() ? roomPlayers : state.players);
+
+export const isTeamMode = () => state.mode === 'team' && state.screen !== 'room';
 export const currentPlayer = () => state.players[state.turn];
 // [السؤال، الصح، غلط، غلط، غلط]
 export const questionText = () => {

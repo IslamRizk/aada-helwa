@@ -8,10 +8,11 @@ import { passwordActions } from './password/password.actions.js';
 import { penaltyActions } from './penalty/penalty.actions.js';
 import { questionActions } from './question/question.actions.js';
 import { resultActions } from './result/result.actions.js';
+import { roomActions } from './room/room.actions.js';
 import { scoreboardActions } from './scoreboard/scoreboard.actions.js';
 import { setupActions } from './setup/setup.actions.js';
 import { stealActions } from './steal/steal.actions.js';
-import { KEEP_SCROLL } from '../core/render.js';
+import { KEEP_SCROLL, NO_RENDER } from '../core/render.js';
 import { state } from '../core/state.js';
 import { playSound } from '../services/sound.service.js';
 import { speakSoon } from '../services/speech.service.js';
@@ -26,6 +27,7 @@ const BACK = {
   scoreboard: scoreboardActions.closeScoreboard,
   penalty: penaltyActions.closePenalty,
   menu: menuActions.closeMenu,
+  room: () => NO_RENDER, // الخروج من الروم بالزرار بتاعها بس
 };
 
 const toolbarActions = {
@@ -63,4 +65,5 @@ export const ACTIONS = {
   ...scoreboardActions,
   ...menuActions,
   ...finalActions,
+  ...roomActions,
 };

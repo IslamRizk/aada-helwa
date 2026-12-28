@@ -13,9 +13,12 @@ export const NO_RENDER = 'no-render';
 const byId = (id) => document.getElementById(id);
 let countdown;
 let lastView = '';
+let lastHtml = '';
 
 // بيتغير لما الشاشة أو السؤال أو اللي بيجاوب يتغير، عشان نعرف نشغّل حركة الدخول
 function viewKey() {
+  const { key } = SCREENS[state.screen];
+  if (key) return key();
   const q = state.question;
   const parts = [state.screen, state.turn];
   if (q) parts.push(q.category, q.level, q.index, q.answeredBy, q.askedToSteal.length);
@@ -26,11 +29,16 @@ export function render({ scrollToTop = true } = {}) {
   clearInterval(countdown);
   stopSpeaking();
 
-  const { view, strip, disabledNav = [] } = SCREENS[state.screen];
+  const { view, strip, celebrates, keepSame, hideNav, disabledNav = [] } = SCREENS[state.screen];
   const isNewView = viewKey() !== lastView;
-  const celebrate = state.screen === 'final' || (state.screen === 'result' && state.question.correct);
+  const celebrate = celebrates
+    ? celebrates()
+    : state.screen === 'final' || (state.screen === 'result' && state.question.correct);
   const screen = byId('screen');
-  screen.innerHTML = (strip ? scoreStrip() : '') + view() + (celebrate && isNewView ? confetti() : '');
+  const html = (strip ? scoreStrip() : '') + view();
+  if (!keepSame || isNewView || html !== lastHtml)
+    replaceContent(screen, html + (celebrate && isNewView ? confetti() : ''));
+  lastHtml = html;
 
   if (isNewView) {
     playEntrance(screen);
@@ -38,11 +46,21 @@ export function render({ scrollToTop = true } = {}) {
   }
   lastView = viewKey();
 
-  updateToolbar(disabledNav);
+  updateToolbar(disabledNav, hideNav);
   startCountdown();
   if (state.screen === 'password') byId('password').focus();
   if (scrollToTop) window.scrollTo(0, 0);
   saveState();
+}
+
+// لو حد بيكتب والشاشة اترسمت تاني، نرجّعه لنفس الخانة ونفس المكان
+function replaceContent(screen, html) {
+  const { id, selectionStart } = document.activeElement ?? {};
+  const typing = document.activeElement?.matches('#screen input[id]');
+  screen.innerHTML = html;
+  if (!typing || !byId(id)) return;
+  byId(id).focus({ preventScroll: true });
+  byId(id).setSelectionRange?.(selectionStart, selectionStart);
 }
 
 function playEntrance(screen) {
@@ -51,14 +69,14 @@ function playEntrance(screen) {
   screen.classList.add('in');
 }
 
-function updateToolbar(disabledNav) {
-  byId('nav').hidden = state.screen === 'setup';
+function updateToolbar(disabledNav, hideNav) {
+  byId('nav').hidden = state.screen === 'setup' || Boolean(hideNav);
   for (const name of ['back', 'new', 'penalty', 'scoreboard']) {
     byId(`nav-${name}`).disabled = disabledNav.includes(name);
   }
   setToggle('toggle-sound', state.soundOn);
   setToggle('toggle-reading', state.readAloud);
-  byId('toggle-reading').hidden = !canSpeak();
+  byId('toggle-reading').hidden = !canSpeak() || Boolean(hideNav);
 }
 
 function setToggle(id, on) {

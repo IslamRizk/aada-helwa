@@ -1,0 +1,155 @@
+// توصيل الموبايلات عن طريق Firebase Realtime Database (بالـREST، من غير مكتبات).
+// عايز تنقل لسيرفر تاني زي SignalR؟ اعمل ملف فيه نفس الدوال التلاتة: openRoom و joinRoom و findFreeCode
+//
+// شكل الروم في الداتابيز:
+//   rooms/<code>/out/view   آخر حالة للعبة، بيكتبها صاحب الروم
+//   rooms/<code>/out/beat   صاحب الروم لسه موجود
+//   rooms/<code>/in/<key>/msgs   اللي اللاعب بعته، وبيتمسح بعد ما يتنفذ
+//   rooms/<code>/in/<key>/beat   اللاعب لسه موجود
+import { FIREBASE_DATABASE_URL } from '../core/config.js';
+
+const BEAT_EVERY = 10000;
+const ROOM_EXPIRES = 6 * 60 * 60 * 1000;
+const NOW = { '.sv': 'timestamp' }; // وقت السيرفر، مش وقت الموبايل
+
+const urlOf = (path) => `${FIREBASE_DATABASE_URL.replace(/\/$/, '')}/rooms/${path}.json`;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function request(method, path, data) {
+  const body = data === undefined ? undefined : JSON.stringify(data);
+  const response = await fetch(urlOf(path), { method, body });
+  if (!response.ok) throw new Error(`Firebase ${response.status}`);
+  return response.json();
+}
+
+async function requestWithRetry(method, path, data) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await request(method, path, data);
+    } catch (error) {
+      if (attempt >= 4) throw error;
+      await wait(attempt * 700);
+    }
+  }
+}
+
+// بيسمع أي تغيير في المسار. onChange(parts, data): parts مكان التغيير جوه المسار
+function listen(path, onChange, onStatus) {
+  const stream = new EventSource(urlOf(path));
+  const handle = (event) => {
+    const { path: changed, data } = JSON.parse(event.data);
+    onStatus(true);
+    onChange(changed.split('/').filter(Boolean), data);
+  };
+  stream.addEventListener('put', handle);
+  stream.addEventListener('patch', (event) => {
+    const { path: changed, data } = JSON.parse(event.data);
+    const base = changed.split('/').filter(Boolean);
+    for (const [key, value] of Object.entries(data)) onChange([...base, ...key.split('/')], value);
+  });
+  stream.onerror = () => onStatus(false); // EventSource بيرجع يوصل لوحده
+  return () => stream.close();
+}
+
+function startBeating(path) {
+  const beat = () => request('PUT', path, NOW).catch(() => {});
+  beat();
+  const timer = setInterval(beat, BEAT_EVERY);
+  return () => clearInterval(timer);
+}
+
+export async function findFreeCode() {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const beat = await request('GET', `${code}/out/beat`);
+    if (!beat || Date.now() - beat > ROOM_EXPIRES) {
+      await request('DELETE', code);
+      return code;
+    }
+  }
+  throw new Error('no free code');
+}
+
+// موبايل صاحب الروم
+export function openRoom(code, { onMessage, onAlive, onStatus }) {
+  const done = new Set();
+  const receive = (key, id, message) => {
+    if (!message || done.has(id)) return;
+    done.add(id);
+    onMessage(key, message);
+    request('DELETE', `${code}/in/${key}/msgs/${id}`).catch(() => {});
+  };
+  const receivePlayer = (key, data) => {
+    if (data?.beat) onAlive(key);
+    for (const [id, message] of Object.entries(data?.msgs ?? {})) receive(key, id, message);
+  };
+  const stopListening = listen(
+    `${code}/in`,
+    ([key, field, id], data) => {
+      if (!key) for (const [k, player] of Object.entries(data ?? {})) receivePlayer(k, player);
+      else if (!field) receivePlayer(key, data);
+      else if (field === 'beat') data && onAlive(key);
+      else if (id) receive(key, id, data);
+      else for (const [k, message] of Object.entries(data ?? {})) receive(key, k, message);
+    },
+    onStatus,
+  );
+  const stopBeating = startBeating(`${code}/out/beat`);
+
+  // بنبعت آخر حالة بس، وواحدة ورا التانية، عشان القديمة ما توصلش بعد الجديدة
+  let waiting = null;
+  let sending = false;
+  async function flush() {
+    if (sending) return;
+    sending = true;
+    while (waiting) {
+      const view = waiting;
+      waiting = null;
+      try {
+        await requestWithRetry('PUT', `${code}/out/view`, view);
+      } catch {
+        onStatus(false);
+      }
+    }
+    sending = false;
+  }
+
+  return {
+    publish(view) {
+      waiting = JSON.stringify(view);
+      flush();
+    },
+    close({ remove = true } = {}) {
+      stopListening();
+      stopBeating();
+      if (remove) request('DELETE', code).catch(() => {});
+    },
+  };
+}
+
+// موبايل أي لاعب تاني
+export function joinRoom(code, key, { onView, onAlive, onGone, onStatus }) {
+  const stopListening = listen(
+    `${code}/out`,
+    ([field], data) => {
+      const { view, beat } = field ? { [field]: data } : (data ?? {});
+      if (beat) onAlive();
+      if (view) onView(JSON.parse(view));
+      if (!field && !data) onGone();
+    },
+    onStatus,
+  );
+  const stopBeating = startBeating(`${code}/in/${key}/beat`);
+  let queue = Promise.resolve();
+  return {
+    send(message) {
+      queue = queue
+        .then(() => requestWithRetry('POST', `${code}/in/${key}/msgs`, message))
+        .catch(() => onStatus(false));
+    },
+    close() {
+      stopListening();
+      stopBeating();
+    },
+  };
+}

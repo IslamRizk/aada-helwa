@@ -1,10 +1,10 @@
 // الترتيب والألقاب
 import { HARD } from './config.js';
 import { getCategory } from '../questions/index.js';
-import { state } from './state.js';
+import { activePlayers } from './state.js';
 
-export const ranking = () => [...state.players].sort((a, b) => b.score - a.score);
-export const placeOf = (player) => 1 + state.players.filter((p) => p.score > player.score).length;
+export const ranking = () => [...activePlayers()].sort((a, b) => b.score - a.score);
+export const placeOf = (player) => 1 + activePlayers().filter((p) => p.score > player.score).length;
 
 const TITLES = {
   first: { name: 'نجم القعدة', note: 'محدش قادر عليه النهارده.' },
@@ -64,7 +64,7 @@ const AWARDS = [
 
 // [{ name, note, value, winners }]، ومن غير الألقاب اللي كله متساوي فيها
 export function awards() {
-  const { players } = state;
+  const players = activePlayers();
   if (players.length < 2) return [];
   return AWARDS.map(({ name, note, unit = '', value }) => {
     const best = Math.max(...players.map(value));
