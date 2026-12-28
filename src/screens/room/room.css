@@ -142,6 +142,72 @@
   pointer-events: none;
   animation: float 2s ease-out forwards;
 }
+.reaction.emoji {
+  padding: 4px;
+  background: none;
+}
+.reaction.emoji b {
+  font-size: 52px;
+  line-height: 1;
+}
+
+/* زرار الإيموجي العايم */
+.ball {
+  position: fixed;
+  z-index: 4;
+  left: 12px;
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  width: 54px;
+  height: 54px;
+}
+.ball[hidden] {
+  display: none;
+}
+.ball .knob {
+  width: 54px;
+  height: 54px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 4px 14px rgb(14 31 54 / 0.4);
+  font-size: 27px;
+  line-height: 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ball > div {
+  position: absolute;
+  bottom: 64px;
+  left: 0;
+  display: none;
+  grid-template-columns: repeat(3, 56px);
+  gap: 4px;
+  padding: 8px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 6px 24px rgb(14 31 54 / 0.4);
+}
+.ball.open > div {
+  display: grid;
+}
+.ball.from-right > div {
+  left: auto;
+  right: 0;
+}
+.ball.from-top > div {
+  top: 64px;
+  bottom: auto;
+}
+.ball > div button {
+  height: 56px;
+  border-radius: 14px;
+  font-size: 32px;
+  line-height: 1;
+}
+.ball > div button:active {
+  background: var(--tint);
+}
 @keyframes float {
   from {
     opacity: 0;

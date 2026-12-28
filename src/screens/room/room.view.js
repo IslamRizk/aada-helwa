@@ -1,5 +1,5 @@
 // شاشات الأونلاين. كل موبايل بيرسم نفس الحالة (session.view) بس حسب هو مين
-import { LEVELS, REACTIONS, ROOM_CHOICE_POINTS } from '../../core/config.js';
+import { FIRST_EMOJI, LEVELS, REACTIONS, ROOM_CHOICE_POINTS } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { climbed } from '../../core/stats.js';
 import { getCategory } from '../../questions/index.js';
@@ -151,7 +151,9 @@ function upNext() {
 }
 
 const reactions = () =>
-  `<div class="reactions">${REACTIONS.map((text, i) => `<button data-action="roomReact" data-kind="${i}">${text}</button>`).join('')}</div>`;
+  `<div class="reactions">${REACTIONS.slice(0, FIRST_EMOJI)
+    .map((text, i) => `<button data-action="roomReact" data-kind="${i}">${text}</button>`)
+    .join('')}</div>`;
 
 // ---------- اختيار القسم والصعوبة ----------
 

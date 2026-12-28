@@ -111,7 +111,10 @@ export const ANTI_CHEAT = { off: 0, notify: 1, lose: 2 };
 export const AWAY_GRACE = 5;
 
 // ردود الفعل اللي بتطير على شاشة الكل. اللي بيتبعت رقمها، فالجديد في الآخر
-export const REACTIONS = ['هههه', 'برافو', 'يا ساتر', 'بسرعة'];
+const EMOJIS = ['😂', '👏', '🔥', '😱', '💔', '😡', '🤡', '👑', '😴'];
+const WORDS = ['هههه', 'برافو', 'يا ساتر', 'بسرعة', 'يلا البس'];
+export const REACTIONS = [...WORDS, ...EMOJIS];
+export const FIRST_EMOJI = WORDS.length; // الكلام تحت، والإيموجي في الزرار العايم
 
 // فرق الأونلاين بالترتيب. الاسم ده لو صاحب القعدة ما كتبش اسم، واللون للتمييز بس
 export const TEAM_NAME_LENGTH = 18;

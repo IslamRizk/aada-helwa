@@ -1,6 +1,6 @@
 // بيحفظ اللعبة على الموبايل عشان تشتغل من غير نت.
 // السطرين دول بيتكتبوا لوحدهم بالأمر: npm run release. ما تعدلهمش بالإيد
-const VERSION = 'fe0d4b318d';
+const VERSION = 'f85b7e554f';
 const FILES = [
   './',
   'index.html',
@@ -116,6 +116,7 @@ const FILES = [
   'src/screens/result/result.view.js',
   'src/screens/resume/resume.actions.js',
   'src/screens/resume/resume.view.js',
+  'src/screens/room/emoji-ball.js',
   'src/screens/room/room.actions.js',
   'src/screens/room/room.css',
   'src/screens/room/room.view.js',

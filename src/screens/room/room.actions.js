@@ -1,4 +1,4 @@
-import { IMPOSSIBLE, LAST_SECONDS, LEVELS, REACTIONS, ROOM_SECONDS } from '../../core/config.js';
+import { FIRST_EMOJI, IMPOSSIBLE, LAST_SECONDS, LEVELS, REACTIONS, ROOM_SECONDS } from '../../core/config.js';
 import { inviteIn } from '../../core/navigation.js';
 import { KEEP_SCROLL, NO_RENDER, render, showClock } from '../../core/render.js';
 import { leaveRoomScreen, openInvitedRoom, saveState, state } from '../../core/state.js';
@@ -18,6 +18,7 @@ import {
   watchVisibility,
 } from '../../room/room.service.js';
 import { inTeams } from '../../room/teams.js';
+import { syncEmojiBall } from './emoji-ball.js';
 import { watchTeamDrag } from './team-drag.js';
 import { passwordRequired } from '../../services/password.service.js';
 import { playSound } from '../../services/sound.service.js';
@@ -211,7 +212,7 @@ export function roomInput({ room: field, team }, value) {
 function showReaction({ by, kind }) {
   if (state.screen !== 'room') return;
   const bubble = document.createElement('div');
-  bubble.className = 'reaction';
+  bubble.className = kind >= FIRST_EMOJI ? 'reaction emoji' : 'reaction';
   bubble.style.insetInlineStart = `${8 + Math.random() * 50}%`;
   bubble.innerHTML = `${face(session.view.players[by]?.avatar)}<b>${REACTIONS[kind]}</b>`;
   bubble.addEventListener('animationend', () => bubble.remove());
@@ -355,6 +356,7 @@ export function startRoomSupport() {
   watchReactions(showReaction);
   watchVisibility();
   setInterval(() => {
+    syncEmojiBall();
     const seconds = secondsLeft();
     showClock('room-time', seconds);
     if (seconds !== lastSecond && seconds > 0 && seconds <= LAST_SECONDS && myMove(session.view)) playSound('tick');
