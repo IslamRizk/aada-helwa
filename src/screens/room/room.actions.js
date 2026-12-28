@@ -17,6 +17,7 @@ import {
   watchReactions,
   watchVisibility,
 } from '../../room/room.service.js';
+import { inTeams } from '../../room/teams.js';
 import { watchTeamDrag } from './team-drag.js';
 import { passwordRequired } from '../../services/password.service.js';
 import { playSound } from '../../services/sound.service.js';
@@ -63,6 +64,25 @@ export const roomActions = {
   },
   openRoomMenu() {
     session.showMenu = true;
+  },
+  kickPlayer({ id }) {
+    const player = session.view.players.find((p) => p.id === id);
+    if (!player) return;
+    const { phase } = session.view;
+    const inGame = !['lobby', 'final'].includes(phase);
+    ask(
+      {
+        title: `تخرّج ${escapeHtml(player.name)} من القعدة؟`,
+        note: !inGame
+          ? 'المكان هيفضى لحد تاني.'
+          : inTeams(session.view)
+            ? 'النقط هتفضل للفرقة، والأسئلة الباقية تتوزع على اللي فيها.'
+            : 'النقط هتروح، واللعبة تكمّل من غير توقف.',
+        yes: 'أيوه، خرّج',
+      },
+      () => sendAndWait('kick', { id }),
+    );
+    return NO_RENDER;
   },
   leaveRoom() {
     if (!session.view || session.view.phase === 'final') return leaveRoom();
@@ -219,12 +239,12 @@ function showDanger(before) {
 // القعدة اتنقلت لموبايل تاني
 function showNewHost(before) {
   const { view, me } = session;
-  if (!before || !view || before.host === view.host) return;
-  const [old, now] = [before.host, view.host].map((i) => escapeHtml(view.players[i]?.name ?? ''));
+  if (!before || !view || before.epoch === view.epoch) return;
+  const [old, now] = [before, view].map(({ players, host }) => escapeHtml(players[host]?.name ?? ''));
   const text =
     view.host === me
       ? `${old} فصل، فالقعدة بقت شغالة من موبايلك. سيب اللعبة مفتوحة.`
-      : before.host === me
+      : before.players[before.host]?.id === view.players[me]?.id
         ? `القعدة بقت شغالة من موبايل ${now}. نقطك زي ما هي.`
         : `${old} فصل، و${now} مسك القعدة.`;
   const toast = document.createElement('div');

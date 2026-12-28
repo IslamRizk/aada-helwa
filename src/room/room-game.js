@@ -64,6 +64,7 @@ export const createRoom = (code) => ({
     teamQuestions: 10, // كل فرقة، والرقم الفعلي أقرب واحد يتقسم بالتساوي
   },
   teamNames: ROOM_TEAMS.map(() => ''), // اللي صاحب القعدة كتبه. الفاضي ياخد الاسم الجاهز
+  leftScores: {}, // نقط اللي خرجوا، لكل فرقة
   lastInTeam: {}, // آخر واحد لعب من كل فرقة
   question: null,
   deadline: 0,
@@ -158,6 +159,7 @@ function startGame(room, now) {
   const counts = quotas(room);
   room.players.forEach((p, i) => Object.assign(p, freshScore(), { quota: counts[i] }));
   room.lastInTeam = {};
+  room.leftScores = {};
   // آخر واحد في آخر فرقة، فاللي بعده هو أول واحد في الأولى
   room.turn = inTeams(room) ? membersOf(room, activeTeams(room).at(-1)).at(-1) : room.players.length - 1;
   nextTurn(room, now);
@@ -197,10 +199,13 @@ function chooseForHim(room, now, used) {
 }
 
 function nextTurn(room, now) {
+  giveTurnTo(room, nextPlayer(room), now);
+}
+
+function giveTurnTo(room, next, now) {
   room.question = null;
   room.browsing = '';
   room.deadline = 0;
-  const next = nextPlayer(room);
   if (next < 0) {
     room.phase = 'final';
     return;
@@ -387,6 +392,61 @@ const HELPS = {
   },
 };
 
+// ---------- حد يخرج من القعدة ----------
+
+// الفرقة ما تخسرش بسببه: نقطه تفضل لها، وأسئلته تتوزع على زمايله، والمساعدة اللي استخدمها تفضل مستخدمة
+function leaveToTeam(room, i) {
+  const { team, score, answered, quota, usedHelps } = room.players[i];
+  const mates = membersOf(room, team).filter((m) => m !== i);
+  room.leftScores[team] = (room.leftScores[team] ?? 0) + score;
+  if (!mates.length) return;
+  Object.assign(room.players[mates[0]].usedHelps, usedHelps);
+  const left = (m) => room.players[m].quota - room.players[m].answered;
+  for (let n = answered; n < quota; n++) {
+    room.players[mates.reduce((best, m) => (left(m) < left(best) ? m : best))].quota++;
+  }
+}
+
+// اللاعيبة معروفين برقمهم، فكل رقم بعده بينزل واحد
+export function removePlayer(room, i, now) {
+  const q = room.question;
+  const playing = !['lobby', 'final'].includes(room.phase);
+  const hisTurn = room.turn === i || q?.answeredBy === i;
+  if (playing && inTeams(room)) leaveToTeam(room, i);
+  // السؤال اللي هو فيه بيتلغي، والدور يروح للي بعده
+  Object.assign(room.players[i], { answered: 0, quota: 0 });
+  if (playing && hisTurn && room.turn !== i) owner(room).answered += room.phase === 'result' ? 0 : 1;
+  const next = playing && hisTurn ? nextPlayer(room) : -1;
+
+  const shift = (n) => (n > i ? n - 1 : n);
+  const others = (list) => list.filter((n) => n !== i).map(shift);
+  const { team } = room.players[i];
+  const before = membersOf(room, team).filter((m) => m < i);
+  if (room.lastInTeam[team] === i) room.lastInTeam[team] = before.at(-1);
+  for (const t of Object.keys(room.lastInTeam)) {
+    if (room.lastInTeam[t] === undefined) delete room.lastInTeam[t];
+    else room.lastInTeam[t] = shift(room.lastInTeam[t]);
+  }
+  room.players.splice(i, 1);
+  room.host = shift(room.host);
+  room.turn = Math.min(shift(room.turn), room.players.length - 1);
+  room.reactions = room.reactions.filter((r) => r.by !== i).map((r) => ({ ...r, by: shift(r.by) }));
+  if (q && !hisTurn) {
+    q.answeredBy = shift(q.answeredBy);
+    q.tried = others(q.tried);
+    q.claims = q.claims.filter((c) => c.player !== i).map((c) => ({ ...c, player: shift(c.player) }));
+    q.votes = Object.fromEntries(
+      Object.entries(q.votes)
+        .filter(([n]) => Number(n) !== i)
+        .map(([n, yes]) => [shift(Number(n)), yes]),
+    );
+  }
+  if (!playing) return;
+  const alone = room.players.length < 2 || (inTeams(room) && activeTeams(room).length < 2);
+  if (alone) giveTurnTo(room, -1, now);
+  else if (hisTurn) giveTurnTo(room, next < 0 ? -1 : shift(next), now);
+}
+
 // ---------- اللي اللاعيبة بيبعتوه ----------
 // بترجع true لو الروم اتغيرت. أي حاجة مش وقتها أو مش من حقه بتتجاهل
 
@@ -520,6 +580,20 @@ const ACTIONS = {
     nextTurn(room, now);
     return true;
   },
+  // id مش رقم، لأن الأرقام ممكن تتغير لحد ما يأكد
+  kick(room, player, { id }, now) {
+    const i = room.players.findIndex((p) => p.id === id);
+    if (player !== room.host || i < 0 || i === room.host) return false;
+    removePlayer(room, i, now);
+    return true;
+  },
+  // خرج بإيده: قبل البداية مكانه يفضى، وفي نص اللعب مكانه ونقطه محفوظين لو رجع
+  leave(room, player, _, now) {
+    if (player === room.host) return false;
+    if (room.phase === 'lobby') removePlayer(room, player, now);
+    else setOnline(room, player, false, now);
+    return true;
+  },
   // صاحب الروم يعدّي دور حد نته فصل
   skip(room, player, _, now) {
     if (player !== room.host || room.phase !== 'choosing') return false;
@@ -575,6 +649,7 @@ export function publicView(room, now) {
     reactions: room.reactions ?? [],
     settings: room.settings,
     teamNames: room.teamNames,
+    leftScores: room.leftScores,
     remaining: room.deadline ? Math.max(0, room.deadline - now) : 0,
     next: room.phase === 'lobby' || room.phase === 'final' ? -1 : nextPlayer({ ...room, players: after }),
     players: room.players.map(({ key, ...p }, i) => ({ ...p, usedHelps: usedHelpsOf(room, i) })),
@@ -641,6 +716,7 @@ export function takeOver({ backup, ...view }, host, now) {
     phase: view.phase,
     turn: view.turn,
     settings: { ...createRoom('').settings, ...view.settings },
+    leftScores: view.leftScores ?? {},
     teamNames: view.teamNames ?? createRoom('').teamNames,
     host,
     epoch: view.epoch + 1,

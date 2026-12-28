@@ -18,7 +18,9 @@ export const sameTeam = (room, a, b) =>
 // الاسم زي ما اتكتب، فلازم يعدي على escapeHtml قبل ما يترسم
 export const nameOfTeam = (room, team) => room.teamNames?.[team]?.trim() || ROOM_TEAMS[team].name;
 
-export const teamScore = (room, team) => membersOf(room, team).reduce((sum, i) => sum + room.players[i].score, 0);
+// leftScores: نقط اللي خرجوا من الفرقة، بتفضل لها
+export const teamScore = (room, team) =>
+  membersOf(room, team).reduce((sum, i) => sum + room.players[i].score, room.leftScores?.[team] ?? 0);
 
 // اللي ناقص قبل ما يبدأوا، أو '' لو كله تمام
 export function teamsProblem(room) {

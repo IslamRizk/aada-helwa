@@ -12,7 +12,7 @@ import {
   takeOver,
   tick,
 } from '../src/room/room-game.js';
-import { nameOfTeam, quotas, teamCounts, teamsProblem } from '../src/room/teams.js';
+import { nameOfTeam, quotas, teamCounts, teamScore, teamsProblem } from '../src/room/teams.js';
 import { ROOM_SECONDS } from '../src/core/config.js';
 import { checkAnswer } from '../src/room/answer-check.js';
 import { canBeTyped, getCategory } from '../src/questions/index.js';
@@ -343,6 +343,136 @@ test('تقسيم الفرق: صاحب القعدة بس، وما تبدأش نا
   joinRoom(room, { key: 'new', id: 'new', name: 'جديد', avatar: 0 });
   assert.equal(room.players[4].quota, 0);
   assert.notEqual(room.players[4].team, -1);
+});
+
+// لعبة بتكمّل لحد الآخر، وكل دور لازم يبقى على حد موجود
+function playOut(room, act) {
+  let now = 1e6;
+  for (let i = 0; room.phase !== 'final'; i++) {
+    assert.ok(i < 300, 'ما خلصتش');
+    assert.ok(room.players[room.turn]);
+    if (room.phase === 'choosing') act(room.turn, 'choose', { category: 'geo', level: i % 3 }, now);
+    else if (room.phase === 'result') act(0, 'next', {}, now);
+    else tick(room, (now += 1e5));
+    publicView(room, now);
+  }
+}
+
+test('صاحب القعدة يخرّج حد: في أي مرحلة اللعبة تكمّل على الصح', () => {
+  const { room, act } = newGame(4);
+  assert.equal(act(1, 'kick', { id: 'p2' }), false);
+  assert.equal(act(0, 'kick', { id: 'p0' }), false);
+  assert.equal(act(0, 'kick', { id: 'مش موجود' }), false);
+  act(0, 'kick', { id: 'p1' }); // مش دوره
+  assert.deepEqual([room.players.length, room.turn, room.phase], [3, 0, 'choosing']);
+  act(0, 'choose', { category: 'geo', level: 0 });
+  act(0, 'pick', { position: room.question.order.indexOf(0) });
+  act(0, 'next');
+  assert.equal(room.players[room.turn].id, 'p2');
+  act(1, 'choose', { category: 'geo', level: 0 });
+  act(0, 'kick', { id: 'p2' }); // وهو بيجاوب
+  assert.deepEqual([room.players[room.turn].id, room.phase, room.question], ['p3', 'choosing', null]);
+  playOut(room, act);
+  assert.deepEqual(
+    room.players.map((p) => p.answered),
+    [5, 5],
+  );
+});
+
+test('حد يخرج وقت الخطف أو التصويت: الأصوات واللي خطف يفضلوا لأصحابهم', () => {
+  const game = newGame(4);
+  const { room, act } = game;
+  typedQuestion(game);
+  act(0, 'type', { answer: 'زززززز' });
+  tick(room, REVEAL);
+  act(3, 'steal', { reaction: 5 }, 2000);
+  act(0, 'kick', { id: 'p1' }, 2000);
+  tick(room, 5000);
+  assert.equal(room.players[room.question.answeredBy].id, 'p3');
+  act(0, 'kick', { id: 'p3' }, 5000); // اللي خطف نفسه: السؤال يتلغي ويتحسب على صاحبه
+  assert.deepEqual([room.players[room.turn].id, room.players[0].answered], ['p2', 1]);
+
+  const other = newGame(4);
+  typedQuestion(other);
+  other.act(0, 'type', { answer: 'Cairo' });
+  other.act(3, 'vote', { yes: false });
+  other.act(0, 'kick', { id: 'p1' });
+  assert.deepEqual(other.room.question.votes, { 2: false });
+});
+
+test('حد يخرج من فرقة: نقطه وأسئلته لزمايله، وآخر فرقة تنهي اللعبة', () => {
+  for (const id of ['p1', 'p2', 'p4']) {
+    const { room, act } = teamGame([3, 2]);
+    act(0, 'settings', { teamQuestions: 6 });
+    act(0, 'start');
+    for (let i = 0; i < 4; i++) {
+      act(room.turn, 'choose', { category: 'geo', level: 0 });
+      act(room.turn, 'pick', { position: room.question.order.indexOf(0) });
+      act(0, 'next');
+    }
+    const total = () => [0, 1].map((t) => teamScore(room, t));
+    assert.deepEqual(total(), [2, 2]);
+    act(0, 'kick', { id });
+    assert.deepEqual(total(), [2, 2]);
+    assert.equal(room.players[room.turn].team, id === 'p2' ? 1 : 0); // دوره هو يروح للي بعده
+    let asked = 0;
+    while (room.phase !== 'final') {
+      asked++;
+      act(room.turn, 'choose', { category: 'geo', level: 0 });
+      act(room.turn, 'pick', { position: room.question.order.indexOf(0) });
+      act(0, 'next');
+    }
+    assert.equal(asked, 8);
+    assert.deepEqual(total(), [6, 6]);
+  }
+  const { room, act } = teamGame([2, 2]);
+  act(0, 'start');
+  act(0, 'kick', { id: 'p2' });
+  assert.equal(room.phase, 'choosing');
+  act(0, 'kick', { id: 'p3' });
+  assert.equal(room.phase, 'final');
+});
+
+test('اللي يخرج بإيده: قبل البداية مكانه يفضى، وفي اللعب مكانه محفوظ', () => {
+  const room = createRoom('123456');
+  for (let i = 0; i < 3; i++) joinRoom(room, { key: `k${i}`, id: `p${i}`, name: `لاعب ${i}`, avatar: i });
+  const act = (player, type, now = 0) => applyAction(room, player, { type }, now, {});
+  act(1, 'leave');
+  assert.deepEqual(
+    room.players.map((p) => p.id),
+    ['p0', 'p2'],
+  );
+  assert.equal(act(0, 'leave'), false);
+  act(0, 'start');
+  act(1, 'leave');
+  assert.deepEqual([room.players.length, room.players[1].online], [2, false]);
+});
+
+test('خروج عشوائي في ألعاب كتير: اللعبة دايمًا بتوصل للنهاية', () => {
+  for (let round = 0; round < 300; round++) {
+    const { room, act } = round % 2 ? newGame(6) : teamGame([3, 2, 2]);
+    if (round % 2 === 0) act(0, 'start');
+    let now = 0;
+    for (let i = 0; room.phase !== 'final'; i++) {
+      assert.ok(i < 900);
+      now += Math.random() < 0.5 ? 500 : 1e5;
+      const any = Math.floor(Math.random() * room.players.length);
+      const roll = Math.random();
+      if (roll < 0.03) act(room.host, 'kick', { id: room.players[any].id }, now);
+      else if (roll < 0.06) setOnline(room, any, any === room.host || Math.random() < 0.7, now);
+      else if (room.phase === 'choosing') act(room.turn, 'choose', { category: 'geo', level: i % 3 }, now);
+      else if (room.phase === 'question' && !room.question.showChoices)
+        act(room.question.answeredBy, 'type', { answer: 'Cairo' }, now);
+      else if (room.phase === 'question') act(room.question.answeredBy, 'pick', { position: i % 4 }, now);
+      else if (room.phase === 'steal') act(any, 'steal', { reaction: 1 }, now);
+      else if (room.phase === 'vote') act(any, 'vote', { yes: true }, now);
+      else if (room.phase === 'result') act(any, 'next', {}, now);
+      tick(room, now);
+      assert.equal(room.players[room.host].id, 'p0');
+      const sent = JSON.parse(JSON.stringify({ ...publicView(room, now), backup: backupOf(room) }));
+      assert.doesNotThrow(() => takeOver(sent, 0, now));
+    }
+  }
 });
 
 test('أسامي الفرق: صاحب القعدة بس يكتبها، وبتوصل للكل وبتفضل بعد النقل', () => {

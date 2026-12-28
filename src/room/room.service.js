@@ -57,7 +57,10 @@ let link = null;
 let clock = null;
 let deadline = 0;
 let shownAt = 0;
-let lastAlive = {};
+let lastAlive = {}; // بالـid، لأن رقم اللاعب بيتغير لو حد خرج
+const sawPlayer = (i) => {
+  if (room.players[i]) lastAlive[room.players[i].id] = Date.now();
+};
 let lastReaction = Infinity; // آخر رد فعل اتعرض، عشان ما يتعرضش مرتين
 let onReaction = () => {};
 export const watchReactions = (callback) => {
@@ -118,8 +121,9 @@ function showView(view) {
   const before = session.view;
   const sameMoment =
     before?.phase === view.phase &&
-    before.turn === view.turn &&
-    before.question?.answeredBy === view.question?.answeredBy;
+    before.players[before.turn]?.id === view.players[view.turn]?.id &&
+    before.players[before.question?.answeredBy]?.id === view.players[view.question?.answeredBy]?.id;
+  if (before && view.players.length < before.players.length) session.held = -1;
   if (!sameMoment) {
     shownAt = Date.now();
     Object.assign(session, { category: '', passing: false, draft: '', typingSent: false });
@@ -170,12 +174,12 @@ function openHostLink() {
       const changed = join
         ? addPlayer(room, { ...message, key }, Date.now())
         : applyAction(room, before, message, Date.now(), state.usedQuestions);
-      lastAlive[playerByKey(room, key)] = Date.now();
+      sawPlayer(playerByKey(room, key));
       if (changed) publish();
     },
     onAlive(key) {
       const i = playerByKey(room, key);
-      lastAlive[i] = Date.now();
+      sawPlayer(i);
       if (!unsure && setOnline(room, i, true, Date.now())) publish();
     },
     onStatus(connected) {
@@ -247,7 +251,7 @@ function claimRoom() {
 function runHost() {
   claimRoom();
   openHostLink();
-  room.players.forEach((_, i) => (lastAlive[i] = Date.now()));
+  room.players.forEach((_, i) => sawPlayer(i));
   let lastTick = Date.now();
   clock = setInterval(() => {
     const now = Date.now();
@@ -256,13 +260,13 @@ function runHost() {
     if (gap > SLEPT) {
       unsure = true;
       if (room.deadline) room.deadline += gap;
-      room.players.forEach((_, i) => (lastAlive[i] = now));
+      room.players.forEach((_, i) => sawPlayer(i));
     }
     if ((unsure || now < recheckUntil) && !checking && now >= nextCheck) checkStillHost();
     if (unsure) return;
     let changed = tick(room, now, state.usedQuestions);
-    room.players.forEach((_, i) => {
-      if (i !== room.host && now - lastAlive[i] > OFFLINE_AFTER) changed = setOnline(room, i, false, now) || changed;
+    room.players.forEach((p, i) => {
+      if (i !== room.host && now - lastAlive[p.id] > OFFLINE_AFTER) changed = setOnline(room, i, false, now) || changed;
     });
     if (changed) publish();
   }, 250);
@@ -304,8 +308,11 @@ export function enterRoom(code) {
     onView(view) {
       if (view.epoch < session.view?.epoch) return; // من صاحب القعدة القديم
       back();
+      const wasIn = session.me >= 0;
       showView(view);
-      if (session.me < 0 && view.players.length >= ROOM_MAX_PLAYERS) fail(`القعدة كاملة (${ROOM_MAX_PLAYERS} لاعب).`);
+      if (session.me < 0 && wasIn) fail('صاحب القعدة خرّجك منها.');
+      else if (session.me < 0 && view.players.length >= ROOM_MAX_PLAYERS)
+        fail(`القعدة كاملة (${ROOM_MAX_PLAYERS} لاعب).`);
     },
     onAlive() {
       back();
@@ -428,6 +435,7 @@ export function closeSavedRoom() {
 export const sendSettings = (changes) => send('settings', { ...session.view.settings, ...changes });
 
 export function leaveRoom() {
+  if (session.view && !session.isHost) send('leave');
   disconnect();
   session.error = '';
 }

@@ -446,3 +446,13 @@ button.member {
     transform: translateX(7px) rotate(3deg);
   }
 }
+
+.roster button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--bad);
+  font-size: 15px;
+  font-weight: 700;
+}

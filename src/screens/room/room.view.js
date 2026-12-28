@@ -102,7 +102,7 @@ function lobbyView() {
     ${problem ? '' : button('startRoom', alone ? 'لازم واحد كمان يدخل' : 'ابدأ اللعب', { disabled: alone })}
     <p class="soft center" style="font-size:13px">سيب اللعبة مفتوحة، القعدة شغالة من موبايلك.</p>`;
   return `
-    ${bar(isHost ? 'مستنيين الباقي' : `مستنيين ${nameOf(session.view.host)} يبدأ`, { note: `${view.players.length} في القعدة`, sound: true })}
+    ${bar(isHost ? 'مستنيين الباقي' : `مستنيين ${nameOf(session.view.host)} يبدأ`, { note: `${view.players.length} في القعدة`, sound: !isHost || alone, extra: isHost && !alone ? roundButton('openRoomMenu', 'many', 'مين في القعدة') : '' })}
     ${teams && !isHost ? teamsBoard() : table(view)}
     ${shareButton()}
     <div class="grow"></div>
@@ -120,7 +120,8 @@ const codeLine = () =>
 function menuPage() {
   const { view } = session;
   const row = (p, i) => `
-    <div class="${p.online ? '' : 'off'}">${avatar(p)}<span>${escapeHtml(p.name)}<small>${[isMe(i) && 'إنت', i === view.host && 'صاحب القعدة', !p.online && 'فاصل'].filter(Boolean).join('، ')}</small></span></div>`;
+    <div class="${p.online ? '' : 'off'}">${avatar(p)}<span>${escapeHtml(p.name)}<small>${[isMe(i) && 'إنت', i === view.host && 'صاحب القعدة', !p.online && 'فاصل'].filter(Boolean).join('، ')}</small></span>
+      ${session.isHost && !isMe(i) ? `<button data-action="kickPlayer" data-id="${escapeHtml(p.id)}">خرّج</button>` : ''}</div>`;
   return `
     ${bar('القعدة', { note: `${view.players.length} في القعدة`, sound: true })}
     <div class="big-code"><p>كود القعدة</p>${spaced(view.code)}</div>
@@ -369,8 +370,8 @@ export function roomKey() {
   return [
     'room',
     view.phase,
-    view.turn,
-    view.question?.answeredBy,
+    view.players[view.turn]?.id,
+    view.players[view.question?.answeredBy]?.id,
     view.players[view.turn]?.answered,
     category,
     passing,
