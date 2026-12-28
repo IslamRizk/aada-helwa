@@ -3,7 +3,7 @@ import { LEVELS } from '../core/config.js';
 import { questionValue } from '../core/game.js';
 import { canGoBack } from '../core/navigation.js';
 import { questionText, state } from '../core/state.js';
-import { ranking, titleOf } from '../core/stats.js';
+import { leaders, ranking, titleOf } from '../core/stats.js';
 import { getCategory } from '../questions/index.js';
 import { icon } from '../services/icons.service.js';
 import { canSpeak } from '../services/speech.service.js';
@@ -39,11 +39,13 @@ export function bar(title, { note = '', player = null, back = true, menu = false
 export const countUp = (from, to) => `<span dir="ltr" data-from="${from}" data-to="${to}">${to}</span>`;
 
 // نقط كل اللاعيبة. active: رقم اللي عليه الدور أو بيجاوب
-export const strip = (players, active) => `
+export const crown = () => `<em class="crown" role="img" aria-label="الأول">${icon('ui/crown')}</em>`;
+
+export const strip = (players, active, first = leaders(players.map((p) => p.score))) => `
   <div class="strip">${players
     .map(
       (p, i) =>
-        `<div class="${i === active ? 'on' : ''}${p.online === false ? ' off' : ''}">${avatar(p)}<span>${escapeHtml(p.name)}</span><b dir="ltr">${p.score}</b></div>`,
+        `<div class="${i === active ? 'on' : ''}${p.online === false ? ' off' : ''}${first[i] ? ' first' : ''}">${first[i] ? crown() : ''}${avatar(p)}<span>${escapeHtml(p.name)}</span><b dir="ltr">${p.score}</b></div>`,
     )
     .join('')}</div>`;
 

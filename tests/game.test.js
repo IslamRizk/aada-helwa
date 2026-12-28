@@ -11,7 +11,7 @@ import {
   stealQuestion,
 } from '../src/core/game.js';
 import { migrateV5 } from '../src/core/migrate.js';
-import { climbed } from '../src/core/stats.js';
+import { climbed, leaders } from '../src/core/stats.js';
 import { state } from '../src/core/state.js';
 import { buildFromDisk } from '../tools/questions.js';
 
@@ -138,4 +138,11 @@ test('طلع في الترتيب', () => {
   assert.equal(climbed([5, 6, 9], 1, 3), 'طلع للمركز 2');
   assert.equal(climbed([5, 3, 9], 2, 1), '');
   assert.equal(climbed([5, 3, 9], 0, -1), '');
+});
+
+test('التاج: صاحب أعلى نقط، والمتعادلين كلهم، ولو كله متساوي محدش', () => {
+  assert.deepEqual(leaders([3, 5, 1]), [false, true, false]);
+  assert.deepEqual(leaders([5, 5, 1]), [true, true, false]);
+  assert.deepEqual(leaders([0, 0]), [false, false]);
+  assert.deepEqual(leaders([-1, 0]), [false, true]);
 });

@@ -157,6 +157,37 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* الأول: تاج فوق وشه واسمه على دهبي */
+.strip > div {
+  position: relative;
+}
+.crown {
+  position: absolute;
+  z-index: 1;
+  top: 1px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 18px;
+  transform: translateX(-50%);
+  color: var(--gold);
+  filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 1px 1px var(--ink));
+}
+.crown svg {
+  width: 24px;
+  height: 24px;
+}
+.strip > div {
+  padding-top: 14px;
+}
+.strip .first > span:not(.faces) {
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
 .strip b {
   font-size: 17px;
   line-height: 1.3;

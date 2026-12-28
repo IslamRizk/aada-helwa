@@ -13,8 +13,9 @@ import {
   teamScore,
   teamsProblem,
 } from '../../room/teams.js';
+import { leaders } from '../../core/stats.js';
 import { icon } from '../../services/icons.service.js';
-import { avatar, bar, button } from '../../shared/components.js';
+import { avatar, bar, button, crown } from '../../shared/components.js';
 import { escapeHtml, formatPoints, formatQuestions } from '../../shared/text.js';
 import { awardsList, winnerFaces } from '../final/final.view.js';
 
@@ -88,10 +89,12 @@ export function teamsPage() {
 
 export function teamStrip(active) {
   const { view } = session;
-  const chips = activeTeams(view).map((team) => {
+  const teams = activeTeams(view);
+  const first = leaders(teams.map((team) => teamScore(view, team)));
+  const chips = teams.map((team, i) => {
     const members = membersOf(view, team);
     return `
-      <div class="${members.includes(active) ? 'on' : ''}" style="${colors(team)}">
+      <div class="${members.includes(active) ? 'on' : ''}${first[i] ? ' first' : ''}" style="${colors(team)}">${first[i] ? crown() : ''}
         <span class="faces">${members
           .slice(0, 3)
           .map((i) => avatar(view.players[i]))

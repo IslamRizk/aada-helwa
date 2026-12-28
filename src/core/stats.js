@@ -4,6 +4,12 @@ import { getCategory } from '../questions/index.js';
 import { activePlayers } from './state.js';
 
 export const ranking = () => [...activePlayers()].sort((a, b) => b.score - a.score);
+// أصحاب أعلى نقط، للتاج اللي فوق. المتعادلين كلهم ياخدوه، ولو كله متساوي محدش
+export function leaders(scores) {
+  const best = Math.max(...scores);
+  return scores.map((score) => score === best && scores.some((s) => s < best));
+}
+
 export const placeOf = (player) => 1 + activePlayers().filter((p) => p.score > player.score).length;
 
 const TITLES = {
