@@ -7,6 +7,7 @@ import { availableCategories } from '../../room/room-game.js';
 import { activeTeams, inTeams, sameTeam, teamQuestions, teamScore, teamsProblem } from '../../room/teams.js';
 import { profile, secondsLeft, session } from '../../room/room.service.js';
 import { icon } from '../../services/icons.service.js';
+import { isSilent } from '../../services/sound.service.js';
 import { face } from '../../shared/avatars.js';
 import { avatar, bar, button, card, roundButton, strip } from '../../shared/components.js';
 import { escapeHtml, formatQuestions, signed } from '../../shared/text.js';
@@ -349,8 +350,11 @@ export function roomView() {
     session.status === 'lost'
       ? `<div class="note" role="status">${session.hostGone ? `${nameOf(session.view.host)} نته فصل. لو ما رجعش خلال دقيقة، حد تاني هيمسك القعدة.` : 'الاتصال قطع. بنحاول نرجّعه…'}</div>`
       : '';
+  const silent = isSilent()
+    ? `<button class="note" data-action="hearMe">دوس هنا عشان موبايلك ينبّهك لما دورك ييجي${icon('ui/sound')}</button>`
+    : '';
   if (session.showMenu) return lost + menuPage();
-  return lost + (session.view.phase === 'lobby' ? '' : codeLine()) + PHASES[session.view.phase]();
+  return lost + silent + (session.view.phase === 'lobby' ? '' : codeLine()) + PHASES[session.view.phase]();
 }
 
 export function roomTheme() {

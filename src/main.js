@@ -11,6 +11,7 @@ import { askToResume } from './screens/resume/resume.actions.js';
 import { roomInput, startRoomSupport, submitRoomAnswer } from './screens/room/room.actions.js';
 import { nextName } from './screens/setup/setup.actions.js';
 import { loadIcons } from './services/icons.service.js';
+import { wakeSound } from './services/sound.service.js';
 import { warmUpVoices } from './services/speech.service.js';
 
 function runAction(name, data) {
@@ -22,6 +23,8 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]');
   if (isReady() && button && !button.disabled) runAction(button.dataset.action, button.dataset);
 });
+
+document.addEventListener('click', wakeSound, { capture: true });
 
 document.addEventListener('submit', (event) => {
   event.preventDefault();

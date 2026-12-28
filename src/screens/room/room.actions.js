@@ -62,6 +62,7 @@ export const roomActions = {
       send('browse', { category: '' });
     } else return roomActions.leaveRoom();
   },
+  hearMe: () => playSound('turn'),
   openRoomMenu() {
     session.showMenu = true;
   },
@@ -270,10 +271,13 @@ const ranOut = (before, { phase, question }) =>
 const SOUNDS = { reveal: 'wrong', vote: 'help', final: 'win' };
 function announce(before) {
   const { view, me } = session;
-  if (!view || !before || before.phase === view.phase) return;
+  if (!view || !before) return;
+  // قبل فحص المرحلة: لو اللي قبلي خرج أو دوره عدّى، المرحلة ما بتتغيرش
+  const mine = (v) => v.phase === 'choosing' && v.players[v.turn]?.id === view.players[me]?.id;
+  if (mine(view) && !mine(before)) return playSound('turn');
+  if (before.phase === view.phase) return;
   if (ranOut(before, view)) playSound('timeUp');
   else if (view.phase === 'result') playSound(view.question.correct ? 'right' : 'wrong');
-  else if (view.phase === 'choosing' && view.turn === me) playSound('help');
   else if (SOUNDS[view.phase]) playSound(SOUNDS[view.phase]);
 }
 

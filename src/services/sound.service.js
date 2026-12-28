@@ -46,6 +46,10 @@ const SOUNDS = {
       tone(980, i * 0.5 + 0.25, 0.27, { type: 'square', volume: 0.16, slideTo: 620 });
     }
   },
+  // دورك جه
+  turn() {
+    [784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.16, i === 3 ? 0.5 : 0.15, { volume: 0.3 }));
+  },
   help() {
     tone(440, 0, 0.25, { type: 'sine', volume: 0.2, slideTo: 880 });
   },
@@ -58,8 +62,20 @@ const VIBRATION = {
   help: 30,
   danger: [400, 100, 400, 100, 600],
   tick: 40,
+  turn: [350, 120, 350],
   timeUp: [120, 60, 120, 60, 400],
 };
+
+// المتصفح بيمنع الصوت والاهتزاز لحد أول دوسة في الصفحة. اللي داخل من لينك ممكن ما يكونش داس على حاجة
+export const isSilent = () => Boolean(state.soundOn) && globalThis.navigator?.userActivation?.hasBeenActive === false;
+export function wakeSound() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+  } catch {
+    // مفيش صوت على الجهاز ده
+  }
+}
 
 // الصوت والاهتزاز مع بعض، والزرار بيقفل الاتنين
 export function playSound(name) {
