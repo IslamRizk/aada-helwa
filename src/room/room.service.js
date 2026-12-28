@@ -48,6 +48,7 @@ export const session = {
   draft: '', // اللي بكتبه
   showSettings: false, // صاحب القعدة فاتح الإعدادات
   showTeams: false, // أو تقسيم الفرق
+  showMenu: false, // الكود ومين في القعدة
   held: -1, // اللاعب اللي داس عليه عشان يحطه في فرقة
 };
 
@@ -104,6 +105,15 @@ export const savedRoom = () => (saved.code && (!saved.isHost || saved.room) ? sa
 
 export const secondsLeft = () => (deadline ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0);
 
+// الدور عليّا في حاجة، فالقايمة تتقفل لوحدها
+function needsMe() {
+  const { me, view } = session;
+  const { phase, turn, question } = view;
+  if (phase === 'choosing') return turn === me;
+  if (phase === 'question') return question.answeredBy === me;
+  return ['steal', 'vote', 'final'].includes(phase);
+}
+
 function showView(view) {
   const before = session.view;
   const sameMoment =
@@ -116,6 +126,7 @@ function showView(view) {
   }
   session.view = view;
   session.me = view.players.findIndex((p) => p.id === profile.id);
+  if (!sameMoment && needsMe()) session.showMenu = false;
   session.status = 'ready';
   deadline = view.remaining ? Date.now() + view.remaining : 0;
   setRoomPlayers(view.players);
@@ -375,6 +386,7 @@ function reset({ remove }) {
   Object.assign(session, {
     showSettings: false,
     showTeams: false,
+    showMenu: false,
     held: -1,
     status: 'entry',
     view: null,

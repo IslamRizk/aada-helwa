@@ -71,7 +71,7 @@ function table({ players, code }) {
   };
   return `
     <div class="table${seats.length > 6 ? ' many' : ''}">
-      <div class="disc">كود القعدة<b dir="ltr">${code.slice(0, 3)} ${code.slice(3)}</b></div>
+      <div class="disc">كود القعدة${spaced(code)}</div>
       ${seats.map(seat).join('')}
     </div>`;
 }
@@ -104,9 +104,30 @@ function lobbyView() {
   return `
     ${bar(isHost ? 'مستنيين الباقي' : `مستنيين ${nameOf(session.view.host)} يبدأ`, { note: `${view.players.length} في القعدة`, sound: true })}
     ${teams && !isHost ? teamsBoard() : table(view)}
-    ${button('shareRoom', `${icon('ui/share')}ابعت اللينك والكود`, { style: 'dark small' })}
+    ${shareButton()}
     <div class="grow"></div>
     ${isHost ? host : ''}`;
+}
+
+// ---------- الكود ومين موجود، في أي وقت ----------
+
+const spaced = (code) => `<b dir="ltr">${code.slice(0, 3)} ${code.slice(3)}</b>`;
+const shareButton = () => button('shareRoom', `${icon('ui/share')}ابعت اللينك والكود`, { style: 'dark small' });
+
+const codeLine = () =>
+  `<button class="room-code" data-action="openRoomMenu">${icon('ui/many')}<span>كود القعدة</span>${spaced(session.view.code)}<u>ادعي حد</u></button>`;
+
+function menuPage() {
+  const { view } = session;
+  const row = (p, i) => `
+    <div class="${p.online ? '' : 'off'}">${avatar(p)}<span>${escapeHtml(p.name)}<small>${[isMe(i) && 'إنت', i === view.host && 'صاحب القعدة', !p.online && 'فاصل'].filter(Boolean).join('، ')}</small></span></div>`;
+  return `
+    ${bar('القعدة', { note: `${view.players.length} في القعدة`, sound: true })}
+    <div class="big-code"><p>كود القعدة</p>${spaced(view.code)}</div>
+    ${shareButton()}
+    <div class="roster">${view.players.map(row).join('')}</div>
+    <div class="grow"></div>
+    ${leave()}`;
 }
 
 function top() {
@@ -321,11 +342,12 @@ export function roomView() {
     session.status === 'lost'
       ? `<div class="note" role="status">${session.hostGone ? `${nameOf(session.view.host)} نته فصل. لو ما رجعش خلال دقيقة، حد تاني هيمسك القعدة.` : 'الاتصال قطع. بنحاول نرجّعه…'}</div>`
       : '';
-  return lost + PHASES[session.view.phase]();
+  if (session.showMenu) return lost + menuPage();
+  return lost + (session.view.phase === 'lobby' ? '' : codeLine()) + PHASES[session.view.phase]();
 }
 
 export function roomTheme() {
-  if (!joined()) return 'light';
+  if (!joined() || session.showMenu) return 'light';
   const { phase, question } = session.view;
   if (phase === 'reveal') return 'bad';
   if (phase === 'result') return question.correct ? 'ok' : 'bad';
@@ -334,7 +356,7 @@ export function roomTheme() {
 
 // بيتغير لما الشاشة تتغير فعلًا، عشان حركة الدخول ما تشتغلش مع كل تحديث
 export function roomKey() {
-  const { view, status, category, passing, showSettings } = session;
+  const { view, status, category, passing, showSettings, showMenu } = session;
   if (!joined()) return `room ${status}`;
   return [
     'room',
@@ -345,5 +367,6 @@ export function roomKey() {
     category,
     passing,
     showSettings,
+    showMenu,
   ].join('|');
 }

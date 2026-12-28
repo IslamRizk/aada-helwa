@@ -52,13 +52,17 @@ export const roomActions = {
   // خطوة واحدة: من اختيار جوه الدور، وبعدها الخروج من الروم، وبعدها شاشة البداية
   backInRoom() {
     if (session.status === 'entry') return roomActions.exitRoomScreen();
-    if (session.showSettings) session.showSettings = false;
+    if (session.showMenu) session.showMenu = false;
+    else if (session.showSettings) session.showSettings = false;
     else if (session.showTeams) session.showTeams = false;
     else if (session.passing) session.passing = false;
     else if (session.category) {
       session.category = '';
       send('browse', { category: '' });
     } else return roomActions.leaveRoom();
+  },
+  openRoomMenu() {
+    session.showMenu = true;
   },
   leaveRoom() {
     if (!session.view || session.view.phase === 'final') return leaveRoom();
