@@ -1,0 +1,20 @@
+.lv {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.lv button {
+  padding: 18px 6px;
+  display: grid;
+  gap: 4px;
+  border-radius: 16px;
+  color: #fff;
+  background: var(--c);
+  font-size: 15px;
+}
+.lv .big {
+  font-size: 28px;
+}
+.lv span:last-child {
+  font-size: 15px;
+}

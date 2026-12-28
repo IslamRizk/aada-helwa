@@ -1,0 +1,61 @@
+.hp {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.hp button {
+  padding: 8px 4px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.hp svg {
+  width: 42px;
+}
+.tk {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tk time {
+  min-width: 34px;
+  text-align: center;
+}
+.tk button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  color: #2a1210;
+  padding: 4px 12px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.tk svg {
+  width: 18px;
+}
+.tk.off time {
+  opacity: 0.55;
+}
+.tk.off button {
+  background: var(--yel);
+}
+.say {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  background: #ffffff26;
+  color: #fff;
+  font-size: 15px;
+  padding: 6px 14px;
+  min-height: 44px;
+}
+.say svg {
+  width: 22px;
+}

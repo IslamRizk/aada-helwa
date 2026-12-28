@@ -1,0 +1,44 @@
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ask svg {
+  width: 96px;
+  flex: none;
+}
+.ask h2 {
+  font-size: 36px;
+}
+.ask p {
+  font-weight: 700;
+}
+.ask small {
+  color: var(--soft);
+  font-size: 15px;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.nx {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+  color: var(--soft);
+}
+.nx b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #ecdcb8;
+  color: var(--ink);
+  border-radius: 20px;
+  padding: 2px 12px 2px 4px;
+}
+.nx svg {
+  width: 30px;
+}

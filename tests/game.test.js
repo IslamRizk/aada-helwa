@@ -1,0 +1,133 @@
+// اختبارات قواعد اللعب: npm test
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import {
+  answerQuestion,
+  drawQuestion,
+  goToNextTurn,
+  passQuestionTo,
+  possibleThieves,
+  startGame,
+  stealQuestion,
+} from '../src/core/game.js';
+import { migrateV5 } from '../src/core/migrate.js';
+import { state } from '../src/core/state.js';
+import { buildFromDisk } from '../tools/questions.js';
+
+buildFromDisk();
+const [EASY, MEDIUM, HARD, IMPOSSIBLE] = [0, 1, 2, 3];
+const scores = () => state.players.map((p) => p.score);
+
+beforeEach(() => {
+  Object.assign(state, { soundOn: 0, questionsPerPlayer: 2, turnOrder: 'all', maxSteals: 999 });
+  startGame(['أ', 'ب', 'ج'].map((name) => ({ name, avatar: 0 })));
+});
+
+function answerWrong(choice = 1) {
+  state.question.picked = choice;
+  answerQuestion(false);
+}
+
+test('نقط الصح لكل مستوى', () => {
+  const cases = [
+    [EASY, 0, 1],
+    [MEDIUM, 0, 3],
+    [HARD, 1, 5],
+    [HARD, 0, 4],
+    [IMPOSSIBLE, 1, 10],
+    [IMPOSSIBLE, 0, 8],
+  ];
+  for (const [level, withoutChoices, points] of cases) {
+    drawQuestion(level === IMPOSSIBLE ? 'imp' : 'geo', level);
+    state.question.withoutChoices = withoutChoices;
+    answerQuestion(true);
+    assert.equal(state.question.points, points);
+  }
+});
+
+test('خصم صاحب الدور لكل مستوى', () => {
+  for (const [level, points] of [
+    [EASY, 0],
+    [MEDIUM, -1],
+    [HARD, -2],
+    [IMPOSSIBLE, -5],
+  ]) {
+    state.players[0].score = 0;
+    drawQuestion(level === IMPOSSIBLE ? 'imp' : 'geo', level);
+    answerWrong();
+    assert.equal(scores()[0] + 0, points);
+    assert.equal(state.screen, 'steal');
+  }
+});
+
+test('اللي يخطف ويغلط يتخصم منه ويتحرم من سؤال، والدور يروح للي بعده', () => {
+  drawQuestion('geo', MEDIUM);
+  answerWrong(1);
+  assert.deepEqual(possibleThieves(), [1, 2]);
+  stealQuestion(1);
+  answerWrong(2);
+  assert.deepEqual(scores(), [-1, -2, 0]);
+  assert.equal(state.players[1].answered, 1);
+  assert.deepEqual(state.stealQueue, [2, 0, 1]);
+  assert.deepEqual(possibleThieves(), [2]);
+  stealQuestion(2);
+  answerQuestion(true);
+  assert.deepEqual(scores(), [-1, -2, 3]);
+  assert.equal(state.screen, 'result');
+});
+
+test('«لبّس صاحبك» في المستحيل: +5 أو −5، ومن غير خطف', () => {
+  drawQuestion('imp', IMPOSSIBLE);
+  passQuestionTo(2);
+  answerQuestion(true);
+  drawQuestion('imp', IMPOSSIBLE);
+  passQuestionTo(1);
+  answerQuestion(false);
+  assert.deepEqual(scores(), [0, -5, 5]);
+  assert.equal(state.screen, 'result');
+});
+
+test('الضعف بيضاعف المكسب بس', () => {
+  drawQuestion('geo', MEDIUM);
+  state.question.doubled = 1;
+  answerQuestion(true);
+  drawQuestion('geo', MEDIUM);
+  state.question.doubled = 1;
+  answerWrong();
+  assert.equal(scores()[0], 5);
+});
+
+test('السؤال ما بيتكررش لحد ما المستوى يخلص', () => {
+  state.usedQuestions = {};
+  const seen = new Set();
+  for (let i = 0; i < 100; i++) {
+    drawQuestion('geo', EASY);
+    seen.add(state.question.index);
+  }
+  assert.equal(seen.size, 100);
+});
+
+test('كل لاعب يخلّص أسئلته ورا بعض، وبعدها النتيجة', () => {
+  const turns = [];
+  while (state.screen !== 'final') {
+    turns.push(state.turn);
+    drawQuestion('geo', EASY);
+    answerQuestion(true);
+    goToNextTurn();
+  }
+  assert.deepEqual(turns, [0, 0, 1, 1, 2, 2]);
+});
+
+test('الألعاب المحفوظة من النسخة القديمة بتتحول', () => {
+  const s = migrateV5({
+    v: 'miss',
+    P: [{ n: 'إسلام', a: 1, s: 4, u: { half: 1 }, h: [{ c: 'geo', l: 1, ok: true, p: 3, tag: 'dress' }] }],
+    q: { c: 'geo', l: 1, i: 5, bads: [2], tried: [], m: 'dress', call: { n: 'بابا', left: 9 } },
+    sq: [0],
+  });
+  assert.equal(s.screen, 'steal');
+  assert.deepEqual(s.players[0].usedHelps, { removeTwo: 1 });
+  assert.deepEqual(s.players[0].history[0], { category: 'geo', level: 1, points: 3, via: 'passOn', correct: true });
+  assert.deepEqual(s.question.call, { name: 'بابا', secondsLeft: 9 });
+  assert.equal(s.question.via, 'passOn');
+});

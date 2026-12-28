@@ -1,0 +1,11 @@
+{
+  "name": "aada-helwa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "check": "node tools/check.js",
+    "test": "node --test tests/*.test.js",
+    "release": "node tools/check.js && npm test && node tools/build-sw.js"
+  }
+}

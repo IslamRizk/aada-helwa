@@ -1,9 +1,35 @@
-// بيفحص كل الأسئلة: node tools/check.js   (أو: node tools/check.js 5 عشان يطبع 5 عينات من كل مستوى)
-const fs=require('fs'),vm=require('vm'),path=require('path'),root=path.join(__dirname,'..'),read=id=>JSON.parse(fs.readFileSync(path.join(root,'questions',id+'.json'),'utf8'));
-const x={read};vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+";buildQuestions(CAT_IDS.map(read),read('quran-ayat'));this.C=CATS;this.E=EXTRA",x);
-let T=0;for(const c of x.C){const n=c.q.map(l=>l.length),t=n.reduce((a,b)=>a+b);T+=t;console.log(c.id,n.join('/'),t);for(const l of c.q)for(const q of l)if(q.length!==5||new Set(q.slice(1)).size!==4||q.some(z=>!z||/undefined|\{\}|NaN/.test(z)))console.log('BAD',q)}
-console.log('TOTAL',T);console.log((x.E.short||[]).join('\n'));
-// تعارض: نفس السؤال بإجابتين
-const m={};for(const c of x.C)for(const l of c.q)for(const q of l)(m[c.id+q[0]]??=[]).push(q);
-for(const k in m){const A=new Set(m[k].map(q=>q[1]));for(const q of m[k])for(const w of q.slice(2))if(A.has(w))console.log('CONFLICT',q.join(' | '))}
-if(process.argv[2])for(const c of x.C)for(let l=0;l<3;l++)for(let i=0;i<+process.argv[2];i++)console.log(c.id,l,c.q[l][Math.random()*c.q[l].length|0].join(' | '));
+// بيفحص كل الأسئلة: npm run check
+// node tools/check.js 5 بيطبع كمان 5 عينات من كل مستوى
+import { categories, countQuestions } from '../src/questions/index.js';
+import { buildFromDisk } from './questions.js';
+
+const samples = Number(process.argv[2] ?? 0);
+const skipped = buildFromDisk();
+let problems = 0;
+const report = (kind, question) => {
+  problems++;
+  console.log(kind, question.join(' | '));
+};
+
+const isBroken = (q) =>
+  q.length !== 5 || new Set(q.slice(1)).size !== 4 || q.some((text) => !text || /undefined|\{\}|NaN/.test(text));
+
+for (const category of categories) {
+  const all = category.questions.flat();
+  console.log(category.id, category.questions.map((level) => level.length).join('/'), all.length);
+  for (const q of all) if (isBroken(q)) report('BAD', q);
+
+  // نفس السؤال موجود مرتين، وإجابة واحد منهم محطوطة كغلط في التاني
+  const answers = new Map();
+  for (const [question, answer] of all) answers.set(question, (answers.get(question) ?? new Set()).add(answer));
+  for (const q of all) if (q.slice(2).some((wrong) => answers.get(q[0]).has(wrong))) report('CONFLICT', q);
+
+  for (const level of category.questions) {
+    for (let i = 0; i < samples && level.length; i++) {
+      console.log('  ', level[Math.floor(Math.random() * level.length)].join(' | '));
+    }
+  }
+}
+console.log('TOTAL', countQuestions());
+if (skipped.length) console.log('اتشالت عشان اختياراتها قليلة:\n' + skipped.map((q) => '  ' + q).join('\n'));
+if (problems) process.exitCode = 1;

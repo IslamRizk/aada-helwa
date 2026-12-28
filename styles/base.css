@@ -1,0 +1,115 @@
+/* ألوان أفيشات السينما القديمة: تركواز سايد، أحمر طماطم، أصفر للنقط */
+:root {
+  color-scheme: light;
+  --bg: #0c7a7c;
+  --deep: #085557;
+  --paper: #fff8e6;
+  --ink: #2a1210;
+  --soft: #6b4b44;
+  --red: #d3321d;
+  --yel: #ffcb2e;
+  --wood: #7c3a1c;
+  --wood2: #56240f;
+  --line: #e4d3b0;
+  --ok: #16794a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #07484a;
+    --deep: #04302f;
+    --paper: #f5e9cd;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #07484a;
+  --deep: #04302f;
+  --paper: #f5e9cd;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 260px,
+    var(--bg) 0 9deg,
+    color-mix(in srgb, var(--bg) 88%, #fff) 9deg 18deg
+  );
+  color: var(--ink);
+  font:
+    500 17px/1.55 Cairo,
+    Tahoma,
+    sans-serif;
+  overflow-x: clip;
+}
+h1,
+h2,
+h3,
+.big {
+  font-family: Lalezar, Cairo, Tahoma, sans-serif;
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 0;
+}
+p {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 18px;
+  font-weight: 800;
+  cursor: pointer;
+  background: #ecdcb8;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #0a5cc2;
+  outline-offset: 2px;
+}
+.go {
+  background: var(--yel);
+  color: #2a1210;
+  font-size: 19px;
+  min-height: 54px;
+  box-shadow: 0 4px 0 #c08a00;
+}
+.alt {
+  background: var(--bg);
+  color: #fff;
+  box-shadow: 0 4px 0 #043f41;
+}
+.yes {
+  background: var(--ok);
+  color: #fff;
+  box-shadow: 0 4px 0 #0b4f2e;
+}
+.no {
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 4px 0 #8f1c0d;
+}
+.go:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #c08a00;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

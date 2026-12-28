@@ -1,0 +1,47 @@
+.cats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 10px;
+}
+.cats button {
+  background: var(--c);
+  color: #fff;
+  border-radius: 16px;
+  padding: 12px 8px;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: 17px;
+  line-height: 1.25;
+  box-shadow: 0 4px 0 #0003;
+}
+.cats svg {
+  width: 56px;
+  height: 56px;
+}
+[data-category='imp'] small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+}
+[data-category='imp'] {
+  grid-column: 1/-1;
+  font-size: 22px !important;
+}
+.pg {
+  display: flex;
+  gap: 4px;
+  margin-top: -6px;
+}
+.pg i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.pg .d {
+  background: var(--bg);
+}
+.pg .n {
+  background: var(--yel);
+}

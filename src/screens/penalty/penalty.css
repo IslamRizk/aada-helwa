@@ -1,0 +1,18 @@
+.amt {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.amt button {
+  background: var(--red);
+  color: #fff;
+  font:
+    400 32px/1 Lalezar,
+    sans-serif;
+  min-height: 68px;
+  direction: ltr;
+}
+.why [aria-pressed='true'] {
+  background: var(--deep);
+  color: #fff;
+}

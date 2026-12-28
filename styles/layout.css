@@ -1,0 +1,167 @@
+/* الهيدر، شريط التحكم، والتليفزيون اللي جواه الشاشات */
+header {
+  max-width: 900px;
+  margin: auto;
+  padding: 14px 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+}
+header b {
+  font:
+    400 25px/1 Lalezar,
+    Cairo,
+    sans-serif;
+  margin-inline-end: auto;
+}
+header b {
+  margin-inline: auto !important;
+}
+nav {
+  max-width: 900px;
+  margin: 10px auto 6px;
+  padding: 0 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+nav[hidden] {
+  display: none;
+}
+nav button {
+  background: var(--deep);
+  color: #fff;
+  padding: 7px 4px;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 3px 0 #0003;
+}
+nav svg {
+  width: 20px;
+  flex: none;
+}
+nav #nav-new {
+  background: var(--yel);
+  color: #2a1210;
+}
+@media (max-width: 480px) {
+  nav button {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 14px;
+  }
+}
+.ant {
+  display: block;
+  margin: 0 auto -4px;
+  width: 170px;
+  height: 54px;
+}
+.tv {
+  max-width: 900px;
+  margin: 0 auto 40px;
+  width: calc(100% - 20px);
+  background: linear-gradient(var(--wood), var(--wood2));
+  border-radius: 30px;
+  padding: 14px;
+  box-shadow:
+    0 14px 0 #0003,
+    inset 0 2px 0 #ffffff40;
+}
+.scr {
+  background: var(--paper);
+  border-radius: 26px;
+  padding: clamp(18px, 4vw, 34px);
+  min-height: 430px;
+  box-shadow:
+    inset 0 0 0 5px #1d0d08,
+    inset 0 0 40px #00000026;
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.pan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px 0;
+}
+.pan i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(#f4dfae, #b98d47);
+  box-shadow: 0 3px 0 #0005;
+  position: relative;
+}
+.pan i::after {
+  content: '';
+  position: absolute;
+  inset: 6px 15px 16px;
+  background: #56240f;
+  border-radius: 2px;
+}
+.pan button {
+  background: none;
+  color: #f4dfae;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 6px;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: start;
+}
+.pan b {
+  display: block;
+  color: var(--yel);
+}
+.pan [aria-pressed='false'] b {
+  color: #c9a98f;
+}
+.pan button i {
+  flex: none;
+  transition: transform 0.25s;
+}
+.pan [aria-pressed='false'] i {
+  transform: rotate(-120deg);
+  filter: brightness(0.7);
+}
+.pan u {
+  flex: 1;
+  height: 26px;
+  background: repeating-linear-gradient(#0005 0 3px, transparent 3px 7px);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.row .go {
+  flex: 1 1 200px;
+}
+.who {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.who svg {
+  width: 74px;
+  flex: none;
+}
+.who h2 {
+  font-size: 32px;
+}
+.who p,
+.mut {
+  color: var(--soft);
+}
+.scr {
+  position: relative;
+  overflow: hidden;
+}

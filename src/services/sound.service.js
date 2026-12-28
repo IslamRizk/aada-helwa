@@ -1,0 +1,48 @@
+// أصوات اللعبة متولدة بالكود، من غير ملفات
+import { state } from '../core/state.js';
+
+let audio;
+
+function tone(frequency, delay, duration, { type = 'triangle', volume = 0.22, slideTo } = {}) {
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  const start = audio.currentTime + delay;
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, start);
+  if (slideTo) oscillator.frequency.exponentialRampToValueAtTime(slideTo, start + duration);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  oscillator.connect(gain).connect(audio.destination);
+  oscillator.start(start);
+  oscillator.stop(start + duration + 0.05);
+}
+
+const SOUNDS = {
+  right() {
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.1, i === 3 ? 0.5 : 0.2));
+  },
+  wrong() {
+    tone(233, 0, 0.28, { type: 'sawtooth', volume: 0.13 });
+    tone(175, 0.26, 0.6, { type: 'sawtooth', volume: 0.13, slideTo: 110 });
+  },
+  win() {
+    const notes = [523, 523, 523, 698, 880, 784, 880, 1047];
+    const times = [0, 0.14, 0.28, 0.42, 0.62, 0.82, 0.96, 1.1];
+    notes.forEach((f, i) => tone(f, times[i], i === 7 ? 0.9 : 0.22));
+  },
+  help() {
+    tone(440, 0, 0.25, { type: 'sine', volume: 0.2, slideTo: 880 });
+  },
+};
+
+export function playSound(name) {
+  if (!state.soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    SOUNDS[name]();
+  } catch {
+    // مفيش صوت على الجهاز ده: اللعبة تكمل عادي
+  }
+}

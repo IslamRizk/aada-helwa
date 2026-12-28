@@ -1,0 +1,27 @@
+.pod {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  gap: 6px;
+  text-align: center;
+}
+.pod div {
+  flex: 0 1 150px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.pod svg {
+  width: 80%;
+  display: block;
+  margin: auto;
+}
+.pod span {
+  display: grid;
+  place-items: center;
+  border-radius: 12px 12px 0 0;
+  background: var(--c);
+  color: #fff;
+  font:
+    400 34px/1 Lalezar,
+    sans-serif;
+}
