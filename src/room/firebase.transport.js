@@ -10,6 +10,7 @@ import { FIREBASE_DATABASE_URL } from '../core/config.js';
 
 const BEAT_EVERY = 10000;
 const ROOM_EXPIRES = 6 * 60 * 60 * 1000;
+const REQUEST_TIMEOUT = 6000; // طلب معلّق على نت ضعيف كان بيوقف كل اللي بعده
 const NOW = { '.sv': 'timestamp' }; // وقت السيرفر، مش وقت الموبايل
 
 const urlOf = (path) => `${FIREBASE_DATABASE_URL.replace(/\/$/, '')}/rooms/${path}.json`;
@@ -17,19 +18,18 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function request(method, path, data) {
   const body = data === undefined ? undefined : JSON.stringify(data);
-  const response = await fetch(urlOf(path), { method, body });
+  const response = await fetch(urlOf(path), { method, body, signal: AbortSignal.timeout?.(REQUEST_TIMEOUT) });
   if (!response.ok) throw new Error(`Firebase ${response.status}`);
   return response.json();
 }
 
-async function requestWithRetry(method, path, data, stopped = () => false) {
+async function requestWithRetry(method, path, data) {
   for (let attempt = 1; ; attempt++) {
     try {
       return await request(method, path, data);
     } catch (error) {
       if (attempt >= 4) throw error;
       await wait(attempt * 700);
-      if (stopped()) throw error;
     }
   }
 }
@@ -118,13 +118,20 @@ export function openRoom(code, { onMessage, onAlive, onStatus }) {
   async function flush() {
     if (sending) return;
     sending = true;
-    while (waiting && !closed) {
+    for (let failed = 0; waiting && !closed;) {
       const view = waiting;
       waiting = null;
       try {
-        await requestWithRetry('PUT', `${code}/out/view`, view, () => closed);
+        await request('PUT', `${code}/out/view`, view);
+        failed = 0;
       } catch {
-        if (!closed) onStatus(false);
+        // نجرّب تاني بالأحدث، مش بالقديمة
+        waiting ??= view;
+        if (++failed < 4) await wait(failed * 700);
+        else {
+          waiting = null;
+          if (!closed) onStatus(false);
+        }
       }
     }
     sending = false;
@@ -158,10 +165,13 @@ export function joinRoom(code, key, { onView, onAlive, onGone, onStatus }) {
   );
   const stopBeating = startBeating(`${code}/in/${key}/beat`);
   let queue = Promise.resolve();
+  let sent = 0;
   return {
     send(message) {
+      // رقم ثابت لكل رسالة، فلو اتبعتت مرتين صاحب القعدة ينفذها مرة
+      const id = `${Date.now()}-${String(sent++).padStart(6, '0')}`;
       queue = queue
-        .then(() => requestWithRetry('POST', `${code}/in/${key}/msgs`, message))
+        .then(() => requestWithRetry('PUT', `${code}/in/${key}/msgs/${id}`, message))
         .catch(() => onStatus(false));
     },
     close() {

@@ -7,10 +7,12 @@ import {
   backupOf,
   createRoom,
   joinRoom,
+  packView,
   publicView,
   setOnline,
   takeOver,
   tick,
+  unpackView,
 } from '../src/room/room-game.js';
 import { nameOfTeam, quotas, teamCounts, teamScore, teamsProblem } from '../src/room/teams.js';
 import { ROOM_SECONDS } from '../src/core/config.js';
@@ -448,7 +450,7 @@ test('اللي يخرج بإيده: قبل البداية مكانه يفضى، 
   assert.deepEqual([room.players.length, room.players[1].online], [2, false]);
 });
 
-test('خروج عشوائي في ألعاب كتير: اللعبة دايمًا بتوصل للنهاية', () => {
+test('خروج عشوائي في ألعاب كتير: اللعبة دايمًا بتوصل للنهاية، واللي بيتبعت مضغوط بيرجع زي ما هو', () => {
   for (let round = 0; round < 300; round++) {
     const { room, act } = round % 2 ? newGame(6) : teamGame([3, 2, 2]);
     if (round % 2 === 0) act(0, 'start');
@@ -471,6 +473,9 @@ test('خروج عشوائي في ألعاب كتير: اللعبة دايمًا 
       assert.equal(room.players[room.host].id, 'p0');
       const sent = JSON.parse(JSON.stringify({ ...publicView(room, now), backup: backupOf(room) }));
       assert.doesNotThrow(() => takeOver(sent, 0, now));
+      const packed = JSON.parse(JSON.stringify(packView(sent)));
+      assert.deepEqual(JSON.parse(JSON.stringify(unpackView(packed))), sent);
+      assert.equal(JSON.stringify(takeOver(packed, 0, now)), JSON.stringify(takeOver(sent, 0, now)));
     }
   }
 });

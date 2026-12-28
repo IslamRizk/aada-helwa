@@ -17,11 +17,13 @@ import {
   createRoom,
   hashKey,
   joinRoom as addPlayer,
+  packView,
   playerByKey,
   publicView,
   setOnline,
   takeOver,
   tick,
+  unpackView,
 } from './room-game.js';
 import { NO_TEAM } from './teams.js';
 
@@ -156,7 +158,7 @@ let nextCheck = 0;
 
 function publish() {
   const view = publicView(room, Date.now());
-  if (!unsure) link.publish({ ...view, backup: backupOf(room) });
+  if (!unsure) link.publish({ ...packView(view), backup: backupOf(room) });
   showView(view);
   remember();
 }
@@ -305,7 +307,8 @@ export function enterRoom(code) {
     session.hostGone = false;
   };
   const mine = connect(code, profile.key, {
-    onView(view) {
+    onView(packed) {
+      const view = unpackView(packed);
       if (view.epoch < session.view?.epoch) return; // من صاحب القعدة القديم
       back();
       const wasIn = session.me >= 0;

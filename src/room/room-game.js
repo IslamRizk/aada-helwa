@@ -692,6 +692,36 @@ function publicQuestion(room, q) {
   };
 }
 
+// تاريخ الإجابات بيكبر مع اللعب وبيتبعت مع كل تحديث، فبنبعته مضغوط: khulafa,2,1,5,steal|...
+export const packView = (view) => ({
+  ...view,
+  players: view.players.map((p) => ({
+    ...p,
+    history: p.history.map((h) => [h.category, h.level, h.correct ? 1 : 0, h.points, h.via ?? ''].join()).join('|'),
+  })),
+});
+const unpackHistory = (text) =>
+  text
+    .split('|')
+    .filter(Boolean)
+    .map((line) => {
+      const [category, level, correct, points, via] = line.split(',');
+      return {
+        category,
+        level: Number(level),
+        correct: correct === '1',
+        points: Number(points),
+        via: via || undefined,
+      };
+    });
+export const unpackView = (view) => ({
+  ...view,
+  players: view.players.map((p) => ({
+    ...p,
+    history: typeof p.history === 'string' ? unpackHistory(p.history) : p.history,
+  })),
+});
+
 // ---------- نقل القعدة لموبايل تاني ----------
 // اللي مش ظاهر في publicView ومحتاجه أي حد يكمّل مكان صاحب القعدة. متشفّر شكلًا بس، عشان الإجابة
 // ما تبانش لحد بالغلط. مش سر حقيقي: الأسئلة نفسها موجودة في ملفات اللعبة
@@ -708,7 +738,8 @@ function readBackup(text) {
 }
 
 // view: آخر حالة اتبعتت ومعاها backup. host: رقم اللي هيمسك القعدة
-export function takeOver({ backup, ...view }, host, now) {
+export function takeOver({ backup, ...packed }, host, now) {
+  const view = unpackView(packed);
   const { keys, ...hidden } = readBackup(backup);
   const room = {
     ...createRoom(view.code),
