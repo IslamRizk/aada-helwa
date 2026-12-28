@@ -1,3 +1,4 @@
+import { closeOverlay, openOverlay } from '../../core/navigation.js';
 import { KEEP_SCROLL } from '../../core/render.js';
 import { state } from '../../core/state.js';
 import { playSound } from '../../services/sound.service.js';
@@ -6,15 +7,12 @@ const NOBODY = -1;
 
 export const penaltyActions = {
   openPenalty() {
-    state.beforePenalty = state.screen;
     state.penaltyPlayer = NOBODY;
     state.penaltyReason = '';
     state.penaltyLog = state.penaltyLog || [];
-    state.screen = 'penalty';
+    openOverlay('penalty');
   },
-  closePenalty() {
-    state.screen = state.beforePenalty;
-  },
+  closePenalty: closeOverlay,
   penaltyPlayer({ player }) {
     state.penaltyPlayer = Number(player);
   },

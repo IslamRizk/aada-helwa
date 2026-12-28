@@ -12,12 +12,12 @@ import { roomActions } from './room/room.actions.js';
 import { scoreboardActions } from './scoreboard/scoreboard.actions.js';
 import { setupActions } from './setup/setup.actions.js';
 import { stealActions } from './steal/steal.actions.js';
-import { KEEP_SCROLL, NO_RENDER } from '../core/render.js';
+import { KEEP_SCROLL } from '../core/render.js';
 import { state } from '../core/state.js';
 import { playSound } from '../services/sound.service.js';
 import { speakSoon } from '../services/speech.service.js';
 
-// زرار «رجوع»: كل شاشة بترجع لفين. أي شاشة تانية بتفتح القايمة
+// زرار «رجوع» وزرار الموبايل: كل شاشة بترجع لفين. أي شاشة هنا لازم تبقى في HAS_BACK جوه navigation.js
 const BACK = {
   level() {
     state.screen = 'category';
@@ -27,12 +27,12 @@ const BACK = {
   scoreboard: scoreboardActions.closeScoreboard,
   penalty: penaltyActions.closePenalty,
   menu: menuActions.closeMenu,
-  room: () => NO_RENDER, // الخروج من الروم بالزرار بتاعها بس
+  room: roomActions.backInRoom,
 };
 
 const toolbarActions = {
   back() {
-    return (BACK[state.screen] ?? menuActions.openMenu)();
+    return BACK[state.screen]?.();
   },
   toggleSound() {
     state.soundOn = state.soundOn ? 0 : 1;

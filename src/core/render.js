@@ -4,6 +4,7 @@ import { canSpeak, speakQuestion, stopSpeaking } from '../services/speech.servic
 import { scoreStrip } from '../shared/components.js';
 import { confetti } from '../shared/confetti.js';
 import { answerQuestion } from './game.js';
+import { canGoBack, syncHistory } from './navigation.js';
 import { saveState, state } from './state.js';
 
 // اللي ممكن أي action ترجّعه. من غير return: الشاشة تترسم وتطلع لفوق
@@ -29,7 +30,7 @@ export function render({ scrollToTop = true } = {}) {
   clearInterval(countdown);
   stopSpeaking();
 
-  const { view, strip, celebrates, keepSame, hideNav, disabledNav = [] } = SCREENS[state.screen];
+  const { view, strip, celebrates, keepSame, hideNav, hiddenNav = [] } = SCREENS[state.screen];
   const isNewView = viewKey() !== lastView;
   const celebrate = celebrates
     ? celebrates()
@@ -46,7 +47,8 @@ export function render({ scrollToTop = true } = {}) {
   }
   lastView = viewKey();
 
-  updateToolbar(disabledNav, hideNav);
+  updateToolbar(hiddenNav, hideNav);
+  syncHistory();
   startCountdown();
   if (state.screen === 'password') byId('password').focus();
   if (scrollToTop) window.scrollTo(0, 0);
@@ -69,11 +71,10 @@ function playEntrance(screen) {
   screen.classList.add('in');
 }
 
-function updateToolbar(disabledNav, hideNav) {
+function updateToolbar(hiddenNav, hideNav) {
   byId('nav').hidden = state.screen === 'setup' || Boolean(hideNav);
-  for (const name of ['back', 'new', 'penalty', 'scoreboard']) {
-    byId(`nav-${name}`).disabled = disabledNav.includes(name);
-  }
+  byId('nav-back').hidden = !canGoBack();
+  for (const name of ['menu', 'penalty', 'scoreboard']) byId(`nav-${name}`).hidden = hiddenNav.includes(name);
   setToggle('toggle-sound', state.soundOn);
   setToggle('toggle-reading', state.readAloud);
   byId('toggle-reading').hidden = !canSpeak() || Boolean(hideNav);

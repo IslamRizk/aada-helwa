@@ -1,6 +1,7 @@
 // بداية اللعبة: تحميل الأسئلة والأيقونات، وربط الأزرار والخانات
 import { isReady, restoreState, saveState, state } from './core/state.js';
 import { KEEP_SCROLL, NO_RENDER, render } from './core/render.js';
+import { watchPhoneBack } from './core/navigation.js';
 import { loadQuestions } from './questions/index.js';
 import { ACTIONS } from './screens/actions.js';
 import { SCREENS } from './screens/index.js';
@@ -17,7 +18,6 @@ function runAction(name, data) {
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]');
   if (isReady() && button && !button.disabled) runAction(button.dataset.action, button.dataset);
-  catchBackButton();
 });
 
 document.addEventListener('submit', (event) => {
@@ -49,16 +49,6 @@ document.addEventListener(
   true,
 );
 
-// زرار الرجوع بتاع الموبايل يعمل زي زرار «رجوع» بدل ما يقفل اللعبة
-function catchBackButton() {
-  if (!history.state?.inGame) history.pushState({ inGame: true }, '');
-}
-window.addEventListener('popstate', () => {
-  if (!isReady() || ['setup', 'final'].includes(state.screen)) return;
-  catchBackButton();
-  runAction('back');
-});
-
 function showLoadError() {
   document.getElementById('screen').innerHTML = `
     <h2>الأسئلة ما اتحملتش</h2>
@@ -76,6 +66,7 @@ async function start() {
   }
   restoreState(Object.keys(SCREENS));
   startRoomSupport();
+  watchPhoneBack(() => runAction('back'));
   render();
 }
 

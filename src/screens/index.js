@@ -15,20 +15,20 @@ import { roomCelebrates, roomKey, roomView } from './room/room.view.js';
 
 // view: دالة بترجع HTML الشاشة
 // strip: شريط النقط يظهر فوقها
-// disabledNav: أزرار الشريط اللي تتقفل فيها (back, new, penalty, scoreboard)
+// hiddenNav: أزرار الشريط اللي ما تظهرش فيها (menu, penalty, scoreboard). «رجوع» بيظهر لوحده لو فيه حاجة يرجع لها
 export const SCREENS = {
   setup: { view: setupView },
-  password: { view: passwordView, disabledNav: ['new', 'penalty', 'scoreboard'] },
+  password: { view: passwordView, hiddenNav: ['menu', 'penalty', 'scoreboard'] },
   category: { view: categoryView, strip: true },
   level: { view: levelView, strip: true },
   question: { view: questionView, strip: true },
   choosePlayer: { view: choosePlayerView, strip: true },
   steal: { view: stealView, strip: true },
   result: { view: resultView, strip: true },
-  penalty: { view: penaltyView, disabledNav: ['penalty'] },
-  scoreboard: { view: scoreboardView, disabledNav: ['scoreboard'] },
-  menu: { view: menuView, disabledNav: ['new', 'penalty', 'scoreboard'] },
+  penalty: { view: penaltyView, hiddenNav: ['penalty'] },
+  scoreboard: { view: scoreboardView, hiddenNav: ['scoreboard'] },
+  menu: { view: menuView, hiddenNav: ['menu', 'penalty', 'scoreboard'] },
   // key و celebrates: الروم ليها حالتها، مش من state. keepSame: ما نعيدش رسم شاشة ما اتغيرتش، عشان اللي بيكتب
   room: { view: roomView, key: roomKey, celebrates: roomCelebrates, keepSame: true, hideNav: true },
-  final: { view: finalView, disabledNav: ['back', 'penalty', 'scoreboard'] },
+  final: { view: finalView, hideNav: true },
 };

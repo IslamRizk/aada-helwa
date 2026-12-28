@@ -44,9 +44,16 @@ export const roomActions = {
     leaveRoom();
     state.screen = 'setup';
   },
+  // خطوة واحدة: من اختيار جوه الدور، وبعدها الخروج من الروم، وبعدها شاشة البداية
+  backInRoom() {
+    if (session.status === 'entry') return roomActions.exitRoomScreen();
+    if (session.passing) session.passing = false;
+    else if (session.category) session.category = '';
+    else return roomActions.leaveRoom();
+  },
   leaveRoom() {
-    const playing = session.view && !['lobby', 'final'].includes(session.view.phase);
-    if (playing && !window.confirm(session.isHost ? 'لو خرجت الروم هتتقفل عند الكل. متأكد؟' : 'عايز تخرج من الروم؟'))
+    const asks = session.view && session.view.phase !== 'final';
+    if (asks && !window.confirm(session.isHost ? 'لو خرجت الروم هتتقفل عند الكل. متأكد؟' : 'عايز تخرج من الروم؟'))
       return NO_RENDER;
     leaveRoom();
   },
