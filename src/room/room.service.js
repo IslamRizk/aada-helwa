@@ -1,6 +1,6 @@
 // بيربط بين الشاشة والتوصيل والقواعد.
 // صاحب الروم: بيشغّل القواعد وبيبعت الحالة للكل. الباقيين: بيبعتوا اللي عايزينه وبيعرضوا الحالة
-import { FIREBASE_DATABASE_URL } from '../core/config.js';
+import { ROOM_ENABLED } from '../core/config.js';
 import { setRoomPlayers, state } from '../core/state.js';
 import { AVATARS } from '../shared/avatars.js';
 import { findFreeCode, joinRoom as connect, openRoom } from './firebase.transport.js';
@@ -10,7 +10,7 @@ const SESSION_KEY = 'aada-room';
 const SESSION_EXPIRES = 3 * 60 * 60 * 1000;
 const OFFLINE_AFTER = 28000; // تلات نبضات فاتوا
 
-export const roomAvailable = () => Boolean(FIREBASE_DATABASE_URL);
+export const roomAvailable = () => ROOM_ENABLED;
 
 // اللي الشاشة بترسمه
 export const session = {

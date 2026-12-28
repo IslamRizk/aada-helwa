@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <meta charset="utf-8" />
+  <meta name="robots" content="noindex" />
+  <title>فحص الروم</title>
+  <base href="../" />
+  
+  <pre id="log" style="font: 16px/1.7 sans-serif"></pre>
+  <script type="module">
+    // بيلعب لعبة كاملة بـ3 لاعيبة على Firebase الحقيقي، ويقول كل خطوة خدت قد إيه
+    import { loadQuestions } from './src/questions/index.js';
+    import { joinRoom } from './src/room/firebase.transport.js';
+    import { hostRoom, leaveRoom, profile, send, session } from './src/room/room.service.js';
+
+    const log = (text) => (document.getElementById('log').textContent += text + '\n');
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    async function until(test, what) {
+      for (let i = 0; i < 300; i++) {
+        if (test()) return;
+        await sleep(50);
+      }
+      throw new Error('ما حصلش: ' + what);
+    }
+    const guests = ['أ', 'ب'].map((name, i) => {
+      const guest = { name, id: 'check' + i, key: 'check' + i + Math.random().toString(36).slice(2), view: null, gone: false };
+      guest.join = (code) => {
+        guest.link = joinRoom(code, guest.key, {
+          onView: (view) => (guest.view = view),
+          onAlive() {},
+          onGone: () => (guest.gone = Boolean(guest.view)),
+          onStatus() {},
+        });
+        guest.link.send({ type: 'join', id: guest.id, name, avatar: i + 1 });
+      };
+      return guest;
+    });
+    const act = (player, type, data = {}) => (player === 0 ? send(type, data) : guests[player - 1].link.send({ type, ...data }));
+
+    try {
+      await loadQuestions();
+      profile.name = 'فحص';
+      await hostRoom();
+      if (session.error) throw new Error(session.error);
+      log('الروم اتعملت: ' + session.code);
+      for (const guest of guests) {
+        guest.join(session.code);
+        await until(() => session.view.players.some((p) => p.id === guest.id), 'دخول ' + guest.name);
+      }
+      log('الاتنين دخلوا');
+      send('settings', { questionsPerPlayer: 5, timeLimit: 60 });
+      send('start');
+      const times = [];
+      const phases = {};
+      for (let step = 0; session.view.phase !== 'final' && step < 150; step++) {
+        const { phase, turn, question } = session.view;
+        phases[phase] = (phases[phase] ?? 0) + 1;
+        const signature = JSON.stringify([phase, turn, question?.answeredBy, question?.choices]);
+        // كل الموبايلات لازم توصل لنفس الحالة قبل ما نكمّل
+        const start = performance.now();
+        await until(() => guests.every((g) => g.view && JSON.stringify([g.view.phase, g.view.turn, g.view.question?.answeredBy, g.view.question?.choices]) === signature), 'مزامنة ' + phase);
+        times.push(performance.now() - start);
+        const by = question?.answeredBy;
+        if (phase === 'choosing') act(turn, 'choose', { category: 'geo', level: step % 3 });
+        else if (phase === 'question' && !question.choices) act(by, 'type', { answer: step % 2 ? 'Cairo' : 'زززززز' });
+        else if (phase === 'question') act(by, 'pick', { position: question.choices.findIndex(Boolean) });
+        else if (phase === 'steal') act(question.thieves[0], 'steal', { reaction: 300 });
+        else if (phase === 'vote') [0, 1, 2].filter((i) => i !== by).forEach((i) => act(i, 'vote', { yes: true }));
+        else if (phase === 'result') act(step % 3, 'next');
+        await until(() => JSON.stringify([session.view.phase, session.view.turn, session.view.question?.answeredBy, session.view.question?.choices]) !== signature, 'رد على ' + phase);
+      }
+      times.sort((a, b) => a - b);
+      log('المراحل: ' + JSON.stringify(phases));
+      log(`الوصول لكل الموبايلات: عادة ${Math.round(times[times.length >> 1])} ms، وأقصاها ${Math.round(times.at(-1))} ms`);
+      log('النقط: ' + session.view.players.map((p) => p.score).join(' / '));
+      await until(() => guests.every((g) => g.view.phase === 'final'), 'النهاية عند الكل');
+      leaveRoom();
+      await until(() => guests.every((g) => g.gone), 'قفل الروم عند الكل');
+      log(session.view === null ? 'FINISHED OK' : 'FAILED');
+    } catch (error) {
+      log('FAILED ' + error.message);
+      leaveRoom();
+    }
+    guests.forEach((g) => g.link?.close());
+  </script>
+</html>

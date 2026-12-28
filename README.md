@@ -179,7 +179,7 @@ npm run release   # بيفحص الأسئلة، ويشغّل اختبارات ا
 - موبايل صاحب الروم هو السيرفر: بيشغّل `room-game.js` وبيبعت `publicView` للكل. الإجابة الصح ما بتتبعتش قبل ما السؤال يخلص.
 - `answer-check.js` بيرجع `right` أو `wrong` أو `unsure`، ومدة كل مرحلة في `ROOM_SECONDS` جوه `config.js`.
 - `firebase.transport.js` هو الجزء الوحيد اللي يعرف Firebase. النقل لـSignalR بعدين يبقى ملف مكانه بنفس الدوال.
-- **التشغيل:** حط رابط Realtime Database في `FIREBASE_DATABASE_URL` جوه `config.js`، والصق `firebase.rules.json` في Rules. من غير الرابط زرار الروم ما بيظهرش.
+- **التشغيل:** المشروع اسمه `aada-helwa` على Firebase، على الخطة المجانية (100 موبايل متصل في نفس اللحظة). رابطه في `FIREBASE_DATABASE_URL` جوه `config.js`. لو غيّرته، الصق `firebase.rules.json` في Rules. `ROOM_ENABLED = false` بتخفي زرار الروم.
 - أي حد معاه الكود يقدر يدخل ويكتب في الروم. مناسب للأهل والصحاب، مش للعب مع ناس غريبة.
 
 ### الباسورد
