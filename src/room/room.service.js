@@ -211,7 +211,22 @@ function stepDown() {
   enterRoom(code);
 }
 
+// صاحب القعدة لو فتح اللينك بتاعها، بتفتح صفحة تانية على نفس الموبايل. الجديدة تكمّل والقديمة تقف
+let tabs = null;
+function claimRoom() {
+  tabs ??= globalThis.BroadcastChannel && new BroadcastChannel('aada-room');
+  if (!tabs) return;
+  tabs.onmessage = ({ data }) => {
+    if (room?.code !== data) return;
+    reset({ remove: false });
+    session.error = 'القعدة اتفتحت في صفحة تانية على موبايلك. كمّل منها.';
+    onChange();
+  };
+  tabs.postMessage(room.code);
+}
+
 function runHost() {
+  claimRoom();
   openHostLink();
   room.players.forEach((_, i) => (lastAlive[i] = Date.now()));
   let lastTick = Date.now();
@@ -336,9 +351,9 @@ export function send(type, data = {}) {
   else if (!unsure && applyAction(room, room.host, action, Date.now(), state.usedQuestions)) publish();
 }
 
-function disconnect() {
+function reset({ remove }) {
   clearInterval(clock);
-  link?.close({ remove: !unsure });
+  link?.close({ remove });
   unsure = false;
   link = null;
   room = null;
@@ -358,6 +373,10 @@ function disconnect() {
     category: '',
     passing: false,
   });
+}
+
+function disconnect() {
+  reset({ remove: !unsure });
   remember();
 }
 
@@ -392,6 +411,8 @@ export function leaveRoom() {
 // بعد تحديث الصفحة نرجع لنفس الروم. بترجع false لو مفيش روم نرجع لها
 // invited: كود من لينك دعوة. لو لروم تانية، الدعوة أهم
 export function resumeRoom(invited) {
+  const latest = readSession(); // ممكن صفحة تانية تكون كمّلت لعب بعد ما دي فتحت
+  if (latest.code) saved = latest;
   if (!saved.code || (invited && invited !== saved.code)) return false;
   if (!saved.isHost) {
     enterRoom(saved.code);

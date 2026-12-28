@@ -1,4 +1,4 @@
-import { startFresh, state } from '../../core/state.js';
+import { leaveRoomScreen, startFresh, state } from '../../core/state.js';
 import { closeSavedRoom, resumeRoom, savedRoom } from '../../room/room.service.js';
 
 // بتتنادى لما اللعبة تتفتح من جديد، مش لما يرجع من مكالمة أو تطبيق تاني
@@ -8,7 +8,7 @@ export function askToResume() {
   if ((state.screen === 'room' && savedRoom()) || (unfinishedGame && state.screen !== 'resume')) {
     state.resumeTo = state.screen;
     state.screen = 'resume';
-  } else startFresh();
+  } else leaveRoomScreen();
 }
 
 export const resumeActions = {
@@ -17,7 +17,8 @@ export const resumeActions = {
     if (state.screen === 'room') resumeRoom();
   },
   leaveOldGame() {
-    if (state.resumeTo === 'room') closeSavedRoom();
-    startFresh();
+    if (state.resumeTo !== 'room') return startFresh();
+    closeSavedRoom();
+    leaveRoomScreen();
   },
 };

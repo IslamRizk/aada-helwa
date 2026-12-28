@@ -40,6 +40,7 @@ document.addEventListener('input', ({ target }) => {
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter') return;
   if (event.target.dataset?.room === 'teamName') event.target.blur();
+  if (event.target.id === 'room-name' && state.invite) runAction('enterRoom');
   if (!event.target.dataset?.name) return;
   event.preventDefault();
   nextName(Number(event.target.dataset.name));

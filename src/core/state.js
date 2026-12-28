@@ -86,6 +86,23 @@ export function restoreState(screens) {
   if (isUsable(saved, screens)) state = { ...initialState(), ...saved };
 }
 
+// لعبة الموبايل الواحد اللي ما خلصتش، لو سابها وفتح لينك دعوة
+const unfinishedAt = () => {
+  const at = state.screen === 'resume' ? state.resumeTo : state.screen;
+  return Array.isArray(state.players[0]?.history) && !['final', 'room', 'home'].includes(at) ? at : '';
+};
+export function openInvitedRoom() {
+  if (state.screen !== 'room') state.pausedAt = unfinishedAt();
+  state.screen = 'room';
+}
+
+// خارج من الأونلاين: لو كان سايب لعبة نسأله يكمّلها، غير كده شاشة البداية
+export function leaveRoomScreen() {
+  const { pausedAt } = state;
+  if (!pausedAt) return startFresh();
+  Object.assign(state, { screen: 'resume', resumeTo: pausedAt, pausedAt: '', invite: '' });
+}
+
 // لعبة على نضيف: من غير أسامي ولا نقط ولا إعدادات قديمة. الأسئلة اللي اتسألت بتفضل عشان ما تتكررش
 export function startFresh(screen = 'home') {
   const { usedQuestions, knownPlayers, soundOn } = state;

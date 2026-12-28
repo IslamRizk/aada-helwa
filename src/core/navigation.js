@@ -35,6 +35,10 @@ export function closeOverlay() {
 // زرار الرجوع بتاع الموبايل: بنحط خطوة في الـhistory طول ما فيه حاجة نرجع لها بس،
 // وبنشيلها لما تخلص، عشان الرجوع بعدها يخرج من اللعبة من أول دوسة
 let removing = false;
+
+// #room=123456 في اللينك. الدعوة نفسها في room.actions.js
+export const inviteIn = ({ hash }) => hash.match(/^#room=(\d{6})$/)?.[1] ?? '';
+
 export function syncHistory() {
   if (removing) return;
   const inGame = Boolean(history.state?.inGame);
@@ -47,6 +51,7 @@ export function syncHistory() {
 
 export function watchPhoneBack(goBack) {
   window.addEventListener('popstate', () => {
+    if (inviteIn(location)) return; // لينك دعوة، مش رجوع
     if (removing) removing = false;
     else if (canGoBack() && !history.state?.inGame) goBack();
     syncHistory();

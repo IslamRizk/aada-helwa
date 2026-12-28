@@ -1,5 +1,6 @@
 // شاشات الأونلاين. كل موبايل بيرسم نفس الحالة (session.view) بس حسب هو مين
 import { LEVELS, REACTIONS, ROOM_CHOICE_POINTS } from '../../core/config.js';
+import { state } from '../../core/state.js';
 import { climbed } from '../../core/stats.js';
 import { getCategory } from '../../questions/index.js';
 import { availableCategories } from '../../room/room-game.js';
@@ -26,13 +27,25 @@ const leave = () =>
 
 // ---------- الدخول ----------
 
-const entryView = () => `
-  ${bar('أونلاين', { sound: true })}
+const whoAmI = () => `
   ${session.error ? `<p class="note error" role="alert">${session.error}</p>` : ''}
   <div class="me-box">
     <button class="me" data-action="openFace" data-player="me" aria-label="غيّر شكلك">${face(profile.avatar)}<span>${icon('ui/edit')}</span></button>
     <input id="room-name" class="name-box" data-room="name" maxlength="18" autocomplete="off" value="${escapeHtml(profile.name)}" placeholder="اكتب اسمك" aria-label="اسمك">
-  </div>
+  </div>`;
+
+// جاي من لينك: الكود معاه، فاضل اسمه بس
+const invitedView = () => `
+  ${bar('معزوم على قعدة', { note: `الكود ${state.invite}`, sound: true })}
+  <div class="grow"></div>
+  ${whoAmI()}
+  ${button('enterRoom', 'ادخل القعدة')}
+  <div class="grow"></div>
+  <button class="link" data-action="otherCode" style="align-self:center">معايا كود تاني</button>`;
+
+const entryView = () => `
+  ${bar('أونلاين', { sound: true })}
+  ${whoAmI()}
   <div class="stack">
     <label for="room-code"><b>كود القعدة</b></label>
     <input id="room-code" class="code-box" data-room="code" inputmode="numeric" maxlength="7" dir="ltr" autocomplete="off" value="${escapeHtml(session.code)}" placeholder="000 000">
@@ -91,7 +104,7 @@ function lobbyView() {
   return `
     ${bar(isHost ? 'مستنيين الباقي' : `مستنيين ${nameOf(session.view.host)} يبدأ`, { note: `${view.players.length} في القعدة`, sound: true })}
     ${teams && !isHost ? teamsBoard() : table(view)}
-    ${button('shareRoom', `${icon('ui/share')}ابعت الكود`, { style: 'dark small' })}
+    ${button('shareRoom', `${icon('ui/share')}ابعت اللينك والكود`, { style: 'dark small' })}
     <div class="grow"></div>
     ${isHost ? host : ''}`;
 }
@@ -299,7 +312,7 @@ const PHASES = {
 };
 
 export function roomView() {
-  if (session.status === 'entry') return entryView();
+  if (session.status === 'entry') return state.invite ? invitedView() : entryView();
   if (!session.view) return connectingView();
   const lost =
     session.status === 'lost'

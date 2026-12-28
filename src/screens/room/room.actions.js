@@ -1,6 +1,7 @@
 import { IMPOSSIBLE, REACTIONS } from '../../core/config.js';
+import { inviteIn } from '../../core/navigation.js';
 import { KEEP_SCROLL, NO_RENDER, render } from '../../core/render.js';
-import { startFresh, saveState, state } from '../../core/state.js';
+import { leaveRoomScreen, openInvitedRoom, saveState, state } from '../../core/state.js';
 import {
   enterRoom,
   hostRoom,
@@ -46,7 +47,7 @@ export const roomActions = {
   },
   exitRoomScreen() {
     leaveRoom();
-    startFresh();
+    leaveRoomScreen();
   },
   // خطوة واحدة: من اختيار جوه الدور، وبعدها الخروج من الروم، وبعدها شاشة البداية
   backInRoom() {
@@ -84,17 +85,27 @@ export const roomActions = {
   enterRoom() {
     if (!hasName()) return;
     const code = westernDigits(session.code);
-    if (code.length === 6) enterRoom(code);
-    else session.error = 'كود القعدة 6 أرقام.';
+    if (code.length === 6) {
+      state.invite = '';
+      enterRoom(code);
+    } else session.error = 'كود القعدة 6 أرقام.';
   },
+  // معاه كود غير اللي في الدعوة
+  otherCode() {
+    state.invite = '';
+    session.code = '';
+    session.error = '';
+  },
+  // اللينك بيدخّل على طول، والكود للي عنده اللعبة مفتوحة
   async shareRoom() {
-    const url = location.origin + location.pathname;
-    const text = `يلا نلعب قعدة حلوة! افتح اللعبة، دوس «أونلاين»، واكتب الكود: ${session.view.code}`;
+    const { code } = session.view;
+    const url = `${location.origin}${location.pathname}#room=${code}`;
+    const text = `يلا نلعب قعدة حلوة! كود القعدة ${code}، أو ادخل على طول من اللينك:`;
     try {
       if (navigator.share) await navigator.share({ text, url });
       else {
         await navigator.clipboard.writeText(`${text}\n${url}`);
-        document.querySelector('[data-action="shareRoom"]').textContent = 'الكود اتنسخ';
+        document.querySelector('[data-action="shareRoom"]').textContent = 'اتنسخوا، ابعتهم للباقي';
       }
     } catch {
       // قفل قايمة المشاركة
@@ -211,6 +222,45 @@ function announce(before) {
   else if (SOUNDS[view.phase]) playSound(SOUNDS[view.phase]);
 }
 
+// لينك الدعوة: اسمه محفوظ يدخل على طول، والجديد يكتب اسمه بس
+function openInvite(code) {
+  openInvitedRoom();
+  state.invite = '';
+  if (resumeRoom(code)) return;
+  if (profile.name.trim()) enterRoom(code);
+  else {
+    state.invite = code;
+    Object.assign(session, { code, error: '' });
+  }
+}
+
+// بيشيل الكود من العنوان، عشان لو خرج وعمل تحديث ما يدخلش تاني لوحده
+function takeInvite() {
+  const code = inviteIn(location);
+  if (code) history.replaceState(history.state, '', location.pathname + location.search);
+  return code;
+}
+
+// اللينك اتفتح واللعبة مفتوحة أصلًا
+function inviteWhileOpen() {
+  const code = takeInvite();
+  if (!code) return;
+  if (session.status === 'entry') openInvite(code);
+  else if (session.code !== code)
+    ask(
+      {
+        title: 'تروح القعدة التانية؟',
+        note: session.isHost ? 'القعدة دي هتتقفل عند الكل.' : 'هتخرج من القعدة دي.',
+        yes: 'ادخل التانية',
+      },
+      () => {
+        leaveRoom();
+        openInvite(code);
+      },
+    );
+  render();
+}
+
 // بيتنادى مرة واحدة في بداية اللعبة
 export function startRoomSupport() {
   if (!roomAvailable()) {
@@ -231,12 +281,10 @@ export function startRoomSupport() {
     if (time) time.textContent = secondsLeft();
   }, 250);
 
-  // لينك الدعوة: #room=123456
-  const invited = location.hash.match(/^#room=(\d{6})$/)?.[1];
-  if (invited) {
-    history.replaceState(history.state, '', location.pathname + location.search);
-    state.screen = 'room';
+  window.addEventListener('hashchange', inviteWhileOpen);
+  const code = takeInvite();
+  if (code) {
+    openInvite(code);
     saveState();
-  }
-  if (state.screen === 'room' && !resumeRoom(invited)) session.code = invited ?? '';
+  } else if (state.screen === 'room' && !resumeRoom()) session.code = state.invite ?? '';
 }
