@@ -91,7 +91,7 @@ export const PASSWORD_HASH = '5699dd37bf7808151cd548af990186980be37607f397d3e395
 export const PASSWORD_SALT = 'soal-el3eila';
 
 // ---------- الروم (كل واحد من موبايله) ----------
-export const ROOM_ENABLED = false; // false = زرار الروم ما يظهرش
+export const ROOM_ENABLED = true; // false = زرار الروم ما يظهرش
 // رابط Realtime Database بتاع مشروع Firebase. مش سر: الحماية في firebase.rules.json
 export const FIREBASE_DATABASE_URL = 'https://aada-helwa-default-rtdb.europe-west1.firebasedatabase.app';
 
