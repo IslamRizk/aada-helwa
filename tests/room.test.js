@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyAction, availableCategories, createRoom, joinRoom, publicView, tick } from '../src/room/room-game.js';
+import { quotas, teamCounts, teamsProblem } from '../src/room/teams.js';
 import { ROOM_SECONDS } from '../src/core/config.js';
 import { checkAnswer } from '../src/room/answer-check.js';
 import { canBeTyped, getCategory } from '../src/questions/index.js';
@@ -171,7 +172,12 @@ test('إعدادات القعدة: عدد الخطف ومنع تكرار الق�
   const act = (player, action) => applyAction(room, player, action, 0, {});
   assert.equal(act(1, { type: 'settings', maxSteals: 0 }), false);
   act(0, { type: 'settings', questionsPerPlayer: 20, maxSteals: 0, noRepeatCategory: 1, code: 5 });
-  assert.deepEqual(room.settings, { questionsPerPlayer: 20, timeLimit: 60, maxSteals: 0, noRepeatCategory: 1 });
+  assert.deepEqual(room.settings, {
+    ...createRoom('').settings,
+    questionsPerPlayer: 20,
+    maxSteals: 0,
+    noRepeatCategory: 1,
+  });
   act(0, { type: 'start' });
   act(0, { type: 'choose', category: 'geo', level: 0 });
   act(0, { type: 'pick', position: room.question.order.indexOf(1) });
@@ -210,4 +216,90 @@ test('اللي بيتفرج: القسم اللي اتداس عليه، وبيك�
     publicView(room, 0).reactions.map((r) => [r.by, r.kind]),
     [[2, 1]],
   );
+});
+
+// sizes: كام واحد في كل فرقة
+function teamGame(sizes) {
+  const room = createRoom('123456');
+  const team = sizes.flatMap((size, t) => Array(size).fill(t));
+  team.forEach((_, i) => joinRoom(room, { key: `k${i}`, id: `p${i}`, name: `لاعب ${i}`, avatar: i }));
+  const act = (player, type, data = {}, now = 0) => applyAction(room, player, { type, ...data }, now, {});
+  act(0, 'settings', { teams: 1, teamCount: sizes.length });
+  team.forEach((t, who) => act(0, 'assign', { who, team: t }));
+  return { room, act };
+}
+
+test('الفرق: عدد الأسئلة بيتقسم بالتساوي، وبيبدّلوا الأدوار', () => {
+  assert.deepEqual(teamCounts(teamGame([3, 2]).room), [6, 12, 18]);
+  assert.deepEqual(teamCounts(teamGame([5, 4]).room), [20]);
+  assert.deepEqual(teamCounts(teamGame([7, 5]).room), [10, 15, 20]); // مفيش رقم يتقسم على الاتنين
+  for (const sizes of [
+    [3, 2],
+    [2, 2, 2],
+    [7, 5],
+    [4, 3],
+  ]) {
+    const { room, act } = teamGame(sizes);
+    act(0, 'settings', { teamQuestions: 6 });
+    assert.equal(act(0, 'start'), true);
+    const turns = [];
+    while (room.phase !== 'final') {
+      assert.equal(room.turn, turns.length ? turns.next : room.turn);
+      turns.push(room.turn);
+      turns.next = publicView(room, 0).next;
+      act(room.turn, 'choose', { category: 'geo', level: 0 });
+      act(room.turn, 'pick', { position: room.question.order.indexOf(0) });
+      act(0, 'next');
+    }
+    assert.equal(turns.next, -1);
+    const teams = turns.map((i) => room.players[i].team);
+    teams.forEach((t, i) => assert.equal(t, i % sizes.length));
+    const perPlayer = room.players.map((_, i) => turns.filter((t) => t === i).length);
+    assert.deepEqual(perPlayer, quotas(room));
+    if (sizes[0] === 3) assert.deepEqual(perPlayer, [2, 2, 2, 3, 3]);
+  }
+});
+
+test('الفرقة ما تخطفش من نفسها ولا تصوّت لنفسها، والمساعدات للفرقة كلها', () => {
+  const game = teamGame([2, 2]);
+  const { room, act } = game;
+  act(0, 'start');
+  typedQuestion(game);
+  assert.equal(act(0, 'help', { help: 'passOn', to: 1 }), false); // زميله
+  assert.equal(act(0, 'help', { help: 'double' }), true);
+  assert.equal(publicView(room, 0).players[1].usedHelps.double, 1);
+  act(0, 'type', { answer: 'زززززز' });
+  tick(room, REVEAL);
+  assert.deepEqual(publicView(room, 0).question.thieves, [2, 3]);
+  act(2, 'steal', { reaction: 1 }, 2000);
+  tick(room, 9000);
+  act(2, 'pick', { position: room.question.order.indexOf(1) }, 9000);
+  assert.equal(room.phase, 'result'); // زميل اللي خطف وغلط ما يخطفش تاني
+  act(0, 'next');
+  assert.equal(room.turn, 2);
+  typedQuestion(game);
+  act(2, 'type', { answer: 'Cairo' });
+  assert.equal(act(3, 'vote', { yes: true }), false);
+  act(0, 'vote', { yes: true });
+  act(1, 'vote', { yes: true });
+  assert.equal(room.phase, 'result');
+  act(0, 'next');
+  assert.equal(room.turn, 1);
+  typedQuestion(game);
+  assert.equal(act(1, 'help', { help: 'double' }), false); // زميله استخدمها
+});
+
+test('تقسيم الفرق: صاحب القعدة بس، وما تبدأش ناقصة', () => {
+  const { room, act } = teamGame([2, 2]);
+  assert.equal(act(1, 'assign', { who: 0, team: 1 }), false);
+  act(0, 'assign', { who: 0, team: 1 });
+  assert.equal(act(0, 'start'), false);
+  assert.equal(act(0, 'addTeam'), false); // 4 لاعيبة = فرقتين بس
+  act(0, 'shuffleTeams');
+  assert.equal(teamsProblem(room), '');
+  assert.equal(act(0, 'start'), true);
+  // اللي يدخل في النص يروح لفرقة من غير ما يزوّد أسئلتها
+  joinRoom(room, { key: 'new', id: 'new', name: 'جديد', avatar: 0 });
+  assert.equal(room.players[4].quota, 0);
+  assert.notEqual(room.players[4].team, -1);
 });

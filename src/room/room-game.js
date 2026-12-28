@@ -16,6 +16,19 @@ import {
 import { acceptedAnswers, canBeTyped, categories, getCategory } from '../questions/index.js';
 import { cleanAvatar } from '../shared/avatars.js';
 import { checkAnswer } from './answer-check.js';
+import {
+  NO_TEAM,
+  activeTeams,
+  inTeams,
+  membersOf,
+  mostTeams,
+  nextPlayer,
+  quotas,
+  sameTeam,
+  smallestTeam,
+  teamsProblem,
+  usedHelpsOf,
+} from './teams.js';
 
 const STEAL_GRACE = 700; // بنستنى شوية بعد أول «اخطف»، عشان اللي نته أبطأ ما يتظلمش
 const REACTION_EVERY = 900;
@@ -35,7 +48,16 @@ export const createRoom = (code) => ({
   phase: 'lobby', // lobby ثم choosing ثم question ثم (steal أو vote) ثم result، وفي الآخر final
   players: [],
   turn: 0,
-  settings: { questionsPerPlayer: 5, timeLimit: 60, maxSteals: 999, noRepeatCategory: 0 },
+  settings: {
+    questionsPerPlayer: 5,
+    timeLimit: 60,
+    maxSteals: 999,
+    noRepeatCategory: 0,
+    teams: 0, // 1: فرق، شوف teams.js
+    teamCount: 2,
+    teamQuestions: 10, // كل فرقة، والرقم الفعلي أقرب واحد يتقسم بالتساوي
+  },
+  lastInTeam: {}, // آخر واحد لعب من كل فرقة
   question: null,
   deadline: 0,
   browsing: '', // القسم اللي صاحب الدور داس عليه ولسه بيختار الصعوبة
@@ -45,6 +67,7 @@ export const createRoom = (code) => ({
 const freshScore = () => ({
   score: 0,
   answered: 0,
+  quota: 0, // هياخد كام سؤال
   steals: 0,
   passes: 0,
   impossibleCount: 0,
@@ -66,8 +89,24 @@ export function joinRoom(room, { key, id, name, avatar }) {
   }
   if (room.players.length >= ROOM_MAX_PLAYERS) return false;
   // اللي يدخل في النص يبدأ بعدد أسئلة زي أقل واحد فاضله، عشان اللعبة ما تطولش
-  const answered = room.phase === 'lobby' ? 0 : Math.min(...room.players.map((p) => p.answered));
-  room.players.push({ key, id, name: cleanName, avatar: cleanAvatar(avatar), online: true, ...freshScore(), answered });
+  const playing = room.phase !== 'lobby';
+  const player = {
+    key,
+    id,
+    name: cleanName,
+    avatar: cleanAvatar(avatar),
+    online: true,
+    team: NO_TEAM,
+    ...freshScore(),
+  };
+  if (playing && inTeams(room)) {
+    // أسئلة الفرقة متوزعة خلاص، فيساعدهم ويخطف لحد الدور الجاي
+    player.team = smallestTeam(room);
+  } else if (playing) {
+    player.answered = Math.min(...room.players.map((p) => p.answered));
+    player.quota = room.settings.questionsPerPlayer;
+  }
+  room.players.push(player);
   return true;
 }
 
@@ -93,8 +132,11 @@ export function availableCategories({ settings }, player) {
 }
 
 function startGame(room, now) {
-  for (const p of room.players) Object.assign(p, freshScore());
-  room.turn = room.players.length - 1;
+  const counts = quotas(room);
+  room.players.forEach((p, i) => Object.assign(p, freshScore(), { quota: counts[i] }));
+  room.lastInTeam = {};
+  // آخر واحد في آخر فرقة، فاللي بعده هو أول واحد في الأولى
+  room.turn = inTeams(room) ? membersOf(room, activeTeams(room).at(-1)).at(-1) : room.players.length - 1;
   nextTurn(room, now);
 }
 
@@ -102,16 +144,14 @@ function nextTurn(room) {
   room.question = null;
   room.browsing = '';
   room.deadline = 0;
-  const { length } = room.players;
-  for (let step = 1; step <= length; step++) {
-    const i = (room.turn + step) % length;
-    if (room.players[i].answered < room.settings.questionsPerPlayer) {
-      room.turn = i;
-      room.phase = 'choosing';
-      return;
-    }
+  const next = nextPlayer(room);
+  if (next < 0) {
+    room.phase = 'final';
+    return;
   }
-  room.phase = 'final';
+  room.turn = next;
+  room.lastInTeam[room.players[next].team] = next;
+  room.phase = 'choosing';
 }
 
 function drawQuestion(room, category, level, used, now) {
@@ -174,7 +214,7 @@ function judge(room, correct, now, { reason = '', canSteal = true } = {}) {
   q.picked = undefined;
   if (q.via === 'steal') {
     const thief = room.players[q.answeredBy];
-    if (thief.answered < room.settings.questionsPerPlayer) {
+    if (thief.answered < thief.quota) {
       thief.answered++;
       q.lostTurn = true;
     }
@@ -207,7 +247,12 @@ function submitTyped(room, typed, now) {
 // ---------- التصويت ----------
 
 const voters = (room) =>
-  room.players.map((_, i) => i).filter((i) => i !== room.question.answeredBy && room.players[i].online);
+  room.players
+    .map((_, i) => i)
+    .filter((i) => {
+      const by = room.question.answeredBy;
+      return i !== by && !sameTeam(room, i, by) && room.players[i].online;
+    });
 
 function closeVote(room, now) {
   const votes = Object.values(room.question.votes);
@@ -226,7 +271,9 @@ function possibleThieves(room) {
     .map((_, i) => i)
     .filter((i) => {
       const { online, steals } = room.players[i];
-      return i !== room.turn && !q.tried.includes(i) && online && steals < (room.settings.maxSteals ?? 999);
+      // الفرقة ما تخطفش من نفسها، ولو واحد منها خطف وغلط خلاص عليهم
+      const played = [room.turn, ...q.tried].some((j) => j === i || sameTeam(room, i, j));
+      return !played && online && steals < (room.settings.maxSteals ?? 999);
     });
 }
 
@@ -275,7 +322,7 @@ const HELPS = {
   },
   passOn(room, q, { to }, now) {
     const target = room.players[to];
-    if (!target?.online || to === room.turn || q.doubled) return false;
+    if (!target?.online || to === room.turn || sameTeam(room, to, room.turn) || q.doubled) return false;
     Object.assign(q, { via: 'passOn', answeredBy: to, typing: false });
     owner(room).passes++;
     room.deadline = now + room.settings.timeLimit * 1000;
@@ -292,8 +339,35 @@ const ACTIONS = {
     for (const name of Object.keys(room.settings)) if (name in changes) room.settings[name] = Number(changes[name]);
     return true;
   },
+  // تقسيم الفرق
+  assign(room, player, { who, team }) {
+    if (player !== 0 || room.phase !== 'lobby' || !room.players[who]) return false;
+    if (team !== NO_TEAM && !(team >= 0 && team < room.settings.teamCount)) return false;
+    room.players[who].team = team;
+    return true;
+  },
+  shuffleTeams(room, player) {
+    if (player !== 0 || room.phase !== 'lobby') return false;
+    const count = Math.max(1, Math.min(room.settings.teamCount, mostTeams(room)));
+    shuffle(room.players.map((_, i) => i)).forEach((i, place) => (room.players[i].team = place % count));
+    return true;
+  },
+  addTeam(room, player) {
+    if (player !== 0 || room.phase !== 'lobby' || room.settings.teamCount >= mostTeams(room)) return false;
+    room.settings.teamCount++;
+    return true;
+  },
+  // الفاضية بس، واللي بعدها يتزحزحوا مكانها
+  removeTeam(room, player, { team }) {
+    if (player !== 0 || room.phase !== 'lobby' || room.settings.teamCount <= 2) return false;
+    if (!(team >= 0 && team < room.settings.teamCount) || membersOf(room, team).length) return false;
+    for (const p of room.players) if (p.team > team) p.team--;
+    room.settings.teamCount--;
+    return true;
+  },
   start(room, player, _, now) {
     if (player !== 0 || !['lobby', 'final'].includes(room.phase) || room.players.length < 2) return false;
+    if (inTeams(room) && teamsProblem(room)) return false;
     startGame(room, now);
     return true;
   },
@@ -358,7 +432,7 @@ const ACTIONS = {
     const q = room.question;
     if (room.phase !== 'question' || q.via || player !== room.turn || !HELPS[data.help]) return false;
     const { usedHelps } = room.players[player];
-    if (usedHelps[data.help] || !HELPS[data.help](room, q, data, now)) return false;
+    if (usedHelpsOf(room, player)[data.help] || !HELPS[data.help](room, q, data, now)) return false;
     usedHelps[data.help] = 1;
     return true;
   },
@@ -420,6 +494,9 @@ export function setOnline(room, key, online) {
 // الإجابة الصح ما بتخرجش من موبايل صاحب الروم غير بعد السؤال (أو في التصويت)
 export function publicView(room, now) {
   const q = room.question;
+  const playingNow = ['choosing', 'question', 'reveal', 'steal', 'vote'].includes(room.phase);
+  // اللي بعده: كأن السؤال ده خلص
+  const after = room.players.map((p, i) => (playingNow && i === room.turn ? { ...p, answered: p.answered + 1 } : p));
   return {
     code: room.code,
     phase: room.phase,
@@ -428,7 +505,8 @@ export function publicView(room, now) {
     reactions: room.reactions ?? [],
     settings: room.settings,
     remaining: room.deadline ? Math.max(0, room.deadline - now) : 0,
-    players: room.players.map(({ key, ...p }) => p),
+    next: room.phase === 'lobby' || room.phase === 'final' ? -1 : nextPlayer({ ...room, players: after }),
+    players: room.players.map(({ key, ...p }, i) => ({ ...p, usedHelps: usedHelpsOf(room, i) })),
     question: q && publicQuestion(room, q),
   };
 }

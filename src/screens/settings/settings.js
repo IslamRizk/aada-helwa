@@ -1,6 +1,7 @@
 // إعدادات اللعبة في الموبايل الواحد والأونلاين
 // عايز تضيف إعداد؟ ضيف سطر هنا، وقيمته الافتراضية في state.js أو createRoom. الـid هو اسم الحقل
 import { QUESTION_COUNTS, ROOM_TIME_LIMITS } from '../../core/config.js';
+import { formatQuestions } from '../../shared/text.js';
 import { icon } from '../../services/icons.service.js';
 
 const COUNT = { id: 'questionsPerPlayer', name: 'كام سؤال لكل واحد؟', options: QUESTION_COUNTS.map((n) => [n, n]) };
@@ -46,8 +47,9 @@ export const GAME_SETTINGS = [
   },
 ];
 
-export const ROOM_SETTINGS = [
-  COUNT,
+// عدد الأسئلة في الفرق بيتختار من شاشة التقسيم
+export const roomSettings = (teams) => [
+  ...(teams ? [] : [COUNT]),
   { id: 'timeLimit', name: 'وقت السؤال', options: ROOM_TIME_LIMITS.map((n) => [n, `${n} ثانية`]) },
   STEALS,
 ];
@@ -69,9 +71,9 @@ export const settingsForm = (list, values) => `
   </button>`;
 
 // سطر واحد في الشاشة اللي قبلها: 10 أسئلة لكل واحد، من غير وقت
-export function settingsSummary(values) {
-  const n = values.questionsPerPlayer;
+// count: لو العدد مش لكل واحد، زي الفرق
+export function settingsSummary(values, count = `${formatQuestions(values.questionsPerPlayer)} لكل واحد`) {
   const time = values.timeLimit ? `${values.timeLimit} ثانية للسؤال` : 'من غير وقت';
   return `
-    <button class="summary" data-action="openSettings">${icon('ui/gear')}<span>${n} ${n > 10 ? 'سؤال' : 'أسئلة'} لكل واحد، ${time}</span><b>غيّر</b></button>`;
+    <button class="summary" data-action="openSettings">${icon('ui/gear')}<span>${count}، ${time}</span><b>غيّر</b></button>`;
 }

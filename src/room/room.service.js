@@ -5,6 +5,7 @@ import { setRoomPlayers, state } from '../core/state.js';
 import { cleanAvatar, presetAvatar } from '../shared/avatars.js';
 import { deleteRoom, findFreeCode, joinRoom as connect, openRoom } from './firebase.transport.js';
 import { applyAction, createRoom, joinRoom as addPlayer, publicView, setOnline, tick } from './room-game.js';
+import { NO_TEAM } from './teams.js';
 
 const SESSION_KEY = 'aada-room';
 const SESSION_EXPIRES = 3 * 60 * 60 * 1000;
@@ -24,6 +25,8 @@ export const session = {
   passing: false, // بختار حد ألبّسه السؤال
   draft: '', // اللي بكتبه
   showSettings: false, // صاحب القعدة فاتح الإعدادات
+  showTeams: false, // أو تقسيم الفرق
+  held: -1, // اللاعب اللي داس عليه عشان يحطه في فرقة
 };
 
 let room = null; // عند صاحب الروم بس
@@ -210,6 +213,8 @@ function disconnect() {
   setRoomPlayers(null);
   Object.assign(session, {
     showSettings: false,
+    showTeams: false,
+    held: -1,
     status: 'entry',
     view: null,
     me: -1,
@@ -253,8 +258,13 @@ export function resumeRoom(invited) {
   if (!saved.room) return false;
   room = saved.room;
   // روم محفوظة من قبل ما الإعدادات دي تتضاف
-  room.settings = { maxSteals: 999, noRepeatCategory: 0, ...room.settings };
-  for (const p of room.players) p.usedCategories ??= [];
+  room.settings = { ...createRoom('').settings, ...room.settings };
+  room.lastInTeam ??= {};
+  for (const p of room.players) {
+    p.usedCategories ??= [];
+    p.quota ??= room.settings.questionsPerPlayer;
+    p.team ??= NO_TEAM;
+  }
   Object.assign(session, { code: room.code, isHost: true, status: 'connecting' });
   runHost();
   return true;

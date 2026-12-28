@@ -1,6 +1,6 @@
 // بيحفظ اللعبة على الموبايل عشان تشتغل من غير نت.
 // السطرين دول بيتكتبوا لوحدهم بالأمر: npm run release. ما تعدلهمش بالإيد
-const VERSION = '2e82d8627e';
+const VERSION = 'b70fc2c182';
 const FILES = [
   './',
   'index.html',
@@ -80,6 +80,7 @@ const FILES = [
   'src/room/firebase.transport.js',
   'src/room/room-game.js',
   'src/room/room.service.js',
+  'src/room/teams.js',
   'src/screens/actions.js',
   'src/screens/category/category.actions.js',
   'src/screens/category/category.css',
@@ -117,6 +118,8 @@ const FILES = [
   'src/screens/room/room.actions.js',
   'src/screens/room/room.css',
   'src/screens/room/room.view.js',
+  'src/screens/room/team-drag.js',
+  'src/screens/room/teams.view.js',
   'src/screens/scoreboard/scoreboard.actions.js',
   'src/screens/scoreboard/scoreboard.css',
   'src/screens/scoreboard/scoreboard.view.js',

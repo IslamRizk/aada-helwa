@@ -2,16 +2,18 @@
 import { LEVELS, REACTIONS, ROOM_CHOICE_POINTS } from '../../core/config.js';
 import { getCategory } from '../../questions/index.js';
 import { availableCategories } from '../../room/room-game.js';
+import { inTeams, sameTeam, teamQuestions, teamsProblem } from '../../room/teams.js';
 import { profile, secondsLeft, session } from '../../room/room.service.js';
 import { icon } from '../../services/icons.service.js';
 import { face } from '../../shared/avatars.js';
 import { avatar, bar, button, card, roundButton, strip } from '../../shared/components.js';
-import { escapeHtml, signed } from '../../shared/text.js';
+import { escapeHtml, formatQuestions, signed } from '../../shared/text.js';
 import { categoryTiles } from '../category/category.view.js';
 import { winnersSummary } from '../final/final.view.js';
+import { teamStrip, teamTotal, teamsBoard, teamsPage, teamsSummary } from './teams.view.js';
 import { levelButtons } from '../level/level.view.js';
 import { outcome } from '../result/result.view.js';
-import { ROOM_SETTINGS, settingsForm, settingsSummary } from '../settings/settings.js';
+import { roomSettings, settingsForm, settingsSummary } from '../settings/settings.js';
 
 const nameOf = (i) => escapeHtml(session.view.players[i]?.name ?? '');
 const isMe = (i) => i === session.me;
@@ -62,21 +64,32 @@ function table({ players, code }) {
 
 const settingsPage = () => `
   ${bar('إعدادات القعدة')}
-  ${settingsForm(ROOM_SETTINGS, session.view.settings)}
+  ${settingsForm(roomSettings(inTeams(session.view)), session.view.settings)}
   <div class="grow"></div>
   ${button('back', 'تمام كده')}`;
+
+const modeChoice = (teams) => `
+  <div class="seg" role="group" aria-label="طريقة اللعب">
+    <button data-action="roomMode" data-teams="0" aria-pressed="${!teams}">كله ضد بعضه</button>
+    <button data-action="roomMode" data-teams="1" aria-pressed="${teams}">فرق</button>
+  </div>`;
 
 function lobbyView() {
   const { view, isHost, showSettings } = session;
   if (isHost && showSettings) return settingsPage();
+  if (isHost && inTeams(view) && session.showTeams) return teamsPage();
+  const teams = inTeams(view);
   const alone = view.players.length < 2;
+  const problem = teams && teamsProblem(view);
   const host = `
-    ${settingsSummary(view.settings)}
-    ${button('startRoom', alone ? 'لازم واحد كمان يدخل' : 'ابدأ اللعب', { disabled: alone })}
-    <p class="soft center" style="font-size:13px">خلي اللعبة مفتوحة على موبايلك طول اللعب، القعدة شغالة منه.</p>`;
+    ${modeChoice(teams)}
+    ${settingsSummary(view.settings, teams ? `${formatQuestions(teamQuestions(view))} لكل فرقة` : undefined)}
+    ${teams ? button('openTeams', 'قسّم الفرق', { style: problem ? '' : 'plain small' }) : ''}
+    ${problem ? '' : button('startRoom', alone ? 'لازم واحد كمان يدخل' : 'ابدأ اللعب', { disabled: alone })}
+    <p class="soft center" style="font-size:13px">سيب اللعبة مفتوحة، القعدة شغالة من موبايلك.</p>`;
   return `
     ${bar(isHost ? 'مستنيين الباقي' : `مستنيين ${nameOf(0)} يبدأ`, { note: `${view.players.length} في القعدة`, sound: true })}
-    ${table(view)}
+    ${teams && !isHost ? teamsBoard() : table(view)}
     ${button('shareRoom', `${icon('ui/share')}ابعت الكود`, { style: 'dark small' })}
     <div class="grow"></div>
     ${isHost ? host : ''}`;
@@ -84,23 +97,20 @@ function lobbyView() {
 
 function top() {
   const { players, turn, question, phase } = session.view;
-  return `<div class="top">${strip(players, question && phase !== 'choosing' ? question.answeredBy : turn)}${exitButton()}</div>`;
+  const active = question && phase !== 'choosing' ? question.answeredBy : turn;
+  return `<div class="top">${inTeams(session.view) ? teamStrip(active) : strip(players, active)}${exitButton()}</div>`;
 }
 
 // اللي مش عليه الدور: مين بيعمل إيه دلوقتي
 const doing = (i, title, note = '', time = '') =>
   `<div class="doing">${avatar(session.view.players[i])}<div><h1>${title}</h1>${note ? `<p class="soft">${note}</p>` : ''}</div>${time}</div>`;
 
-// «دورك الجاي» للي عليه الدور بعد السؤال ده
+// «دورك الجاي» للي عليه الدور بعد السؤال ده، وفي الفرق لزميله
 function upNext() {
-  const { players, turn, settings, question } = session.view;
-  const left = (i) => settings.questionsPerPlayer - players[i].answered - (i === turn ? 1 : 0);
-  for (let step = 1; step < players.length; step++) {
-    const i = (turn + step) % players.length;
-    if (left(i) <= 0) continue;
-    return isMe(i) && !isMe(question?.answeredBy) ? '<div class="up-next">دورك الجاي</div>' : '';
-  }
-  return '';
+  const { next, question } = session.view;
+  if (next < 0 || isMe(question?.answeredBy)) return '';
+  if (isMe(next)) return '<div class="up-next">دورك الجاي</div>';
+  return sameTeam(session.view, next, session.me) ? `<div class="up-next">الجاي ${nameOf(next)} من فرقتك</div>` : '';
 }
 
 const reactions = () =>
@@ -109,14 +119,14 @@ const reactions = () =>
 // ---------- اختيار القسم والصعوبة ----------
 
 function choosingNow(player) {
-  const { turn, settings, browsing } = session.view;
+  const { turn, browsing } = session.view;
   if (!player.online) return [`${nameOf(turn)} نته فصل`, 'مستنيينه يرجع.'];
   if (browsing) return [`${nameOf(turn)} اختار ${getCategory(browsing).name}`, 'وبيختار الصعوبة'];
-  return [`${nameOf(turn)} بيختار القسم`, `السؤال ${player.answered + 1} من ${settings.questionsPerPlayer}`];
+  return [`${nameOf(turn)} بيختار القسم`, `السؤال ${player.answered + 1} من ${player.quota}`];
 }
 
 function choosingView() {
-  const { turn, players, settings } = session.view;
+  const { turn, players } = session.view;
   const player = players[turn];
   if (!isMe(turn)) {
     return `
@@ -132,7 +142,7 @@ function choosingView() {
       ${bar(getCategory(session.category).name)}
       ${levelButtons('roomLevel', ROOM_CHOICE_POINTS)}`;
   return `
-    ${bar('دورك!', { note: `السؤال ${player.answered + 1} من ${settings.questionsPerPlayer}، ومعاك ${player.score}`, player, back: false, extra: exitButton() })}
+    ${bar('دورك!', { note: `السؤال ${player.answered + 1} من ${player.quota}، ومعاك ${player.score}`, player, back: false, extra: exitButton() })}
     ${categoryTiles(availableCategories(session.view, player), player.impossibleCount, 'roomCategory')}`;
 }
 
@@ -176,7 +186,7 @@ function helps(q) {
 
 function passTo() {
   const others = session.view.players.map((p, i) =>
-    isMe(i) || !p.online
+    isMe(i) || !p.online || sameTeam(session.view, i, session.me)
       ? ''
       : `<button data-action="roomPassTo" data-player="${i}">${avatar(p)}${escapeHtml(p.name)}</button>`,
   );
@@ -194,7 +204,8 @@ function questionPhase() {
   }
   const notes = { steal: 'خطف السؤال', passOn: `${nameOf(turn)} لبّسه السؤال` };
   const removed = q.choices?.includes(null) && !q.via;
-  const note = notes[q.via] ?? (q.doubled ? 'استخدم «الضعف»' : removed ? 'استخدم «حذف إجابتين»' : '');
+  const mate = sameTeam(session.view, q.answeredBy, session.me) ? 'من فرقتك، قول له لو عارف' : '';
+  const note = notes[q.via] ?? (q.doubled ? 'استخدم «الضعف»' : removed ? 'استخدم «حذف إجابتين»' : mate);
   return `
     ${top()}
     ${doing(q.answeredBy, `${nameOf(q.answeredBy)} ${q.typing && !q.choices ? 'بيكتب…' : 'بيفكر'}`, note, clock())}
@@ -227,7 +238,7 @@ function stealPhase() {
       canSteal
         ? `<div class="grab"><button data-action="roomSteal"${claimed ? ' disabled' : ''}>${claimed ? 'استنى' : 'اخطف'}</button></div>
            <p class="center">أسرع واحد ياخده. الغلط <b dir="ltr">${signed(-LEVELS[q.level].otherPenalty)}</b> ويضيع سؤال.</p>`
-        : `<div class="grow"></div>${waiting('مستنيين حد يخطف…')}<div class="grow"></div>`
+        : `<div class="grow"></div>${waiting(sameTeam(session.view, q.answeredBy, session.me) && q.thieves.length ? 'الفرق التانية بس اللي تخطف…' : 'مستنيين حد يخطف…')}<div class="grow"></div>`
     }`;
 }
 
@@ -242,22 +253,23 @@ function votePhase() {
       <div class="answer"><p>${mine ? 'إنت كتبت' : `${nameOf(q.answeredBy)} كتب`}</p><b>${escapeHtml(q.typed)}</b></div>
       <div class="answer"><p>الإجابة</p><b>${q.answer}</b></div>
     </div>
-    ${mine ? waiting('الباقيين بيصوّتوا على إجابتك…') : voted ? waiting('صوتك وصل. مستنيين الباقيين…') : buttons}`;
+    ${mine ? waiting('الباقيين بيصوّتوا على إجابتك…') : sameTeam(session.view, q.answeredBy, session.me) ? waiting('الفرق التانية بتصوّت…') : voted ? waiting('صوتك وصل. مستنيين الباقيين…') : buttons}`;
 }
 
 function resultPhase() {
   const { question: q, players } = session.view;
+  const total = inTeams(session.view) ? teamTotal(players[q.answeredBy].team) : undefined;
   const extra = [
     q.typed && `اتكتبت: ${escapeHtml(q.typed)}`,
     q.voteResult && `التصويت: ${q.voteResult.yes} صح، ${q.voteResult.no} غلط`,
   ].filter(Boolean);
   return `
-    ${outcome({ player: players[q.answeredBy], question: q, text: q.text, answer: q.answer, extra: extra.map((t) => `<p>${t}</p>`).join('') })}
+    ${outcome({ player: players[q.answeredBy], question: q, text: q.text, answer: q.answer, total, extra: extra.map((t) => `<p>${t}</p>`).join('') })}
     ${button('roomNext', 'كمّلوا')}`;
 }
 
 const finalPhase = () => `
-  ${winnersSummary()}
+  ${inTeams(session.view) ? teamsSummary() : winnersSummary()}
   <div class="grow"></div>
   ${session.isHost ? button('startRoom', 'دور جديد بنفس الناس') : waiting(`لو عايزين دور تاني، ${nameOf(0)} يبدأه.`)}
   ${leave()}`;

@@ -96,3 +96,13 @@ export const ROOM_SECONDS = { reveal: 1.8, steal: 10, stealAnswer: 20, vote: 10 
 
 // ردود الفعل اللي بتطير على شاشة الكل. اللي بيتبعت رقمها، فالجديد في الآخر
 export const REACTIONS = ['هههه', 'برافو', 'يا ساتر', 'بسرعة'];
+
+// فرق الأونلاين بالترتيب
+export const ROOM_TEAMS = [
+  { name: 'الكحلي', color: '#14365f', text: '#fff' },
+  { name: 'الدهبي', color: '#e0ad4f', text: '#0e1f36' },
+  { name: 'الخضرا', color: '#14664a', text: '#fff' },
+  { name: 'النبيتي', color: '#7a2e3f', text: '#fff' },
+  { name: 'التركواز', color: '#1f6b78', text: '#fff' },
+  { name: 'البني', color: '#6b5138', text: '#fff' },
+];

@@ -14,7 +14,7 @@ function details(player) {
 const row = (player) => `
   <div><b>${placeOf(player)}</b><span>${escapeHtml(player.name)}<small>${details(player)}</small></span><b dir="ltr">${player.score}</b></div>`;
 
-function awardsList() {
+export function awardsList() {
   const list = awards();
   if (!list.length) return '';
   const cards = list.map(
@@ -24,14 +24,18 @@ function awardsList() {
   return `<div><h2>ألقاب القعدة</h2><div class="awards">${cards.join('')}</div></div>`;
 }
 
+// لحد 3 وشوش: الأول في النص والاتنين حواليه
+export const winnerFaces = ([first, second, third]) => `
+  <div class="winner">${placed(first, 'first')}${second ? placed(second, 'second') : ''}${third ? placed(third, 'third') : ''}</div>`;
+
 // بتتعرض برضه في آخر الأونلاين
 export function winnersSummary() {
   const ranked = ranking();
-  const [first, second, third] = ranked;
+  const [first] = ranked;
   const winners = ranked.filter((p) => placeOf(p) === 1);
   const tie = winners.length > 1;
   return `
-    <div class="winner">${placed(first, 'first')}${second ? placed(second, 'second') : ''}${third ? placed(third, 'third') : ''}</div>
+    ${winnerFaces(ranked)}
     <div class="final-title"><h1>${tie ? `تعادل بين ${joinNames(winners)}` : `مبروك يا ${escapeHtml(first.name)}!`}</h1><p>${tie ? '' : 'نجم القعدة بـ'}${formatPoints(first.score)}</p></div>
     <div class="places">${ranked.map(row).join('')}</div>
     ${awardsList()}`;

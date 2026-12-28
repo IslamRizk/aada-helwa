@@ -1,5 +1,5 @@
 import { IMPOSSIBLE, REACTIONS } from '../../core/config.js';
-import { NO_RENDER, render } from '../../core/render.js';
+import { KEEP_SCROLL, NO_RENDER, render } from '../../core/render.js';
 import { startFresh, saveState, state } from '../../core/state.js';
 import {
   enterRoom,
@@ -11,10 +11,12 @@ import {
   roomAvailable,
   secondsLeft,
   send,
+  sendSettings,
   session,
   watchReactions,
   watchVisibility,
 } from '../../room/room.service.js';
+import { watchTeamDrag } from './team-drag.js';
 import { passwordRequired } from '../../services/password.service.js';
 import { playSound } from '../../services/sound.service.js';
 import { face } from '../../shared/avatars.js';
@@ -49,6 +51,7 @@ export const roomActions = {
   backInRoom() {
     if (session.status === 'entry') return roomActions.exitRoomScreen();
     if (session.showSettings) session.showSettings = false;
+    else if (session.showTeams) session.showTeams = false;
     else if (session.passing) session.passing = false;
     else if (session.category) {
       session.category = '';
@@ -96,6 +99,28 @@ export const roomActions = {
       // قفل قايمة المشاركة
     }
   },
+
+  // تقسيم الفرق. السحب نفسه في team-drag.js
+  roomMode({ teams }) {
+    session.showTeams = teams === '1';
+    sendSettings({ teams: Number(teams) });
+  },
+  openTeams() {
+    session.showTeams = true;
+  },
+  holdPlayer({ player }) {
+    session.held = session.held === Number(player) ? -1 : Number(player);
+    return KEEP_SCROLL;
+  },
+  putInTeam({ team }) {
+    if (session.held < 0) return NO_RENDER;
+    const who = session.held;
+    session.held = -1;
+    return sendAndWait('assign', { who, team: Number(team) });
+  },
+  addTeam: () => sendAndWait('addTeam'),
+  removeTeam: ({ team }) => sendAndWait('removeTeam', { team: Number(team) }),
+  shuffleTeams: () => sendAndWait('shuffleTeams'),
 
   startRoom: () => sendAndWait('start'),
   skipTurn: () => sendAndWait('skip'),
@@ -176,6 +201,7 @@ export function startRoomSupport() {
     announce(before);
     render({ scrollToTop: false });
   });
+  watchTeamDrag();
   watchReactions(showReaction);
   watchVisibility();
   setInterval(() => {

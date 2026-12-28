@@ -15,3 +15,10 @@ export const joinNames = (players, separator = ' و') => players.map((p) => esca
 
 // +3 أو −1 أو 0
 export const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+
+// سؤال، سؤالين، 3 أسئلة، 11 سؤال
+export function formatQuestions(n) {
+  if (n === 1) return 'سؤال';
+  if (n === 2) return 'سؤالين';
+  return n >= 3 && n <= 10 ? `${n} أسئلة` : `${n} سؤال`;
+}

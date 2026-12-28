@@ -9,14 +9,14 @@ function nextLabel() {
   return next === state.turn ? 'السؤال اللي بعده' : `الدور على ${escapeHtml(state.players[next].name)}`;
 }
 
-// بتتعرض في الأونلاين برضه. extra: سطر زيادة تحت الإجابة
-export function outcome({ player, question: q, text, answer, extra = '' }) {
+// بتتعرض في الأونلاين برضه. extra: سطر زيادة تحت الإجابة. total: بدل مجموع اللاعب، للفرق
+export function outcome({ player, question: q, text, answer, extra = '', total }) {
   const details = [
     escapeHtml(player.name),
     q.via === 'steal' && (q.correct ? 'خطف ناجح' : 'خطف وغلط'),
     q.reason === 'time' && 'الوقت خلص',
     q.lostTurn && 'ضاع منه سؤال',
-    `المجموع <span dir="ltr">${player.score}</span>`,
+    total ?? `المجموع <span dir="ltr">${player.score}</span>`,
   ];
   return `
     <div class="outcome">
