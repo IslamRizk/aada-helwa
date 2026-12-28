@@ -1,5 +1,5 @@
 // توصيل الموبايلات عن طريق Firebase Realtime Database (بالـREST، من غير مكتبات).
-// عايز تنقل لسيرفر تاني زي SignalR؟ اعمل ملف فيه نفس الدوال التلاتة: openRoom و joinRoom و findFreeCode
+// عايز تنقل لسيرفر تاني زي SignalR؟ اعمل ملف فيه نفس الدوال الأربعة: openRoom و joinRoom و findFreeCode و deleteRoom
 //
 // شكل الروم في الداتابيز:
 //   rooms/<code>/out/view   آخر حالة للعبة، بيكتبها صاحب الروم
@@ -70,6 +70,8 @@ export async function findFreeCode() {
   throw new Error('no free code');
 }
 
+export const deleteRoom = (code) => request('DELETE', code).catch(() => {});
+
 // موبايل صاحب الروم
 export function openRoom(code, { onMessage, onAlive, onStatus }) {
   const done = new Set();
@@ -122,7 +124,7 @@ export function openRoom(code, { onMessage, onAlive, onStatus }) {
     close({ remove = true } = {}) {
       stopListening();
       stopBeating();
-      if (remove) request('DELETE', code).catch(() => {});
+      if (remove) deleteRoom(code);
     },
   };
 }

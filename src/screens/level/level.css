@@ -1,20 +1,36 @@
-.lv {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+.levels {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-.lv button {
-  padding: 18px 6px;
-  display: grid;
-  gap: 4px;
-  border-radius: 16px;
+.levels button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 120px;
+  padding: 0 26px;
+  border-radius: 20px;
+  background: var(--card);
+  text-align: start;
+}
+.levels button:nth-child(2) {
+  background: var(--gold);
+}
+.levels button:nth-child(3) {
+  background: var(--navy);
   color: #fff;
-  background: var(--c);
+}
+.levels span {
+  flex: 1;
   font-size: 15px;
 }
-.lv .big {
-  font-size: 28px;
+.levels span b {
+  display: block;
+  font-size: 32px;
+  line-height: 1.4;
 }
-.lv span:last-child {
-  font-size: 15px;
+.levels > button > b {
+  font-size: 54px;
+  line-height: 1;
 }

@@ -36,8 +36,12 @@ const SOUNDS = {
   },
 };
 
+const VIBRATION = { right: 40, wrong: [60, 50, 60], win: [40, 60, 40, 60, 120], help: 30 };
+
+// الصوت والاهتزاز مع بعض، والزرار بيقفل الاتنين
 export function playSound(name) {
   if (!state.soundOn) return;
+  globalThis.navigator?.vibrate?.(VIBRATION[name]);
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     audio.resume();

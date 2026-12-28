@@ -1,5 +1,5 @@
 // قواعد اللعب: سحب السؤال، حساب النقط، الخطف، والدور
-import { COMFORT, HARD, IMPOSSIBLE_LEVEL, LEVELS, PRAISE } from './config.js';
+import { COMFORT, HARD, IMPOSSIBLE_LEVEL, LEVELS, MAX_PLAYERS, PRAISE } from './config.js';
 import { categories, getCategory } from '../questions/index.js';
 import { playSound } from '../services/sound.service.js';
 import { currentPlayer, state } from './state.js';
@@ -17,10 +17,16 @@ export function shuffle(list) {
 
 // ---------- بداية اللعبة ----------
 
+// بيظهروا ورا زرار «ضيف حد لعب قبل كده»
+function rememberPlayers(players) {
+  const names = players.map((p) => p.name);
+  const others = (state.knownPlayers ?? []).filter((p) => !names.includes(p.name));
+  state.knownPlayers = [...players.map(({ name, avatar }) => ({ name, avatar })), ...others].slice(0, MAX_PLAYERS);
+}
+
 export function startGame(players) {
   state.players = players.map((p) => ({
     name: p.name.trim(),
-    members: (p.members || '').trim(),
     avatar: p.avatar,
     score: 0,
     answered: 0, // كام سؤال خلص من أسئلته
@@ -31,6 +37,7 @@ export function startGame(players) {
     usedHelps: {},
     history: [], // { category, level, correct, points, via }
   }));
+  rememberPlayers(state.players);
   state.turn = 0;
   state.penaltyLog = [];
   state.stealQueue = state.players.map((_, i) => (i + 1) % state.players.length);

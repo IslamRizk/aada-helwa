@@ -12,3 +12,6 @@ export function formatPoints(n) {
 }
 
 export const joinNames = (players, separator = ' و') => players.map((p) => escapeHtml(p.name)).join(separator);
+
+// +3 أو −1 أو 0
+export const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');

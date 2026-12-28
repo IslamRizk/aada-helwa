@@ -1,18 +1,13 @@
-.amt {
+.amounts {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
-.amt button {
-  background: var(--red);
-  color: #fff;
-  font:
-    400 32px/1 Lalezar,
-    sans-serif;
-  min-height: 68px;
-  direction: ltr;
-}
-.why [aria-pressed='true'] {
-  background: var(--deep);
-  color: #fff;
+.amounts button {
+  min-height: 72px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--bad);
+  font-size: 28px;
+  font-weight: 700;
 }

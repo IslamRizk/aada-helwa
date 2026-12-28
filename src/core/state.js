@@ -1,4 +1,5 @@
 // حالة اللعبة كلها في كائن واحد اسمه state، وبتتحفظ على الموبايل بعد كل شاشة
+import { presetAvatar } from '../shared/avatars.js';
 import { DEFAULT_QUESTIONS } from './config.js';
 import { getCategory } from '../questions/index.js';
 import { migrateV5 } from './migrate.js';
@@ -6,14 +7,13 @@ import { migrateV5 } from './migrate.js';
 const STORAGE_KEY = 'family-quiz-6';
 const V5_KEY = 'family-quiz-5';
 
-const newPlayer = (name, avatar) => ({ name, members: '', avatar });
+export const emptyPlayer = (index = 0) => ({ name: '', avatar: presetAvatar(index) });
 
 function initialState() {
   return {
-    screen: 'setup',
+    screen: 'home',
 
     // الإعدادات
-    mode: 'solo', // solo فردي، team فرق
     questionsPerPlayer: DEFAULT_QUESTIONS,
     turnOrder: 'all', // all: كل واحد يخلّص أسئلته ورا بعض، one: سؤال بالدور
     timeLimit: 0, // بالثواني، 0 من غير وقت
@@ -21,19 +21,10 @@ function initialState() {
     noRepeatCategory: 0,
     soundOn: 1,
     readAloud: 0, // 0 لا، 1 السؤال، 2 السؤال والاختيارات
-    settingsOpen: 0,
 
     // اللعب
-    players: [newPlayer('إسلام', 0), newPlayer('بابا', 1), newPlayer('ماما', 2), newPlayer('', 3), newPlayer('', 4)],
-    // أسامي الطريقة التانية (فردي أو فرق) عشان ترجع لما نبدّل بينهم
-    savedPlayers: {
-      team: [
-        newPlayer('فريق النجوم', 0),
-        newPlayer('فريق الأبطال', 1),
-        newPlayer('فريق العباقرة', 2),
-        newPlayer('', 4),
-      ],
-    },
+    players: [emptyPlayer(0), emptyPlayer(1)], // لاعيبة أو فرق، نفس القواعد
+    knownPlayers: [], // { name, avatar } اللي لعبوا قبل كده، الأحدث الأول
     turn: 0, // رقم اللاعب اللي عليه الدور
     question: null, // السؤال الحالي، شوف drawQuestion في game.js
     stealQueue: [], // أولوية الخطف بالترتيب
@@ -51,7 +42,6 @@ export const setRoomPlayers = (players) => {
 const inRoom = () => state.screen === 'room' && roomPlayers !== null;
 export const activePlayers = () => (inRoom() ? roomPlayers : state.players);
 
-export const isTeamMode = () => state.mode === 'team' && state.screen !== 'room';
 export const currentPlayer = () => state.players[state.turn];
 // [السؤال، الصح، غلط، غلط، غلط]
 export const questionText = () => {
@@ -82,7 +72,7 @@ function read(key) {
 
 function isUsable(saved, screens) {
   if (!saved || !screens.includes(saved.screen) || !Array.isArray(saved.players)) return false;
-  const inGame = !['setup', 'password'].includes(saved.screen);
+  const inGame = Array.isArray(saved.players[0]?.history);
   if (inGame && !Array.isArray(saved.stealQueue)) return false;
   const q = saved.question;
   return !q || Boolean(q.wrongPicks && getCategory(q.category)?.questions[q.level]?.[q.index]);
@@ -93,5 +83,11 @@ export function restoreState(screens) {
   restored = true;
   const old = read(V5_KEY);
   const saved = read(STORAGE_KEY) ?? (old && migrateV5(old));
-  if (isUsable(saved, screens)) state = saved;
+  if (isUsable(saved, screens)) state = { ...initialState(), ...saved };
+}
+
+// لعبة على نضيف: من غير أسامي ولا نقط ولا إعدادات قديمة. الأسئلة اللي اتسألت بتفضل عشان ما تتكررش
+export function startFresh(screen = 'home') {
+  const { usedQuestions, knownPlayers, soundOn } = state;
+  state = { ...initialState(), usedQuestions, knownPlayers, soundOn, screen };
 }

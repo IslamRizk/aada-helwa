@@ -2,6 +2,14 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
+import { ACTIONS } from '../src/screens/actions.js';
+import { SCREENS } from '../src/screens/index.js';
+import { canGoBack } from '../src/core/navigation.js';
+import { answerQuestion, drawQuestion, startGame } from '../src/core/game.js';
+import { startFresh, state } from '../src/core/state.js';
+import { askToResume } from '../src/screens/resume/resume.actions.js';
+import { session } from '../src/room/room.service.js';
+import { buildFromDisk } from '../tools/questions.js';
 
 // متصفح صغير على قد اللي الأزرار بتحتاجه
 let effects = 0;
@@ -13,20 +21,20 @@ const element = () => ({
   matches: () => false,
   focus: () => effects++,
 });
-globalThis.document = { getElementById: element, querySelector: element, activeElement: null };
-globalThis.window = { confirm: () => true, scrollTo() {}, addEventListener() {} };
+const dialog = () => ({ ...element(), addEventListener() {}, showModal: () => effects++, close() {}, remove() {} });
+const screen = { ...element(), classList: { add() {}, remove() {} }, querySelector: () => null };
+globalThis.document = {
+  getElementById: (id) => (id === 'screen' ? screen : element()),
+  querySelector: element,
+  createElement: dialog,
+  activeElement: null,
+  body: { append() {}, dataset: {} },
+};
+globalThis.window = { scrollTo() {}, addEventListener() {} };
 globalThis.history = { state: null, pushState() {}, back() {} };
 
-const { ACTIONS } = await import('../src/screens/actions.js');
-const { SCREENS } = await import('../src/screens/index.js');
-const { canGoBack } = await import('../src/core/navigation.js');
-const { answerQuestion, drawQuestion, startGame } = await import('../src/core/game.js');
-const { state } = await import('../src/core/state.js');
-const { session } = await import('../src/room/room.service.js');
-const { buildFromDisk } = await import('../tools/questions.js');
 buildFromDisk();
 
-const NAV = { menu: 'openMenu', penalty: 'openPenalty', scoreboard: 'openScoreboard' };
 const HARD = 2;
 
 function newGame() {
@@ -48,8 +56,32 @@ const rightAnswer = () => {
 
 // كل شاشة بنوصل لها إزاي
 const SITUATIONS = {
-  setup: () => (state.screen = 'setup'),
-  password: () => (state.screen = 'password'),
+  home: () => startFresh(),
+  resume: () => {
+    drawQuestion('geo', 1);
+    askToResume();
+  },
+  setup: () => {
+    startFresh('setup');
+    state.players[0].name = 'أ';
+  },
+  'setup: لعبوا قبل كده': () => {
+    startFresh('setup');
+    ACTIONS.showKnown();
+  },
+  settings: () => {
+    startFresh('setup');
+    ACTIONS.openSettings();
+  },
+  face: () => {
+    startFresh('setup');
+    ACTIONS.openFace({ player: 1 });
+  },
+  password: () => {
+    startFresh('setup');
+    state.players[0].name = 'أ';
+    ACTIONS.startPressed();
+  },
   category: () => {},
   level: () => ACTIONS.chooseCategory?.({ category: 'geo' }) ?? (state.screen = 'level'),
   question: question(1),
@@ -72,6 +104,10 @@ const SITUATIONS = {
     ACTIONS.penaltyPlayer({ player: 1 });
   },
   scoreboard: () => ACTIONS.openScoreboard(),
+  'scoreboard: تعديل': () => {
+    ACTIONS.openScoreboard();
+    ACTIONS.toggleEditScores();
+  },
   menu: () => {
     drawQuestion('geo', 1);
     ACTIONS.openMenu();
@@ -79,40 +115,38 @@ const SITUATIONS = {
   final: () => {
     rightAnswer();
     ACTIONS.finishGame();
+    ACTIONS.confirmYes();
   },
 };
 
 function visibleButtons() {
-  const { view, hideNav, hiddenNav = [] } = SCREENS[state.screen];
-  const html = view();
-  const buttons = [...html.matchAll(/<button([^>]*)>/g)]
+  return [...SCREENS[state.screen].view().matchAll(/<button([^>]*)>/g)]
     .map(([, attributes]) => attributes)
-    .filter((a) => a.includes('data-action') && !/\sdisabled/.test(a) && !/class="h"/.test(a))
+    .filter((a) => a.includes('data-action') && !/\sdisabled/.test(a))
     .map((a) => {
       const data = Object.fromEntries([...a.matchAll(/data-([a-z]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]));
-      return [data.action, data];
+      return { action: data.action, data, chosen: a.includes('aria-pressed="true"') };
     });
-  if (!hideNav && state.screen !== 'setup') {
-    for (const [name, action] of Object.entries(NAV)) if (!hiddenNav.includes(name)) buttons.push([action, {}]);
-    if (canGoBack()) buttons.push(['back', {}]);
-  }
-  return buttons;
 }
 
-const ALREADY_CHOSEN = (name, data) => name === 'setMode' && data.mode === state.mode;
 const snapshot = () => JSON.stringify([state, session]) + effects;
 
 for (const [name, open] of Object.entries(SITUATIONS)) {
   test(`كل زرار شغال: ${name}`, () => {
     open();
     const count = visibleButtons().length;
-    assert.ok(count > 0 || name === 'password');
+    assert.ok(count > 0);
+    assert.equal(
+      visibleButtons().some((b) => b.action === 'back'),
+      canGoBack() && state.screen !== 'menu',
+    );
     for (let i = 0; i < count; i++) {
       newGame();
       open();
       assert.equal(state.screen, name.split(':')[0]);
-      const [action, data] = visibleButtons()[i];
-      if (ALREADY_CHOSEN(action, data)) continue;
+      const { action, data, chosen } = visibleButtons()[i];
+      if (chosen && action !== 'setSetting') continue; // الاختيار ده متحدد خلاص
+      if (chosen && data.setting !== 'noRepeatCategory') continue;
       assert.ok(ACTIONS[action], `مفيش دالة اسمها ${action}`);
       const before = snapshot();
       ACTIONS[action](data);
@@ -123,10 +157,15 @@ for (const [name, open] of Object.entries(SITUATIONS)) {
 
 test('كل data-action في الكود ليه دالة، وفي الروم كمان', () => {
   const files = readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.view.js'));
-  const code = [...files.map((f) => `src/${f}`), 'index.html', 'src/shared/components.js'].map((f) => readFileSync(f, 'utf8'));
+  const code = [
+    ...files.map((f) => `src/${f}`),
+    'src/shared/components.js',
+    'src/shared/confirm.js',
+    'src/screens/settings/settings.js',
+  ].map((f) => readFileSync(f, 'utf8'));
   const names = code.flatMap((c) => [
     ...[...c.matchAll(/data-action="(\w+)"/g)].map((m) => m[1]),
-    ...[...c.matchAll(/\b(?:button|option)\('(\w+)'/g)].map((m) => m[1]),
+    ...[...c.matchAll(/\b(?:button|roundButton|item|mode)\('(\w+)'/g)].map((m) => m[1]),
   ]);
   assert.ok(names.length > 40);
   for (const name of names) assert.ok(ACTIONS[name], `مفيش دالة اسمها ${name}`);
@@ -144,7 +183,12 @@ test('خصم ثم النتايج ثم خصم: رجوع واحد يوصل للع�
 });
 
 test('لعبة محفوظة من قبل التعديل وواقفة في اللفة القديمة بتخرج منها', () => {
-  Object.assign(state, { screen: 'penalty', beforeOverlay: undefined, beforePenalty: 'scoreboard', beforeScoreboard: 'penalty' });
+  Object.assign(state, {
+    screen: 'penalty',
+    beforeOverlay: undefined,
+    beforePenalty: 'scoreboard',
+    beforeScoreboard: 'penalty',
+  });
   ACTIONS.back();
   assert.equal(state.screen, 'category');
 });
@@ -152,12 +196,41 @@ test('لعبة محفوظة من قبل التعديل وواقفة في الل�
 test('دور جديد بيسأل الأول، ولو قال لا ما يحصلش حاجة', () => {
   rightAnswer();
   ACTIONS.openMenu();
-  window.confirm = () => false;
   ACTIONS.restart();
+  ACTIONS.confirmNo();
   assert.equal(state.screen, 'menu');
   assert.equal(state.players[0].score, 3);
-  window.confirm = () => true;
   ACTIONS.restart();
+  ACTIONS.confirmYes();
   assert.equal(state.screen, 'category');
   assert.equal(state.players[0].score, 0);
+});
+
+test('لعبة جديدة: من غير أسامي ولا نقط ولا إعدادات قديمة، والأسئلة اللي اتسألت محفوظة', () => {
+  drawQuestion('geo', 1);
+  const used = state.usedQuestions;
+  state.maxSteals = 0;
+  ACTIONS.openMenu();
+  ACTIONS.newGame();
+  assert.equal(state.screen, 'home');
+  assert.ok(state.players.every((p) => !p.name && !p.history));
+  assert.equal(state.maxSteals, 999);
+  assert.deepEqual(state.usedQuestions, used);
+  assert.deepEqual(state.knownPlayers.map((p) => p.name).slice(0, 3), ['أ', 'ب', 'ج']);
+});
+
+test('اللعبة اتقفلت واتفتحت: بيسأل يكمّل، ولو كمّل يرجع لنفس السؤال. واللي خلصت ما بيسألش عليها', () => {
+  drawQuestion('geo', 1);
+  const { question } = state;
+  askToResume();
+  assert.equal(state.screen, 'resume');
+  askToResume(); // قفلها تاني وهي على السؤال ده
+  ACTIONS.resumeGame();
+  assert.equal(state.screen, 'question');
+  assert.equal(state.question, question);
+  rightAnswer();
+  ACTIONS.finishGame();
+  ACTIONS.confirmYes();
+  askToResume();
+  assert.equal(state.screen, 'home');
 });

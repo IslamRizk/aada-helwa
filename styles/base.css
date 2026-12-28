@@ -1,109 +1,150 @@
-/* ألوان أفيشات السينما القديمة: تركواز سايد، أحمر طماطم، أصفر للنقط */
+/* الألوان والمقاسات العامة. كل الألوان من هنا */
 :root {
-  color-scheme: light;
-  --bg: #0c7a7c;
-  --deep: #085557;
-  --paper: #fff8e6;
-  --ink: #2a1210;
-  --soft: #6b4b44;
-  --red: #d3321d;
-  --yel: #ffcb2e;
-  --wood: #7c3a1c;
-  --wood2: #56240f;
-  --line: #e4d3b0;
-  --ok: #16794a;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #07484a;
-    --deep: #04302f;
-    --paper: #f5e9cd;
-  }
-}
-:root[data-theme='dark'] {
-  --bg: #07484a;
-  --deep: #04302f;
-  --paper: #f5e9cd;
+  --ink: #0e1f36;
+  --navy: #14365f;
+  --deep: #0d2747;
+  --gold: #e0ad4f;
+  --gold-soft: #f0c982;
+  --ground: #f2f4f7;
+  --card: #fff;
+  --muted: #55627a;
+  --line: #d3dae5;
+  --tint: #dfe5ee;
+  --ok: #14664a;
+  --ok-deep: #0e4d37;
+  --bad: #a8322c;
+  --bad-deep: #7f231e;
 }
 * {
   box-sizing: border-box;
-  min-width: 0;
+}
+html {
+  -webkit-text-size-adjust: 100%;
 }
 body {
+  --page: var(--ground);
+  --text: var(--ink);
+  --soft: var(--muted);
+  --rule: var(--line);
   margin: 0;
-  min-height: 100vh;
-  background: repeating-conic-gradient(
-    from 0deg at 50% 260px,
-    var(--bg) 0 9deg,
-    color-mix(in srgb, var(--bg) 88%, #fff) 9deg 18deg
-  );
-  color: var(--ink);
+  background: var(--page);
+  color: var(--text);
   font:
-    500 17px/1.55 Cairo,
-    Tahoma,
+    500 16px/1.6 Alexandria,
+    system-ui,
     sans-serif;
-  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+/* الشاشات الغامقة: data-theme بيتحط من render.js */
+body[data-theme='navy'],
+body[data-theme='ok'],
+body[data-theme='bad'] {
+  --text: #fff;
+  --soft: #d5deea;
+  --rule: #335780;
+}
+body[data-theme='navy'] {
+  --page: var(--navy);
+  --panel: var(--deep);
+}
+body[data-theme='ok'] {
+  --page: var(--ok);
+  --panel: var(--ok-deep);
+}
+body[data-theme='bad'] {
+  --page: var(--bad);
+  --panel: var(--bad-deep);
+}
+#screen {
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(16px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 h1,
 h2,
 h3,
-.big {
-  font-family: Lalezar, Cairo, Tahoma, sans-serif;
-  font-weight: 400;
-  line-height: 1.15;
-  margin: 0;
-}
 p {
   margin: 0;
 }
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+h1 {
+  font-size: 24px;
+}
+h2 {
+  font-size: 17px;
+}
+h3 {
+  font-size: 14px;
+  color: var(--soft);
+}
+b,
+strong {
+  font-weight: 700;
+}
 button,
-input,
-select {
+input {
   font: inherit;
   color: inherit;
 }
 button {
-  min-height: 46px;
   border: 0;
-  border-radius: 12px;
-  padding: 8px 18px;
-  font-weight: 800;
+  padding: 0;
+  background: none;
   cursor: pointer;
-  background: #ecdcb8;
 }
 button:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: default;
 }
+button:not(:disabled):active {
+  transform: scale(0.98);
+}
+input {
+  min-width: 0;
+  border: 0;
+  background: none;
+}
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
 :focus-visible {
-  outline: 3px solid #0a5cc2;
+  outline: 3px solid #3b82c4;
   outline-offset: 2px;
 }
-.go {
-  background: var(--yel);
-  color: #2a1210;
-  font-size: 19px;
-  min-height: 54px;
-  box-shadow: 0 4px 0 #c08a00;
+.ay {
+  font-family: 'Amiri Quran', 'Amiri', serif;
+  font-weight: 400;
+  font-size: 1.05em;
+  line-height: 2.1;
 }
-.alt {
-  background: var(--bg);
-  color: #fff;
-  box-shadow: 0 4px 0 #043f41;
+
+/* دخول الشاشة: أقل من ثلث ثانية */
+.in > * {
+  animation: enter 0.24s ease-out backwards;
 }
-.yes {
-  background: var(--ok);
-  color: #fff;
-  box-shadow: 0 4px 0 #0b4f2e;
-}
-.no {
-  background: var(--red);
-  color: #fff;
-  box-shadow: 0 4px 0 #8f1c0d;
-}
-.go:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #c08a00;
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -4,7 +4,7 @@ import { state } from './state.js';
 // شاشات بتفتح فوق اللعب. اللي قبلها محفوظ في beforeOverlay
 // القيمة اسم الحقل في الألعاب المحفوظة قبل ما beforeOverlay يتعمل
 const OVERLAYS = { menu: 'beforeMenu', penalty: 'beforePenalty', scoreboard: 'beforeScoreboard' };
-const HAS_BACK = ['level', 'password', 'choosePlayer', 'room', ...Object.keys(OVERLAYS)];
+const HAS_BACK = ['setup', 'settings', 'face', 'level', 'password', 'choosePlayer', 'room', ...Object.keys(OVERLAYS)];
 
 export const canGoBack = () => HAS_BACK.includes(state.screen);
 

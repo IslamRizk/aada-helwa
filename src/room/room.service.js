@@ -2,8 +2,8 @@
 // صاحب الروم: بيشغّل القواعد وبيبعت الحالة للكل. الباقيين: بيبعتوا اللي عايزينه وبيعرضوا الحالة
 import { ROOM_ENABLED } from '../core/config.js';
 import { setRoomPlayers, state } from '../core/state.js';
-import { AVATARS } from '../shared/avatars.js';
-import { findFreeCode, joinRoom as connect, openRoom } from './firebase.transport.js';
+import { cleanAvatar, presetAvatar } from '../shared/avatars.js';
+import { deleteRoom, findFreeCode, joinRoom as connect, openRoom } from './firebase.transport.js';
 import { applyAction, createRoom, joinRoom as addPlayer, publicView, setOnline, tick } from './room-game.js';
 
 const SESSION_KEY = 'aada-room';
@@ -16,7 +16,6 @@ export const roomAvailable = () => ROOM_ENABLED;
 export const session = {
   status: 'entry', // entry شاشة الدخول، connecting، ready، lost
   error: '',
-  creating: false, // شاشة الدخول: بيعمل روم ولا بيدخل واحدة
   code: '',
   isHost: false,
   view: null, // آخر حالة من صاحب الروم
@@ -24,6 +23,7 @@ export const session = {
   category: '', // القسم اللي بختاره قبل ما أبعت
   passing: false, // بختار حد ألبّسه السؤال
   draft: '', // اللي بكتبه
+  showSettings: false, // صاحب القعدة فاتح الإعدادات
 };
 
 let room = null; // عند صاحب الروم بس
@@ -53,9 +53,10 @@ export const profile = {
   key: randomId(),
   id: randomId().slice(0, 8),
   name: '',
-  avatar: Math.floor(Math.random() * AVATARS.length),
+  avatar: presetAvatar(Math.floor(Math.random() * 9)),
   ...saved.profile,
 };
+profile.avatar = cleanAvatar(profile.avatar);
 
 function remember() {
   saved = { profile, code: session.code, isHost: session.isHost, room, at: Date.now() };
@@ -65,6 +66,11 @@ function remember() {
     // من غير حفظ: لو الصفحة اتقفلت مش هيرجع للروم لوحده
   }
 }
+
+export const saveProfile = () => remember();
+
+// القعدة اللي كان فيها قبل ما اللعبة تتقفل، أو null
+export const savedRoom = () => (saved.code && (!saved.isHost || saved.room) ? saved : null);
 
 export const secondsLeft = () => (deadline ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0);
 
@@ -141,7 +147,7 @@ export async function hostRoom() {
   try {
     room = createRoom(await findFreeCode());
   } catch {
-    fail('مش عارفين نعمل روم دلوقتي. اتأكد من النت وجرب تاني.');
+    fail('مش عارفين نعمل قعدة دلوقتي. اتأكد من النت وجرب تاني.');
     return;
   }
   session.code = room.code;
@@ -164,7 +170,7 @@ export function enterRoom(code) {
       lastBeat = Date.now();
       if (session.view) setStatus('ready');
     },
-    onGone: () => fail(session.view ? 'صاحب الروم قفلها.' : 'مفيش روم بالباسورد ده. اتأكد من الرقم.'),
+    onGone: () => fail(session.view ? 'اللي عامل القعدة قفلها.' : 'مفيش قعدة بالكود ده. اتأكد من الرقم.'),
     onStatus(connected) {
       if (!connected && session.view) setStatus('lost');
     },
@@ -173,7 +179,7 @@ export function enterRoom(code) {
   clock = setInterval(() => {
     if (Date.now() - lastBeat < OFFLINE_AFTER) return;
     if (session.view) setStatus('lost');
-    else fail('الروم مش بترد. اتأكد من الرقم والنت وجرب تاني.');
+    else fail('القعدة مش بترد. اتأكد من الرقم والنت وجرب تاني.');
   }, 1000);
   onChange();
 }
@@ -196,6 +202,7 @@ function disconnect() {
   lastAlive = {};
   setRoomPlayers(null);
   Object.assign(session, {
+    showSettings: false,
     status: 'entry',
     view: null,
     me: -1,
@@ -215,6 +222,14 @@ function fail(message) {
   onChange();
 }
 
+// خرج من غير ما يرجع لها. لو هو اللي عاملها تتقفل عند الباقي
+export function closeSavedRoom() {
+  if (saved.isHost) deleteRoom(saved.code);
+  leaveRoom();
+}
+
+export const sendSettings = (changes) => send('settings', { ...session.view.settings, ...changes });
+
 export function leaveRoom() {
   disconnect();
   session.error = '';
@@ -230,6 +245,9 @@ export function resumeRoom(invited) {
   }
   if (!saved.room) return false;
   room = saved.room;
+  // روم محفوظة من قبل ما الإعدادات دي تتضاف
+  room.settings = { maxSteals: 999, noRepeatCategory: 0, ...room.settings };
+  for (const p of room.players) p.usedCategories ??= [];
   Object.assign(session, { code: room.code, isHost: true, status: 'connecting' });
   runHost();
   return true;

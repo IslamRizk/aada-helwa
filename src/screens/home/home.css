@@ -1,0 +1,80 @@
+.home-table {
+  position: relative;
+  width: 322px;
+  height: 342px;
+  margin: 0 auto;
+}
+.home-table .ring {
+  position: absolute;
+  left: 41px;
+  top: 66px;
+  width: 240px;
+  height: 240px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--deep);
+}
+.home-table .tea {
+  position: absolute;
+  left: 101px;
+  top: 108px;
+  width: 120px;
+  height: 150px;
+}
+.home-table .face {
+  --size: 100px;
+  position: absolute;
+  animation: sit 0.35s ease-out backwards;
+}
+@keyframes sit {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+.home h1,
+.home-title {
+  font-size: min(56px, 14.5vw);
+  line-height: 1.3;
+  text-align: center;
+}
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 100px;
+  padding: 14px 22px;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: start;
+}
+.mode.main {
+  background: var(--gold);
+}
+.mode svg {
+  width: 42px;
+  height: 42px;
+}
+.mode b {
+  display: block;
+  font-size: 25px;
+  line-height: 1.4;
+}
+.mode span span {
+  font-size: 15px;
+}
+.corner {
+  position: absolute;
+  inset-inline-end: 18px;
+}
+#screen {
+  position: relative;
+}
+@media (max-width: 359px) {
+  .home-table,
+  .winner {
+    zoom: 0.84;
+  }
+}

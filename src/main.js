@@ -5,8 +5,11 @@ import { watchPhoneBack } from './core/navigation.js';
 import { loadQuestions } from './questions/index.js';
 import { ACTIONS } from './screens/actions.js';
 import { SCREENS } from './screens/index.js';
+import { faceOwner } from './screens/face/face.actions.js';
 import { submitPassword } from './screens/password/password.actions.js';
+import { askToResume } from './screens/resume/resume.actions.js';
 import { roomInput, startRoomSupport, submitRoomAnswer } from './screens/room/room.actions.js';
+import { nextName } from './screens/setup/setup.actions.js';
 import { loadIcons } from './services/icons.service.js';
 import { warmUpVoices } from './services/speech.service.js';
 
@@ -27,33 +30,37 @@ document.addEventListener('submit', (event) => {
 });
 
 document.addEventListener('input', ({ target }) => {
-  const { setting, name, members, room } = target.dataset;
-  if (room) {
-    roomInput(room, target.value);
-    return;
-  }
-  if (setting) state[setting] = setting === 'turnOrder' ? target.value : Number(target.value);
+  const { name, room, faceName } = target.dataset;
+  if (room) roomInput(room, target.value);
   else if (name) state.players[name].name = target.value;
-  else if (members) state.players[members].members = target.value;
+  else if (faceName !== undefined) faceOwner().name = target.value;
   saveState();
 });
 
-// حدث toggle ما بيطلعش لفوق، فبنسمعه في مرحلة الـcapture
-document.addEventListener(
-  'toggle',
-  ({ target }) => {
-    if (target.id !== 'settings') return;
-    state.settingsOpen = target.open ? 1 : 0;
-    saveState();
-  },
-  true,
-);
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || !event.target.dataset?.name) return;
+  event.preventDefault();
+  nextName(Number(event.target.dataset.name));
+});
 
 function showLoadError() {
   document.getElementById('screen').innerHTML = `
-    <h2>الأسئلة ما اتحملتش</h2>
-    <p>اتأكد من النت وجرب تاني.</p>
-    <button class="go" onclick="location.reload()">جرب تاني</button>`;
+    <div class="grow"></div>
+    <h1>الأسئلة ما اتحملتش</h1>
+    <p class="soft">اتأكد من النت وجرّب تاني.</p>
+    <div class="grow"></div>
+    <button class="btn" onclick="location.reload()">جرّب تاني</button>`;
+}
+
+// لو رجع من مكالمة أو تطبيق تاني العلامة بتبقى موجودة، ولو قفل اللعبة خالص بتروح
+function openedAgain() {
+  try {
+    if (sessionStorage.getItem('aada-open')) return false;
+    sessionStorage.setItem('aada-open', '1');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function start() {
@@ -65,6 +72,7 @@ async function start() {
     return;
   }
   restoreState(Object.keys(SCREENS));
+  if (openedAgain()) askToResume();
   startRoomSupport();
   watchPhoneBack(() => runAction('back'));
   render();

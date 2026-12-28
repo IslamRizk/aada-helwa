@@ -1,41 +1,37 @@
-// خصم المذيع بإيده
+// خصم بإيد اللي ماسك الموبايل
 import { PENALTY_AMOUNTS, PENALTY_REASONS } from '../../core/config.js';
 import { state } from '../../core/state.js';
-import { avatar } from '../../shared/components.js';
+import { avatar, bar } from '../../shared/components.js';
 import { escapeHtml, formatPoints } from '../../shared/text.js';
 
 const choosePlayer = () => `
-  <div class="ppl">${state.players
+  <div class="people">${state.players
     .map(
       (p, i) =>
         `<button data-action="penaltyPlayer" data-player="${i}">${avatar(p)}${escapeHtml(p.name)}<small dir="ltr">${p.score}</small></button>`,
     )
     .join('')}</div>`;
 
-const chooseAmount = () => `
-  <div class="amt">${PENALTY_AMOUNTS.map((n) => `<button data-action="applyPenalty" data-amount="${n}" aria-label="اخصم ${formatPoints(n)}">−${n}</button>`).join('')}</div>
-  <div>
-    <p class="mut">السبب، لو حابب:</p>
-    <div class="row why">${PENALTY_REASONS.map((r) => `<button data-action="penaltyReason" data-reason="${r}" aria-pressed="${state.penaltyReason === r}">${r}</button>`).join('')}</div>
-  </div>
-  <button data-action="penaltyPlayer" data-player="-1">اختار حد تاني</button>`;
+const chooseAmount = (player) => `
+  <div class="doing">${avatar(player)}<div><h2>${escapeHtml(player.name)}</h2><p class="soft">معاه ${formatPoints(player.score)}</p></div>
+    <button class="link" data-action="penaltyPlayer" data-player="-1">حد تاني</button></div>
+  <h3>السبب، لو حابب</h3>
+  <div class="seg">${PENALTY_REASONS.map((r) => `<button data-action="penaltyReason" data-reason="${r}" aria-pressed="${state.penaltyReason === r}">${r}</button>`).join('')}</div>
+  <h3>هتخصم كام؟</h3>
+  <div class="amounts">${PENALTY_AMOUNTS.map((n) => `<button data-action="applyPenalty" data-amount="${n}" aria-label="اخصم ${formatPoints(n)}" dir="ltr">−${n}</button>`).join('')}</div>`;
 
 function lastPenalty() {
   const last = state.penaltyLog.at(-1);
   const player = last && state.players[last.player];
   if (!player) return '';
   return `
-    <div class="note call">آخر خصم: ${escapeHtml(player.name)} اتخصم ${formatPoints(last.amount)}${last.reason ? ` (${last.reason})` : ''}<button data-action="undoPenalty">رجّعها</button></div>`;
+    <div class="note"><span>${escapeHtml(player.name)} اتخصم ${formatPoints(last.amount)}${last.reason ? ` (${last.reason})` : ''}</span><button class="link" data-action="undoPenalty">رجّعها</button></div>`;
 }
 
 export function penaltyView() {
   const player = state.players[state.penaltyPlayer];
-  const prompt = player
-    ? `هتخصم كام من ${escapeHtml(player.name)}؟ معاه دلوقتي ${formatPoints(player.score)}.`
-    : 'هتخصم من مين؟';
   return `
-    <div><h1 style="font-size:36px">خصم من المذيع</h1><p>${prompt}</p></div>
-    ${player ? chooseAmount() : choosePlayer()}
-    ${lastPenalty()}
-    <button class="go" data-action="closePenalty">ارجع للعبة</button>`;
+    ${bar(player ? 'خصم' : 'هتخصم من مين؟')}
+    ${player ? chooseAmount(player) : choosePlayer()}
+    ${lastPenalty()}`;
 }

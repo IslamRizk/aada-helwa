@@ -1,0 +1,63 @@
+.face-now {
+  --size: 208px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.name-box {
+  width: 220px;
+  height: 54px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+.tabs {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 5px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.tabs [aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.looks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.looks button {
+  --size: 100%;
+  padding: 4px;
+  border-radius: 50%;
+}
+.looks .face {
+  height: auto;
+  aspect-ratio: 1;
+}
+.looks [aria-pressed='true'] {
+  background: #b98530;
+}
+.dice {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--navy);
+}

@@ -1,119 +1,114 @@
 // أجزاء HTML بتستخدمها أكتر من شاشة
 import { LEVELS } from '../core/config.js';
 import { questionValue } from '../core/game.js';
-import { currentPlayer, isTeamMode, questionText, state } from '../core/state.js';
-import { awards, bestCategory, placeOf, ranking, titleOf } from '../core/stats.js';
+import { canGoBack } from '../core/navigation.js';
+import { questionText, state } from '../core/state.js';
+import { ranking, titleOf } from '../core/stats.js';
 import { getCategory } from '../questions/index.js';
-import { categoryIcon, icon } from '../services/icons.service.js';
+import { icon } from '../services/icons.service.js';
 import { canSpeak } from '../services/speech.service.js';
-import { face, teamFace } from './avatars.js';
-import { escapeHtml, formatPoints, joinNames } from './text.js';
+import { face } from './avatars.js';
+import { escapeHtml, formatPoints } from './text.js';
 
-export const avatar = (player) => (isTeamMode() ? teamFace(player.avatar) : face(player.avatar));
+export const avatar = (player) => face(player.avatar);
 
-export function currentPlayerHeader(text) {
-  const player = currentPlayer();
+// style: plain أو dark أو ok أو bad أو warn، ومعاها small لو أصغر. من غيرها الزرار الأساسي
+export const button = (action, label, { data = '', style = '', disabled = false } = {}) =>
+  `<button class="btn ${style}" data-action="${action}" ${data}${disabled ? ' disabled' : ''}>${label}</button>`;
+
+export const roundButton = (action, name, label) =>
+  `<button class="round" data-action="${action}" aria-label="${label}">${icon(`ui/${name}`)}</button>`;
+
+const soundButton = () =>
+  roundButton('toggleSound', state.soundOn ? 'sound' : 'mute', state.soundOn ? 'اقفل الصوت' : 'شغّل الصوت');
+
+// أول الشاشة. player: وشه يظهر جنب العنوان. back: الرجوع بيظهر لوحده لو فيه حاجة يرجع لها. menu: زرار القايمة. sound: زرار الصوت
+export function bar(title, { note = '', player = null, back = true, menu = false, sound = false } = {}) {
   return `
-    <div class="who">${avatar(player)}<div>
-      <h2>${escapeHtml(player.name)}</h2>
-      <p>${text}</p>
-      ${player.members ? `<p>${escapeHtml(player.members)}</p>` : ''}
-    </div></div>`;
+    <div class="bar">
+      ${back && canGoBack() ? roundButton('back', 'back', 'رجوع') : ''}
+      ${player ? avatar(player) : ''}
+      <div><h1>${title}</h1>${note ? `<p>${note}</p>` : ''}</div>
+      ${menu ? roundButton('openMenu', 'menu', 'القايمة') : ''}
+      ${sound ? soundButton() : ''}
+    </div>`;
 }
 
-// شريط نقط كل اللاعيبة فوق الشاشة
-export function scoreStrip() {
-  if (state.players.length < 2) return '';
-  const showsAnswerer = state.question && ['question', 'result'].includes(state.screen);
-  const active = showsAnswerer ? state.question.answeredBy : state.turn;
-  const items = state.players.map(
-    (p, i) => `
-      <div class="${i === active ? 'on' : ''}">${avatar(p)}<span>${escapeHtml(p.name)}</span><b dir="ltr">${p.score}</b></div>`,
-  );
-  return `<div class="sp">${items.join('')}</div>`;
+// نقط كل اللاعيبة. active: رقم اللي عليه الدور أو بيجاوب
+export const strip = (players, active) => `
+  <div class="strip">${players
+    .map(
+      (p, i) =>
+        `<div class="${i === active ? 'on' : ''}${p.online === false ? ' off' : ''}">${avatar(p)}<span>${escapeHtml(p.name)}</span><b dir="ltr">${p.score}</b></div>`,
+    )
+    .join('')}</div>`;
+
+// شريط النقط ومعاه القايمة، فوق شاشات اللعب على موبايل واحد
+export function gameTop() {
+  const answering = state.question && ['question', 'result'].includes(state.screen);
+  return `
+    <div class="top">
+      ${strip(state.players, answering ? state.question.answeredBy : state.turn)}
+      ${roundButton('openMenu', 'menu', 'القايمة')}
+    </div>`;
 }
+
+function textSize(html) {
+  const { length } = html.replace(/<[^>]+>/g, '');
+  if (length > 110) return 'longer';
+  return length > 55 ? 'long' : '';
+}
+
+// extra: الوقت أو زرار جنب اسم القسم. mini: للشاشات اللي بعد الإجابة
+export const card = (text, { category, level, points, extra = '', mini = false }) => {
+  const name = getCategory(category);
+  const levelName = name.group === 'impossible' ? '' : ` ${LEVELS[level].name}`;
+  return `
+    <section class="qcard${mini ? ' mini' : ''}">
+      <header><span>${name.name}${mini ? '' : `،${levelName} بـ${formatPoints(points)}`}</span>${extra}</header>
+      <h2 class="${mini ? '' : textSize(text)}">${text}</h2>
+    </section>`;
+};
 
 function timer(q) {
   return `
-    <span class="tk${q.paused ? ' off' : ''}">
-      <time id="time-left">${q.timeLeft}</time>
-      <button data-action="toggleTimer">${icon(q.paused ? 'ui/play' : 'ui/pause')}${q.paused ? 'كمّل الوقت' : 'وقّف الوقت'}</button>
-    </span>`;
+    <button class="clock${q.paused ? ' paused' : ''}" data-action="toggleTimer" aria-label="${q.paused ? 'كمّل الوقت' : 'وقّف الوقت'}">
+      ${icon(q.paused ? 'ui/play' : 'ui/pause')}<time id="time-left">${q.timeLeft}</time>
+    </button>`;
 }
 
-// كارت السؤال بلون القسم. small: للشاشات اللي بعد الإجابة
-export function questionCard({ small = false } = {}) {
+export function questionCard({ mini = false } = {}) {
   const q = state.question;
-  const category = getCategory(q.category);
-  const asking = state.screen === 'question';
-  const levelName = category.group === 'impossible' ? '' : LEVELS[q.level].name + ': ';
-  const points = questionValue(q) * (q.doubled ? 2 : 1);
-  return `
-    <div class="qc${small ? ' sm' : ''}" style="--c:${category.color}">
-      ${categoryIcon(q.category)}
-      <div class="mt">
-        <span>${category.name}</span><b>${levelName}${formatPoints(points)}</b>
-        ${state.timeLimit && asking ? timer(q) : ''}
-      </div>
-      <h2 class="q">${questionText()[0]}</h2>
-      ${canSpeak() && asking ? `<button class="say" data-action="speak" aria-label="اقرا السؤال بصوت">${icon('ui/speaker')}اقرا السؤال</button>` : ''}
-    </div>`;
+  const speak = canSpeak() ? roundButton('speak', 'speak', 'اقرا السؤال بصوت') : '';
+  return card(questionText()[0], {
+    category: q.category,
+    level: q.level,
+    points: questionValue(q) * (q.doubled ? 2 : 1),
+    extra: mini ? '' : speak + (state.timeLimit ? timer(q) : ''),
+    mini,
+  });
 }
 
 // ترتيب اللاعيبة بالأعمدة. editable: زرار + و − لتعديل النقط
 export function scoreBars({ editable = false } = {}) {
   const ranked = ranking();
   const highest = Math.max(1, ranked[0].score);
-  return ranked.map((p) => scoreBar(p, highest, editable)).join('');
-}
-
-function scoreBar(player, highest, editable) {
-  const total = player.history.length;
-  const correct = player.history.filter((h) => h.correct).length;
-  const best = bestCategory(player);
-  const title = titleOf(player);
-  const index = state.players.indexOf(player);
-  const name = escapeHtml(player.name);
-  const details = [
-    total ? `جاوب ${correct} صح من ${total}` : 'لسه ما لعبش',
-    best ? `، أقوى قسم: ${getCategory(best).name}` : '',
-    player.hostPenalty ? `، خصم المذيع: ${player.hostPenalty}` : '',
-  ].join('');
-  const editButtons = `
-    <div class="adj">
-      <button data-action="adjustScore" data-player="${index}" data-by="1" aria-label="زود نقطة لـ${name}">+</button>
-      <button data-action="adjustScore" data-player="${index}" data-by="-1" aria-label="شيل نقطة من ${name}">−</button>
-    </div>`;
-  return `
-    <div class="bar">
-      ${avatar(player)}
-      <div><b>${name}</b>${title ? ` <em>${title.name}</em><small>${title.note}</small>` : ''}<small>${details}</small></div>
-      <span class="big n" dir="ltr">${player.score}</span>
-      <div class="t"><i style="width:${(Math.max(0, player.score) / highest) * 100}%"></i></div>
-      ${editable ? editButtons : ''}
-    </div>`;
-}
-
-export function awardsList() {
-  const list = awards();
-  if (!list.length) return '';
-  const cards = list.map(
-    (a) => `
-      <div>${avatar(a.winners[0])}<p><b>${a.name}</b>${joinNames(a.winners)}<small>${a.note}: ${a.value}</small></p></div>`,
-  );
-  return `<h3 class="gh">ألقاب القعدة</h3><div class="aw">${cards.join('')}</div>`;
-}
-
-// جملة واحدة: مين في الأول ومين في الآخر
-export function standingsSummary() {
-  const ranked = ranking();
-  if (ranked.length < 2) return '';
-  const highest = ranked[0].score;
-  const lowest = ranked.at(-1).score;
-  if (highest === lowest) return 'كله متعادل لحد دلوقتي.';
-  const first = ranked.filter((p) => placeOf(p) === 1);
-  const last = ranked.filter((p) => p.score === lowest);
-  const firstLabel = first.length > 1 ? 'متعادلين في الأول' : 'في الأول';
-  const lastLabel = last.length > 1 ? 'في الآخر' : 'الأخير';
-  return `${firstLabel}: ${joinNames(first)}. ${lastLabel}: ${joinNames(last)}، والفرق ${formatPoints(highest - lowest)}.`;
+  const row = (player, i) => {
+    const index = state.players.indexOf(player);
+    const name = escapeHtml(player.name);
+    const edit = `
+      <div class="adjust">
+        <button data-action="adjustScore" data-player="${index}" data-by="1" aria-label="زوّد نقطة لـ${name}">${icon('ui/plus')}</button>
+        <button data-action="adjustScore" data-player="${index}" data-by="-1" aria-label="شيل نقطة من ${name}">${icon('ui/minus')}</button>
+      </div>`;
+    return `
+      <div>
+        <b class="place">${i + 1}</b>${avatar(player)}
+        <div class="who">${name}<small>${titleOf(player)?.name ?? ''}</small>
+          <span class="meter"><i style="width:${(Math.max(0, player.score) / highest) * 100}%"></i></span></div>
+        ${editable ? edit : ''}
+        <b class="total" dir="ltr">${player.score}</b>
+      </div>`;
+  };
+  return `<div class="scores">${ranked.map(row).join('')}</div>`;
 }

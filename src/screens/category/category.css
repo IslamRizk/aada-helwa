@@ -1,47 +1,57 @@
-.cats {
+.tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
-  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
 }
-.cats button {
-  background: var(--c);
-  color: #fff;
-  border-radius: 16px;
-  padding: 12px 8px;
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-  font-size: 17px;
-  line-height: 1.25;
-  box-shadow: 0 4px 0 #0003;
-}
-.cats svg {
-  width: 56px;
-  height: 56px;
-}
-[data-category='imp'] small {
-  display: block;
-  font-size: 14px;
-  font-weight: 500;
-}
-[data-category='imp'] {
-  grid-column: 1/-1;
-  font-size: 22px !important;
-}
-.pg {
+.tiles button {
   display: flex;
-  gap: 4px;
-  margin-top: -6px;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: start;
 }
-.pg i {
+.tiles svg {
+  width: 26px;
+  height: 26px;
+  color: var(--navy);
+}
+.tiles .any {
+  border: 2px dashed #9aa8bd;
+  background: none;
+}
+.impossible {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 74px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  text-align: start;
+}
+.impossible svg {
+  width: 34px;
+  height: 34px;
+  color: var(--gold);
+}
+.impossible span {
   flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--line);
+  font-size: 13px;
 }
-.pg .d {
-  background: var(--bg);
+.impossible b {
+  display: block;
+  font-size: 19px;
 }
-.pg .n {
-  background: var(--yel);
+.impossible > b {
+  color: var(--gold);
+  font-size: 26px;
 }

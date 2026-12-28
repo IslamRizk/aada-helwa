@@ -2,20 +2,20 @@
 
 // ترتيب الأقسام بيظهر كده في اللعبة. الاسم والأسئلة في assets/questions/<id>.json والأيقونة في assets/icons/categories/<id>.svg
 export const CATEGORIES = [
-  { id: 'quran', group: 'islamic', color: '#0b6b50' },
-  { id: 'sira', group: 'islamic', color: '#a3301c' },
-  { id: 'khulafa', group: 'islamic', color: '#1c5a3c' },
-  { id: 'bayt', group: 'islamic', color: '#7a3a12' },
-  { id: 'anbia', group: 'islamic', color: '#1b5f8c' },
-  { id: 'fiqh', group: 'islamic', color: '#3b2a24' },
-  { id: 'film', group: 'general', color: '#c2281a' },
-  { id: 'song', group: 'general', color: '#8a2a5b' },
-  { id: 'hist', group: 'general', color: '#8f5410' },
-  { id: 'geo', group: 'general', color: '#17697a' },
-  { id: 'sci', group: 'general', color: '#4b4a9c' },
-  { id: 'foot', group: 'general', color: '#1d6b2e' },
-  { id: 'sport', group: 'general', color: '#a5390c' },
-  { id: 'imp', group: 'impossible', color: '#3a0d3f' },
+  { id: 'quran', group: 'islamic' },
+  { id: 'sira', group: 'islamic' },
+  { id: 'khulafa', group: 'islamic' },
+  { id: 'bayt', group: 'islamic' },
+  { id: 'anbia', group: 'islamic' },
+  { id: 'fiqh', group: 'islamic' },
+  { id: 'film', group: 'general' },
+  { id: 'song', group: 'general' },
+  { id: 'hist', group: 'general' },
+  { id: 'geo', group: 'general' },
+  { id: 'sci', group: 'general' },
+  { id: 'foot', group: 'general' },
+  { id: 'sport', group: 'general' },
+  { id: 'imp', group: 'impossible' },
 ];
 export const GROUPS = [
   { id: 'islamic', title: 'إسلاميات' },
@@ -31,8 +31,6 @@ export const IMPOSSIBLE_LEVEL = 3;
 export const LEVELS = [
   {
     name: 'سهل',
-    hint: 'نقطة، والغلط من غير خصم',
-    color: '#16794a',
     points: 1,
     choicePoints: 1,
     ownPenalty: 0,
@@ -40,8 +38,6 @@ export const LEVELS = [
   },
   {
     name: 'متوسط',
-    hint: '3 نقط، والغلط −1',
-    color: '#a85a00',
     points: 3,
     choicePoints: 3,
     ownPenalty: 1,
@@ -49,8 +45,6 @@ export const LEVELS = [
   },
   {
     name: 'صعب',
-    hint: '5 نقط، و4 بالاختيارات. الغلط −2',
-    color: '#c2281a',
     points: 5,
     choicePoints: 4,
     ownPenalty: 2,
@@ -58,8 +52,6 @@ export const LEVELS = [
   },
   {
     name: 'مستحيل',
-    hint: '',
-    color: '#3a0d3f',
     points: 10,
     choicePoints: 8,
     passedPoints: 5,

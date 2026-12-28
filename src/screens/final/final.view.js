@@ -1,36 +1,47 @@
-import { placeOf, ranking } from '../../core/stats.js';
-import { avatar, awardsList, scoreBars, standingsSummary } from '../../shared/components.js';
-import { escapeHtml, joinNames } from '../../shared/text.js';
+import { awards, placeOf, ranking, titleOf } from '../../core/stats.js';
+import { avatar, button } from '../../shared/components.js';
+import { escapeHtml, formatPoints, joinNames } from '../../shared/text.js';
 
-const PODIUM = {
-  1: { color: '#c2281a', height: 120 },
-  2: { color: '#17697a', height: 86 },
-  3: { color: '#8f5410', height: 60 },
-};
+const placed = (player, place) => avatar(player).replace('class="face"', `class="face ${place}"`);
 
-function podiumStep(player) {
-  const place = placeOf(player);
-  const { color, height } = PODIUM[place];
-  return `<div>${avatar(player)}${escapeHtml(player.name)}<span style="--c:${color};height:${height}px">${place}</span></div>`;
+function details(player) {
+  const total = player.history.length;
+  const correct = player.history.filter((h) => h.correct).length;
+  const title = titleOf(player)?.name;
+  return [title, total && `${correct} صح من ${total}`].filter(Boolean).join('، ');
 }
 
-// بتتعرض برضه في آخر الروم
+const row = (player) => `
+  <div><b>${placeOf(player)}</b><span>${escapeHtml(player.name)}<small>${details(player)}</small></span><b dir="ltr">${player.score}</b></div>`;
+
+function awardsList() {
+  const list = awards();
+  if (!list.length) return '';
+  const cards = list.map(
+    (a) =>
+      `<div>${avatar(a.winners[0])}<p><b>${a.name}</b>: ${joinNames(a.winners)}<small>${a.note}: ${a.value}</small></p></div>`,
+  );
+  return `<div><h2>ألقاب القعدة</h2><div class="awards">${cards.join('')}</div></div>`;
+}
+
+// بتتعرض برضه في آخر الأونلاين
 export function winnersSummary() {
-  const [first, second, third] = ranking();
-  const winners = ranking().filter((p) => placeOf(p) === 1);
-  const headline = winners.length > 1 ? `تعادل بين ${joinNames(winners)}` : `مبروك يا ${escapeHtml(first.name)}!`;
+  const ranked = ranking();
+  const [first, second, third] = ranked;
+  const winners = ranked.filter((p) => placeOf(p) === 1);
+  const tie = winners.length > 1;
   return `
-    <div><h1 style="font-size:clamp(34px,7vw,50px);color:var(--red)">${headline}</h1><p>${standingsSummary()}</p></div>
-    <div class="pod">${[second, first, third].filter(Boolean).map(podiumStep).join('')}</div>
-    ${scoreBars()}
+    <div class="winner">${placed(first, 'first')}${second ? placed(second, 'second') : ''}${third ? placed(third, 'third') : ''}</div>
+    <div class="final-title"><h1>${tie ? `تعادل بين ${joinNames(winners)}` : `مبروك يا ${escapeHtml(first.name)}!`}</h1><p>${tie ? '' : 'نجم القعدة بـ'}${formatPoints(first.score)}</p></div>
+    <div class="places">${ranked.map(row).join('')}</div>
     ${awardsList()}`;
 }
 
 export const finalView = () => `
-    ${winnersSummary()}
-    <div class="row">
-      <button class="go" data-action="extraQuestion">سؤال زيادة لكل واحد</button>
-      <button class="go alt" data-action="restart">دور جديد بنفس الأسامي</button>
-    </div>
-    <button data-action="newGame">غيّر الأسامي والإعدادات</button>
-    <div></div>`;
+  ${winnersSummary()}
+  <div class="grow"></div>
+  ${button('restart', 'دور جديد بنفس الأسامي')}
+  <div class="pair">
+    ${button('extraQuestion', 'سؤال زيادة لكل واحد', { style: 'dark small' })}
+    ${button('newGame', 'لعبة جديدة', { style: 'dark small' })}
+  </div>`;

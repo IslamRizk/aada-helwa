@@ -1,10 +1,9 @@
 // بيرسم الشاشة الحالية (state.screen) ويشغّل التايمر بتاعها
 import { SCREENS } from '../screens/index.js';
-import { canSpeak, speakQuestion, stopSpeaking } from '../services/speech.service.js';
-import { scoreStrip } from '../shared/components.js';
+import { speakQuestion, stopSpeaking } from '../services/speech.service.js';
 import { confetti } from '../shared/confetti.js';
 import { answerQuestion } from './game.js';
-import { canGoBack, syncHistory } from './navigation.js';
+import { syncHistory } from './navigation.js';
 import { saveState, state } from './state.js';
 
 // اللي ممكن أي action ترجّعه. من غير return: الشاشة تترسم وتطلع لفوق
@@ -12,6 +11,8 @@ export const KEEP_SCROLL = 'keep-scroll';
 export const NO_RENDER = 'no-render';
 
 const byId = (id) => document.getElementById(id);
+// لون شريط الموبايل فوق، زي لون الشاشة في base.css
+const THEME_COLORS = { light: '#f2f4f7', navy: '#14365f', ok: '#14664a', bad: '#a8322c' };
 let countdown;
 let lastView = '';
 let lastHtml = '';
@@ -30,15 +31,15 @@ export function render({ scrollToTop = true } = {}) {
   clearInterval(countdown);
   stopSpeaking();
 
-  const { view, strip, celebrates, keepSame, hideNav, hiddenNav = [] } = SCREENS[state.screen];
+  const { view, keepSame, theme = 'light' } = SCREENS[state.screen];
   const isNewView = viewKey() !== lastView;
-  const celebrate = celebrates
-    ? celebrates()
-    : state.screen === 'final' || (state.screen === 'result' && state.question.correct);
+  const themeName = typeof theme === 'function' ? theme() : theme;
   const screen = byId('screen');
-  const html = (strip ? scoreStrip() : '') + view();
+  const html = view();
   if (!keepSame || isNewView || html !== lastHtml)
-    replaceContent(screen, html + (celebrate && isNewView ? confetti() : ''));
+    replaceContent(screen, html + (html.includes('class="winner"') && isNewView ? confetti() : ''));
+  document.body.dataset.theme = themeName;
+  document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[themeName];
   lastHtml = html;
 
   if (isNewView) {
@@ -47,8 +48,8 @@ export function render({ scrollToTop = true } = {}) {
   }
   lastView = viewKey();
 
-  updateToolbar(hiddenNav, hideNav);
   syncHistory();
+  showActivePlayer(screen);
   startCountdown();
   if (state.screen === 'password') byId('password').focus();
   if (scrollToTop) window.scrollTo(0, 0);
@@ -71,18 +72,14 @@ function playEntrance(screen) {
   screen.classList.add('in');
 }
 
-function updateToolbar(hiddenNav, hideNav) {
-  byId('nav').hidden = state.screen === 'setup' || Boolean(hideNav);
-  byId('nav-back').hidden = !canGoBack();
-  for (const name of ['menu', 'penalty', 'scoreboard']) byId(`nav-${name}`).hidden = hiddenNav.includes(name);
-  setToggle('toggle-sound', state.soundOn);
-  setToggle('toggle-reading', state.readAloud);
-  byId('toggle-reading').hidden = !canSpeak() || Boolean(hideNav);
-}
-
-function setToggle(id, on) {
-  byId(id).setAttribute('aria-pressed', Boolean(on));
-  byId(id).querySelector('b').textContent = on ? 'شغال' : 'مقفول';
+// لو اللاعيبة كتير، شريط النقط يتحرك لحد اللي عليه الدور
+function showActivePlayer(screen) {
+  const active = screen.querySelector('.strip .on');
+  if (!active) return;
+  const { left, right } = active.parentElement.getBoundingClientRect();
+  const box = active.getBoundingClientRect();
+  if (box.left < left) active.parentElement.scrollLeft += box.left - left;
+  else if (box.right > right) active.parentElement.scrollLeft += box.right - right;
 }
 
 // المكالمة ليها عدّاد لوحدها، ووقت السؤال بيقف لحد ما تخلص

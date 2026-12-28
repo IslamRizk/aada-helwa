@@ -12,7 +12,8 @@ import {
   ROOM_MAX_PLAYERS,
   ROOM_SECONDS,
 } from '../core/config.js';
-import { acceptedAnswers, canBeTyped, getCategory } from '../questions/index.js';
+import { acceptedAnswers, canBeTyped, categories, getCategory } from '../questions/index.js';
+import { cleanAvatar } from '../shared/avatars.js';
 import { checkAnswer } from './answer-check.js';
 
 const STEAL_GRACE = 700; // بنستنى شوية بعد أول «اخطف»، عشان اللي نته أبطأ ما يتظلمش
@@ -32,7 +33,7 @@ export const createRoom = (code) => ({
   phase: 'lobby', // lobby ثم choosing ثم question ثم (steal أو vote) ثم result، وفي الآخر final
   players: [],
   turn: 0,
-  settings: { questionsPerPlayer: 5, timeLimit: 60 },
+  settings: { questionsPerPlayer: 5, timeLimit: 60, maxSteals: 999, noRepeatCategory: 0 },
   question: null,
   deadline: 0,
 });
@@ -43,6 +44,7 @@ const freshScore = () => ({
   steals: 0,
   passes: 0,
   impossibleCount: 0,
+  usedCategories: [], // لو منع تكرار القسم مفتوح
   usedHelps: {},
   history: [],
 });
@@ -55,13 +57,13 @@ export function joinRoom(room, { key, id, name, avatar }) {
       .trim()
       .slice(0, 18) || 'لاعب';
   if (known) {
-    Object.assign(known, { name: cleanName, avatar: Number(avatar) || 0, online: true });
+    Object.assign(known, { name: cleanName, avatar: cleanAvatar(avatar), online: true });
     return true;
   }
   if (room.players.length >= ROOM_MAX_PLAYERS) return false;
   // اللي يدخل في النص يبدأ بعدد أسئلة زي أقل واحد فاضله، عشان اللعبة ما تطولش
   const answered = room.phase === 'lobby' ? 0 : Math.min(...room.players.map((p) => p.answered));
-  room.players.push({ key, id, name: cleanName, avatar: Number(avatar) || 0, online: true, ...freshScore(), answered });
+  room.players.push({ key, id, name: cleanName, avatar: cleanAvatar(avatar), online: true, ...freshScore(), answered });
   return true;
 }
 
@@ -76,6 +78,15 @@ export function pointsFor(q) {
 }
 
 // ---------- الدور ----------
+
+// الأقسام اللي اللاعب يقدر يختارها. لو منع التكرار مفتوح وخلصوا كلهم، يرجعوا من الأول
+export function availableCategories({ settings }, player) {
+  if (!settings.noRepeatCategory) return categories;
+  const left = categories.filter(
+    (c) => !player.usedCategories.includes(c.id) && !(c.id === IMPOSSIBLE && player.impossibleCount >= MAX_IMPOSSIBLE),
+  );
+  return left.length ? left : categories;
+}
 
 function startGame(room, now) {
   for (const p of room.players) Object.assign(p, freshScore());
@@ -206,7 +217,12 @@ function closeVote(room, now) {
 function possibleThieves(room) {
   const q = room.question;
   if (visibleChoices(q).length < 2) return [];
-  return room.players.map((_, i) => i).filter((i) => i !== room.turn && !q.tried.includes(i) && room.players[i].online);
+  return room.players
+    .map((_, i) => i)
+    .filter((i) => {
+      const { online, steals } = room.players[i];
+      return i !== room.turn && !q.tried.includes(i) && online && steals < (room.settings.maxSteals ?? 999);
+    });
 }
 
 function openSteal(room, now) {
@@ -260,9 +276,9 @@ const HELPS = {
 // بترجع true لو الروم اتغيرت. أي حاجة مش وقتها أو مش من حقه بتتجاهل
 
 const ACTIONS = {
-  settings(room, player, { questionsPerPlayer, timeLimit }) {
+  settings(room, player, changes) {
     if (player !== 0 || room.phase !== 'lobby') return false;
-    Object.assign(room.settings, { questionsPerPlayer: Number(questionsPerPlayer), timeLimit: Number(timeLimit) });
+    for (const name of Object.keys(room.settings)) if (name in changes) room.settings[name] = Number(changes[name]);
     return true;
   },
   start(room, player, _, now) {
@@ -273,13 +289,18 @@ const ACTIONS = {
   choose(room, player, { category, level }, now, used) {
     if (room.phase !== 'choosing' || player !== room.turn || !getCategory(category)) return false;
     const p = room.players[player];
+    const available = availableCategories(room, p);
+    if (available === categories) p.usedCategories = [];
+    if (!available.some((c) => c.id === category)) return false;
     if (category === IMPOSSIBLE) {
       if (p.impossibleCount >= MAX_IMPOSSIBLE) return false;
       p.impossibleCount++;
+      p.usedCategories.push(category);
       drawQuestion(room, category, IMPOSSIBLE_LEVEL, used, now);
       return true;
     }
     if (![0, 1, HARD].includes(level)) return false;
+    p.usedCategories.push(category);
     drawQuestion(room, category, level, used, now);
     return true;
   },
@@ -399,6 +420,8 @@ function publicQuestion(room, q) {
     claimed: q.claims.map((c) => c.player),
     voted: Object.keys(q.votes).map(Number),
     voteResult: q.voted ?? null,
+    // آخر إجابة غلط، عشان الكل يشوف اختار إيه وقت الخطف
+    wrong: room.phase === 'steal' && q.reason !== 'time' ? (answers[q.wrongPicks.at(-1)] ?? q.typed ?? '') : '',
     typed: room.phase === 'vote' || finished ? (q.typed ?? '') : '',
     answer: room.phase === 'vote' || finished ? answers[RIGHT] : '',
     correct: finished ? q.correct : null,

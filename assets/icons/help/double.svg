@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true">
-  <circle cx="24" cy="24" r="20" fill="#1b5f8c"/>
-  <path d="M11 17l10 14M21 17 11 31" stroke="#fff8e6" stroke-width="4"/>
-  <path d="M27 21q1-6 6-5t3 7l-9 9h11" stroke="#ffcb2e" stroke-width="4" fill="none"/>
-</svg>
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><text x="12" y="18.5" text-anchor="middle" font-family="Alexandria, sans-serif" font-size="17" font-weight="700" direction="ltr">×2</text></svg>

@@ -2,110 +2,38 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>قعدة حلوة</title>
     <meta
-      name="claude:search"
-      content="لعبة أسئلة عائلية بالمصري على جهاز واحد: كل لاعب في دوره يختار القسم والصعوبة ويجاوب. أقسام إسلامية وأفلام ومسلسلات وأغاني زمان وتاريخ وجغرافيا وعلوم ورياضة وقسم مستحيل، فردي أو فرق، ولوحة نتائج بالترتيب. شكلها تليفزيون قديم. Arabic family trivia quiz game with scoreboard."
+      name="description"
+      content="لعبة أسئلة بالمصري للعيلة والصحاب: على موبايل واحد، أو كل واحد من موبايله. إسلاميات وأفلام وأغاني وتاريخ وجغرافيا وعلوم ورياضة."
     />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/app-icons/icon-180.png" />
     <link rel="icon" href="assets/app-icons/icon-192.png" />
-    <meta name="theme-color" content="#0c7a7c" />
+    <meta name="theme-color" content="#14365f" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="قعدة حلوة" />
     <meta name="robots" content="noindex" />
     <link rel="stylesheet" href="styles/fonts.css" />
     <link rel="stylesheet" href="styles/base.css" />
-    <link rel="stylesheet" href="styles/layout.css" />
     <link rel="stylesheet" href="styles/components.css" />
-    <link rel="stylesheet" href="styles/scores.css" />
+    <link rel="stylesheet" href="src/screens/home/home.css" />
     <link rel="stylesheet" href="src/screens/setup/setup.css" />
+    <link rel="stylesheet" href="src/screens/face/face.css" />
     <link rel="stylesheet" href="src/screens/category/category.css" />
     <link rel="stylesheet" href="src/screens/level/level.css" />
-    <link rel="stylesheet" href="src/screens/question/question.css" />
-    <link rel="stylesheet" href="src/screens/password/password.css" />
-    <link rel="stylesheet" href="src/screens/penalty/penalty.css" />
     <link rel="stylesheet" href="src/screens/steal/steal.css" />
+    <link rel="stylesheet" href="src/screens/result/result.css" />
+    <link rel="stylesheet" href="src/screens/menu/menu.css" />
+    <link rel="stylesheet" href="src/screens/scoreboard/scoreboard.css" />
+    <link rel="stylesheet" href="src/screens/penalty/penalty.css" />
     <link rel="stylesheet" href="src/screens/final/final.css" />
     <link rel="stylesheet" href="src/screens/room/room.css" />
   </head>
-  <body>
-    <header><b>قعدة حلوة</b></header>
-    <nav id="nav" aria-label="تحكم اللعبة">
-      <button data-action="back" id="nav-back">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M9 5l7 7-7 7" /></svg
-        >رجوع
-      </button>
-      <button data-action="openMenu" id="nav-menu">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M4 7h16M4 12h16M4 17h16" /></svg
-        >القايمة
-      </button>
-      <button data-action="openPenalty" id="nav-penalty">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="8.5" />
-          <path d="M8 12h8" /></svg
-        >خصم
-      </button>
-      <button data-action="openScoreboard" id="nav-scoreboard">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M5 20v-7M12 20V5M19 20v-10" /></svg
-        >النتايج
-      </button>
-    </nav>
-    <svg class="ant" viewBox="0 0 170 54" aria-hidden="true">
-      <path d="M85 52 30 6M85 52 140 6" stroke="#f4dfae" stroke-width="4" stroke-linecap="round" />
-      <circle cx="30" cy="6" r="5" fill="#ffcb2e" />
-      <circle cx="140" cy="6" r="5" fill="#ffcb2e" />
-      <path d="M62 54a23 16 0 0 1 46 0z" fill="#56240f" />
-    </svg>
-    <main class="tv">
-      <div class="scr" id="screen" aria-live="polite"></div>
-      <div class="pan">
-        <button data-action="toggleSound" id="toggle-sound">
-          <i></i><span>صوت اللعبة<b></b></span>
-        </button>
-        <button data-action="toggleReading" id="toggle-reading">
-          <i></i><span>قراية السؤال<b></b></span>
-        </button>
-        <u aria-hidden="true"></u>
-      </div>
-    </main>
+  <body data-theme="navy">
+    <main id="screen" aria-live="polite"></main>
     <script type="module" src="src/main.js"></script>
   </body>
 </html>

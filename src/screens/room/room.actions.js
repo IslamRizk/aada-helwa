@@ -1,6 +1,6 @@
 import { IMPOSSIBLE } from '../../core/config.js';
-import { KEEP_SCROLL, NO_RENDER, render } from '../../core/render.js';
-import { saveState, state } from '../../core/state.js';
+import { NO_RENDER, render } from '../../core/render.js';
+import { startFresh, saveState, state } from '../../core/state.js';
 import {
   enterRoom,
   hostRoom,
@@ -16,7 +16,7 @@ import {
 } from '../../room/room.service.js';
 import { passwordRequired } from '../../services/password.service.js';
 import { playSound } from '../../services/sound.service.js';
-import { AVATARS } from '../../shared/avatars.js';
+import { ask } from '../../shared/confirm.js';
 
 const byId = (id) => document.getElementById(id);
 const westernDigits = (text) => text.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
@@ -35,31 +35,34 @@ export function startHosting() {
 }
 
 export const roomActions = {
-  openRoomScreen({ mode }) {
-    session.creating = mode === 'create';
+  openRoomScreen() {
     session.error = '';
     state.screen = 'room';
   },
   exitRoomScreen() {
     leaveRoom();
-    state.screen = 'setup';
+    startFresh();
   },
   // خطوة واحدة: من اختيار جوه الدور، وبعدها الخروج من الروم، وبعدها شاشة البداية
   backInRoom() {
     if (session.status === 'entry') return roomActions.exitRoomScreen();
-    if (session.passing) session.passing = false;
+    if (session.showSettings) session.showSettings = false;
+    else if (session.passing) session.passing = false;
     else if (session.category) session.category = '';
     else return roomActions.leaveRoom();
   },
   leaveRoom() {
-    const asks = session.view && session.view.phase !== 'final';
-    if (asks && !window.confirm(session.isHost ? 'لو خرجت الروم هتتقفل عند الكل. متأكد؟' : 'عايز تخرج من الروم؟'))
-      return NO_RENDER;
-    leaveRoom();
-  },
-  roomAvatar() {
-    profile.avatar = (profile.avatar + 1) % AVATARS.length;
-    return KEEP_SCROLL;
+    if (!session.view || session.view.phase === 'final') return leaveRoom();
+    const { isHost } = session;
+    ask(
+      {
+        title: isHost ? 'تقفل القعدة؟' : 'تخرج من القعدة؟',
+        note: isHost ? 'هتتقفل عند الكل.' : 'تقدر ترجع بنفس الكود.',
+        yes: isHost ? 'اقفلها' : 'اخرج',
+      },
+      leaveRoom,
+    );
+    return NO_RENDER;
   },
   createRoom() {
     if (!hasName()) return;
@@ -74,16 +77,16 @@ export const roomActions = {
     if (!hasName()) return;
     const code = westernDigits(session.code);
     if (code.length === 6) enterRoom(code);
-    else session.error = 'باسورد الروم 6 أرقام.';
+    else session.error = 'كود القعدة 6 أرقام.';
   },
   async shareRoom() {
     const url = location.origin + location.pathname;
-    const text = `يلا نلعب قعدة حلوة! افتح اللعبة، دوس «ادخل روم»، واكتب الباسورد: ${session.view.code}`;
+    const text = `يلا نلعب قعدة حلوة! افتح اللعبة، دوس «أونلاين»، واكتب الكود: ${session.view.code}`;
     try {
       if (navigator.share) await navigator.share({ text, url });
       else {
         await navigator.clipboard.writeText(`${text}\n${url}`);
-        document.querySelector('[data-action="shareRoom"]').textContent = 'الباسورد اتنسخ';
+        document.querySelector('[data-action="shareRoom"]').textContent = 'الكود اتنسخ';
       }
     } catch {
       // قفل قايمة المشاركة
@@ -127,7 +130,6 @@ export function roomInput(field, value) {
   if (field === 'name') profile.name = value;
   else if (field === 'code') session.code = value;
   else if (field === 'draft') session.draft = value;
-  else send('settings', { ...session.view.settings, [field]: Number(value) });
 }
 
 const SOUNDS = { steal: 'wrong', vote: 'help', final: 'win' };
@@ -142,7 +144,7 @@ function announce(before) {
 // بيتنادى مرة واحدة في بداية اللعبة
 export function startRoomSupport() {
   if (!roomAvailable()) {
-    if (state.screen === 'room') state.screen = 'setup';
+    if (state.screen === 'room') state.screen = 'home';
     return;
   }
   onRoomChange((before) => {

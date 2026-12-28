@@ -1,44 +1,41 @@
-import { GROUPS, LEVELS, MAX_IMPOSSIBLE } from '../../core/config.js';
+import { GROUPS, IMPOSSIBLE_LEVEL, LEVELS, MAX_IMPOSSIBLE } from '../../core/config.js';
 import { availableCategories } from '../../core/game.js';
 import { currentPlayer, state } from '../../core/state.js';
-import { categoryIcon } from '../../services/icons.service.js';
-import { currentPlayerHeader } from '../../shared/components.js';
-import { formatPoints } from '../../shared/text.js';
+import { categoryIcon, icon } from '../../services/icons.service.js';
+import { bar } from '../../shared/components.js';
+import { escapeHtml, signed } from '../../shared/text.js';
 
-function progress(answered) {
-  const step = (i) => (i < answered ? 'd' : i === answered ? 'n' : '');
-  const steps = Array.from({ length: state.questionsPerPlayer }, (_, i) => `<i class="${step(i)}"></i>`);
-  return `<div class="pg" aria-hidden="true">${steps.join('')}</div>`;
-}
+const LEFT = ['خلّصت المرتين', 'فاضل لك مرة', 'فاضل لك مرتين'];
 
-function impossibleNote(left) {
-  if (left <= 0) return 'خلّصت المرتين بتوعك';
-  const { points, ownPenalty } = LEVELS[3];
-  return `${formatPoints(points)}، والغلط −${ownPenalty}. فاضل لك ${left === 1 ? 'مرة' : 'مرتين'}`;
-}
-
-function categoryButton(category) {
-  const impossible = category.group === 'impossible';
-  const left = MAX_IMPOSSIBLE - currentPlayer().impossibleCount;
-  return `
-    <button data-action="chooseCategory" data-category="${category.id}" style="--c:${category.color}"${impossible && left <= 0 ? ' disabled' : ''}>
-      ${categoryIcon(category.id)}<span>${category.name}${impossible ? `<small>${impossibleNote(left)}</small>` : ''}</span>
-    </button>`;
+// بتتعرض في الأونلاين برضه. action: اسم الزرار. random: خانة «اختارلي»
+export function categoryTiles(available, impossibleCount, action, { random = false } = {}) {
+  const left = Math.max(0, MAX_IMPOSSIBLE - impossibleCount);
+  const tile = (c) => `<button data-action="${action}" data-category="${c.id}">${categoryIcon(c.id)}${c.name}</button>`;
+  const anyTile = `<button class="any" data-action="randomCategory">${icon('ui/dice')}اختارلي إنت</button>`;
+  const groups = GROUPS.slice(0, 2).map(({ id, title }) => {
+    const tiles = available.filter((c) => c.group === id).map(tile);
+    if (id === 'general' && random) tiles.push(anyTile);
+    return tiles.length ? `<div><h3>${title}</h3><div class="tiles">${tiles.join('')}</div></div>` : '';
+  });
+  const impossible = available
+    .filter((c) => c.group === 'impossible')
+    .map(
+      (c) => `
+        <button class="impossible" data-action="${action}" data-category="${c.id}"${left ? '' : ' disabled'}>
+          ${categoryIcon(c.id)}<span><b>${c.name}</b>${LEFT[left]}، والغلط ${signed(-LEVELS[IMPOSSIBLE_LEVEL].ownPenalty)}</span>
+          <b dir="ltr">${signed(LEVELS[IMPOSSIBLE_LEVEL].points)}</b>
+        </button>`,
+    );
+  return `${groups.join('')}<div class="grow"></div>${impossible.join('')}`;
 }
 
 export function categoryView() {
-  const { score, answered } = currentPlayer();
-  const available = availableCategories();
-  const groups = GROUPS.map(({ id, title }) => {
-    const list = available.filter((c) => c.group === id);
-    return list.length
-      ? `<h3 class="gh">${title}</h3><div class="cats">${list.map(categoryButton).join('')}</div>`
-      : '';
-  });
+  const player = currentPlayer();
   return `
-    ${currentPlayerHeader(`دورك! معاك ${formatPoints(score)}. السؤال ${answered + 1} من ${state.questionsPerPlayer}.`)}
-    ${progress(answered)}
-    <h3 style="font-size:25px">عايز تتسأل في إيه؟</h3>
-    ${groups.join('')}
-    <button data-action="randomCategory">اختارلي أنت</button>`;
+    ${bar(`دور ${escapeHtml(player.name)}`, {
+      note: `السؤال ${player.answered + 1} من ${state.questionsPerPlayer}، ومعاك ${player.score}`,
+      player,
+      menu: true,
+    })}
+    ${categoryTiles(availableCategories(), player.impossibleCount, 'chooseCategory', { random: true })}`;
 }

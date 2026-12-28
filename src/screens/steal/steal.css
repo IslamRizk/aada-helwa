@@ -1,44 +1,49 @@
-.ask {
+.verdict {
   display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 12px;
+  margin: calc(-16px - env(safe-area-inset-top)) -18px 0;
+  padding: calc(16px + env(safe-area-inset-top)) 22px 16px;
+  background: var(--bad);
+  color: #fff;
 }
-.ask svg {
-  width: 96px;
-  flex: none;
+.verdict h1 {
+  overflow-wrap: anywhere;
 }
-.ask h2 {
-  font-size: 36px;
+.verdict b {
+  font-size: 32px;
+  line-height: 1.2;
 }
-.ask p {
-  font-weight: 700;
+.thief {
+  --size: min(150px, 20vh);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
 }
-.ask small {
-  color: var(--soft);
-  font-size: 15px;
+.thief h2 {
+  font-size: 29px;
 }
-.two {
+.steal-choice {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 2fr 1fr;
   gap: 10px;
 }
-.nx {
+.next-up {
+  --size: 36px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   align-items: center;
-  font-size: 15px;
-  color: var(--soft);
+  gap: 6px;
+  min-height: 48px;
+  overflow: hidden;
+  font-size: 14px;
 }
-.nx b {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: #ecdcb8;
-  color: var(--ink);
-  border-radius: 20px;
-  padding: 2px 12px 2px 4px;
-}
-.nx svg {
-  width: 30px;
+.next-up .link {
+  margin-inline-start: auto;
+  flex: none;
+  font-size: 16px;
 }

@@ -1,27 +1,88 @@
-.pod {
-  display: flex;
-  justify-content: center;
-  align-items: end;
-  gap: 6px;
+.winner {
+  position: relative;
+  width: 310px;
+  height: 300px;
+  margin: 4px auto 0;
+}
+.winner::before {
+  content: '';
+  position: absolute;
+  left: 25px;
+  top: 5px;
+  width: 260px;
+  height: 260px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--deep);
+}
+.winner .face {
+  position: absolute;
+}
+.winner .first {
+  --size: 188px;
+  left: 61px;
+  top: 41px;
+}
+.winner .second {
+  --size: 82px;
+  right: 0;
+  bottom: 0;
+}
+.winner .third {
+  --size: 82px;
+  left: 0;
+  bottom: 0;
+}
+.final-title {
   text-align: center;
 }
-.pod div {
-  flex: 0 1 150px;
-  font-weight: 800;
+.final-title h1 {
+  font-size: 34px;
   overflow-wrap: anywhere;
 }
-.pod svg {
-  width: 80%;
-  display: block;
-  margin: auto;
+.places > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--rule);
 }
-.pod span {
+.places > div > b:first-child {
+  width: 18px;
+  color: var(--gold-soft);
+}
+.places span {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.places small,
+.awards small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.places > div > b:last-child {
+  font-size: 21px;
+}
+.awards {
+  --size: 44px;
   display: grid;
-  place-items: center;
-  border-radius: 12px 12px 0 0;
-  background: var(--c);
-  color: #fff;
-  font:
-    400 34px/1 Lalezar,
-    sans-serif;
+  gap: 12px;
+  margin-top: 10px;
+}
+.awards > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.5;
+}
+.resume-list {
+  --size: 48px;
+}
+.resume-list > div {
+  min-height: 66px;
 }

@@ -1,0 +1,62 @@
+.scores {
+  --size: 52px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 10px 0;
+}
+.scores > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.scores .place {
+  width: 20px;
+  font-size: 19px;
+  color: var(--soft);
+}
+.scores .who {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+.scores .who small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.meter {
+  display: block;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: var(--tint);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--navy);
+}
+.scores > div:first-child .meter i {
+  background: var(--gold);
+}
+.scores .total {
+  min-width: 40px;
+  font-size: 27px;
+  text-align: end;
+}
+.scores .adjust {
+  display: flex;
+  gap: 4px;
+}
+.scores .adjust button {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+}

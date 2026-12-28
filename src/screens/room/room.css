@@ -1,111 +1,92 @@
-.room-start {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+.me {
+  position: relative;
+  --size: 128px;
 }
-.room-start button {
+.me span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+}
+.me-box {
   display: grid;
   justify-items: center;
-  gap: 6px;
-  padding: 14px 10px;
-  font-size: 19px;
+  gap: 12px;
 }
-.room-start svg {
-  width: 34px;
-  height: 34px;
-}
-.room-join {
-  display: grid;
-  gap: 10px;
-  font-weight: 700;
-}
-#room-code {
-  direction: ltr;
+.code-box {
+  width: 100%;
+  height: 66px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
   text-align: center;
-  font-size: 26px;
-  letter-spacing: 4px;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
 }
-#room-code::placeholder {
-  font-size: 17px;
+.code-box::placeholder {
+  font-size: 16px;
+  font-weight: 500;
   letter-spacing: 0;
 }
-.room-code {
-  display: grid;
-  gap: 8px;
-  justify-items: center;
-  text-align: center;
-  background: var(--deep);
-  color: #fff;
-  border-radius: 18px;
-  padding: 16px;
+.doing {
+  --size: 64px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
-.room-code b {
-  font:
-    400 54px/1 Lalezar,
-    sans-serif;
-  letter-spacing: 6px;
-  color: var(--yel);
+.doing > div {
+  flex: 1;
+  min-width: 0;
 }
-.room-code .go {
-  justify-self: stretch;
-}
-.room-player {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  text-align: center;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.off {
-  opacity: 0.45;
-}
-.room-wait {
-  text-align: center;
-  font-weight: 700;
-  color: var(--soft);
-  padding: 6px;
-}
-.room-type {
-  display: grid;
-  gap: 10px;
-}
-#room-answer {
-  font-size: 22px;
-  min-height: 58px;
-}
-.op button[data-action='roomPick']:disabled {
-  opacity: 0.8;
-}
-.room-helps {
-  grid-template-columns: repeat(3, 1fr);
-}
-.room-steal {
-  font-size: 34px;
-  min-height: 110px;
-  background: var(--red);
-  color: #fff;
-  box-shadow: 0 6px 0 #8f1c0d;
-}
-.room-compare {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.room-compare div {
-  display: grid;
-  gap: 2px;
-  background: #ecdcb8;
-  border-radius: 14px;
-  padding: 12px 14px;
-  overflow-wrap: anywhere;
-}
-.room-compare b {
+.doing h1 {
   font-size: 21px;
 }
-.room-leave {
-  background: none;
-  text-decoration: underline;
-  color: var(--soft);
-  font-size: 15px;
+.type-box {
+  display: grid;
+  gap: 8px;
+}
+.type-box input {
+  height: 60px;
+  padding: 0 18px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 19px;
+  font-weight: 600;
+}
+.grab {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+.grab button {
+  width: min(290px, 74vw, 42vh);
+  aspect-ratio: 1;
+  margin: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 0 0 14px var(--deep);
+  font-size: 56px;
+  font-weight: 700;
+}
+.up-next {
+  margin: auto -18px calc(-20px - env(safe-area-inset-bottom));
+  padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
+  background: var(--ink);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+.compare {
+  display: grid;
+  gap: 8px;
 }

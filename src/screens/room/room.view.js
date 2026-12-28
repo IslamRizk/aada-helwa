@@ -1,86 +1,105 @@
-// شاشات الروم. كل موبايل بيرسم نفس الحالة (session.view) بس حسب هو مين
-import {
-  GROUPS,
-  IMPOSSIBLE_LEVEL,
-  LEVELS,
-  MAX_IMPOSSIBLE,
-  QUESTION_COUNTS,
-  ROOM_TIME_LIMITS,
-} from '../../core/config.js';
-import { categories, getCategory } from '../../questions/index.js';
+// شاشات الأونلاين. كل موبايل بيرسم نفس الحالة (session.view) بس حسب هو مين
+import { IMPOSSIBLE_LEVEL, LEVELS, ROOM_CHOICE_POINTS } from '../../core/config.js';
+import { getCategory } from '../../questions/index.js';
+import { availableCategories } from '../../room/room-game.js';
 import { profile, secondsLeft, session } from '../../room/room.service.js';
-import { categoryIcon, icon } from '../../services/icons.service.js';
+import { icon } from '../../services/icons.service.js';
 import { face } from '../../shared/avatars.js';
-import { escapeHtml, formatPoints } from '../../shared/text.js';
+import { avatar, bar, button, card, strip } from '../../shared/components.js';
+import { escapeHtml, signed } from '../../shared/text.js';
+import { categoryTiles } from '../category/category.view.js';
 import { winnersSummary } from '../final/final.view.js';
+import { levelButtons } from '../level/level.view.js';
+import { outcome } from '../result/result.view.js';
+import { ROOM_SETTINGS, settingsForm, settingsSummary } from '../settings/settings.js';
 
-const LETTERS = ['أ', 'ب', 'ج', 'د'];
 const nameOf = (i) => escapeHtml(session.view.players[i]?.name ?? '');
 const isMe = (i) => i === session.me;
-const button = (action, label, { data = '', style = 'go', disabled = false } = {}) =>
-  `<button class="${style}" data-action="${action}" ${data}${disabled ? ' disabled' : ''}>${label}</button>`;
-const waiting = (text) => `<p class="room-wait">${text}</p>`;
-const clock = () => `<time id="room-time">${secondsLeft()}</time>`;
-const leave = () => button('leaveRoom', session.isHost ? 'اقفل الروم' : 'اخرج من الروم', { style: 'room-leave' });
+const waiting = (text) => `<p class="soft center" style="padding:14px 0">${text}</p>`;
+const clock = () => `<span class="clock" style="flex:none"><time id="room-time">${secondsLeft()}</time></span>`;
+const leave = () =>
+  `<button class="link" data-action="leaveRoom" style="align-self:center">${session.isHost ? 'اقفل القعدة' : 'اخرج من القعدة'}</button>`;
 
 // ---------- الدخول ----------
 
-function entryView() {
-  return `
-    <div class="hero"><h1>${session.creating ? 'اعمل روم' : 'ادخل روم'}</h1></div>
-    ${session.error ? `<p class="note" role="alert">${session.error}</p>` : ''}
-    <div class="pl"><div>
-      <button class="av" data-action="roomAvatar" aria-label="غيّر الوش">${face(profile.avatar)}</button>
-      <input data-room="name" maxlength="18" autocomplete="off" value="${escapeHtml(profile.name)}" placeholder="اسمك" aria-label="اسمك">
-    </div></div>
-    ${session.creating ? createForm() : joinForm()}
-    ${button('exitRoomScreen', 'ارجع', { style: '' })}`;
-}
+const entryView = () => `
+  ${bar('أونلاين', { sound: true })}
+  ${session.error ? `<p class="note error" role="alert">${session.error}</p>` : ''}
+  <div class="me-box">
+    <button class="me" data-action="openFace" data-player="me" aria-label="غيّر شكلك">${face(profile.avatar)}<span>${icon('ui/edit')}</span></button>
+    <input id="room-name" class="name-box" data-room="name" maxlength="18" autocomplete="off" value="${escapeHtml(profile.name)}" placeholder="اكتب اسمك" aria-label="اسمك">
+  </div>
+  <div class="stack">
+    <label for="room-code"><b>كود القعدة</b></label>
+    <input id="room-code" class="code-box" data-room="code" inputmode="numeric" maxlength="7" dir="ltr" autocomplete="off" value="${escapeHtml(session.code)}" placeholder="000 000">
+    ${button('enterRoom', 'ادخل القعدة')}
+  </div>
+  <div class="grow"></div>
+  <p class="soft">محدش عمل قعدة لسه؟</p>
+  ${button('createRoom', 'اعمل قعدة جديدة', { style: 'plain' })}`;
 
-const createForm = () => `
-    <p class="mut">هيطلع لك باسورد للروم، ابعته للي هيلعبوا معاك.</p>
-    ${button('createRoom', 'اعمل الروم')}`;
-
-const joinForm = () => `
-    <div class="room-join">
-      <label for="room-code">باسورد الروم</label>
-      <input id="room-code" data-room="code" inputmode="numeric" maxlength="7" autocomplete="off" value="${escapeHtml(session.code)}" placeholder="6 أرقام من صاحب الروم">
-      ${button('enterRoom', 'ادخل الروم')}
-    </div>`;
-
-const connectingView = () => `${waiting('بنوصّلك بالروم…')}${leave()}`;
+const connectingView = () =>
+  `${bar('أونلاين')}<div class="grow"></div>${waiting('بنوصّلك بالقعدة…')}<div class="grow"></div>`;
 
 // ---------- قبل ما نبدأ ----------
 
-function lobbyView() {
-  const { players, settings, code } = session.view;
-  const options = (list, current, label) =>
-    list.map((n) => `<option value="${n}"${n === current ? ' selected' : ''}>${label(n)}</option>`).join('');
-  const hostControls = `
-    <div class="set">
-      <label for="room-count">كل واحد ياخد<select id="room-count" data-room="questionsPerPlayer">${options(QUESTION_COUNTS.slice(0, 3), settings.questionsPerPlayer, (n) => `${n} أسئلة`)}</select></label>
-      <label for="room-limit">وقت السؤال<select id="room-limit" data-room="timeLimit">${options(ROOM_TIME_LIMITS, settings.timeLimit, (n) => `${n} ثانية`)}</select></label>
-    </div>
-    <div class="row">${button('startRoom', 'ابدأ اللعب', { disabled: players.length < 2 })}</div>
-    ${players.length < 2 ? waiting('لازم واحد كمان يدخل عشان تبدأوا.') : ''}`;
+// الناس حوالين الترابيزة، وفي النص الكود
+function table({ players, code }) {
+  const seats = players.length < 5 ? [...players, null] : players;
+  const seat = (p, i) => {
+    const angle = (i / seats.length) * 2 * Math.PI;
+    const place = `left:${50 + 38 * Math.sin(angle)}%;top:${48 - 38 * Math.cos(angle)}%`;
+    if (!p) return `<div class="seat soft" style="${place}"><i></i><span>فاضي</span></div>`;
+    return `<div class="seat${p.online ? '' : ' off'}" style="${place}">${avatar(p)}<span>${escapeHtml(p.name)}</span></div>`;
+  };
   return `
-    <div class="room-code"><small>باسورد الروم</small><b dir="ltr">${code}</b>${button('shareRoom', 'ابعت الباسورد', { style: 'go' })}</div>
-    <h3 class="gh">في الروم (${players.length})</h3>
-    <div class="ppl">${players.map((p, i) => `<div class="room-player${p.online ? '' : ' off'}">${face(p.avatar)}<span>${escapeHtml(p.name)}${isMe(i) ? ' (إنت)' : ''}</span></div>`).join('')}</div>
-    ${session.isHost ? hostControls : waiting(`مستنيين ${nameOf(0)} يبدأ اللعب.`)}
-    ${session.isHost ? '<p class="mut">خلي اللعبة مفتوحة على موبايلك طول اللعب، عشان الروم شغالة منه.</p>' : ''}
-    ${leave()}`;
+    <div class="table${seats.length > 6 ? ' many' : ''}">
+      <div class="disc">كود القعدة<b dir="ltr">${code.slice(0, 3)} ${code.slice(3)}</b></div>
+      ${seats.map(seat).join('')}
+    </div>`;
 }
 
-function strip() {
+const settingsPage = () => `
+  ${bar('إعدادات القعدة')}
+  ${settingsForm(ROOM_SETTINGS, session.view.settings)}
+  <div class="grow"></div>
+  ${button('back', 'تمام كده')}`;
+
+function lobbyView() {
+  const { view, isHost, showSettings } = session;
+  if (isHost && showSettings) return settingsPage();
+  const alone = view.players.length < 2;
+  const host = `
+    ${settingsSummary(view.settings)}
+    ${button('startRoom', alone ? 'لازم واحد كمان يدخل' : 'ابدأ اللعب', { disabled: alone })}
+    <p class="soft center" style="font-size:13px">خلي اللعبة مفتوحة على موبايلك طول اللعب، القعدة شغالة منه.</p>`;
+  return `
+    ${bar(isHost ? 'مستنيين الباقي' : `مستنيين ${nameOf(0)} يبدأ`, { note: `${view.players.length} في القعدة`, sound: true })}
+    ${table(view)}
+    ${button('shareRoom', `${icon('ui/share')}ابعت الكود`, { style: 'dark small' })}
+    <div class="grow"></div>
+    ${isHost ? host : ''}`;
+}
+
+function top() {
   const { players, turn, question, phase } = session.view;
-  const active = question && phase !== 'choosing' ? question.answeredBy : turn;
-  return `<div class="sp">${players
-    .map(
-      (p, i) =>
-        `<div class="${i === active ? 'on' : ''}${p.online ? '' : ' off'}">${face(p.avatar)}<span>${escapeHtml(p.name)}</span><b dir="ltr">${p.score}</b></div>`,
-    )
-    .join('')}</div>`;
+  return `<div class="top">${strip(players, question && phase !== 'choosing' ? question.answeredBy : turn)}</div>`;
+}
+
+// اللي مش عليه الدور: مين بيعمل إيه دلوقتي
+const doing = (i, title, note = '', time = '') =>
+  `<div class="doing">${avatar(session.view.players[i])}<div><h1>${title}</h1>${note ? `<p class="soft">${note}</p>` : ''}</div>${time}</div>`;
+
+// «دورك الجاي» للي عليه الدور بعد السؤال ده
+function upNext() {
+  const { players, turn, settings, question } = session.view;
+  const left = (i) => settings.questionsPerPlayer - players[i].answered - (i === turn ? 1 : 0);
+  for (let step = 1; step < players.length; step++) {
+    const i = (turn + step) % players.length;
+    if (left(i) <= 0) continue;
+    return isMe(i) && !isMe(question?.answeredBy) ? '<div class="up-next">دورك الجاي</div>' : '';
+  }
+  return '';
 }
 
 // ---------- اختيار القسم والصعوبة ----------
@@ -89,80 +108,60 @@ function choosingView() {
   const { turn, players, settings } = session.view;
   const player = players[turn];
   if (!isMe(turn)) {
-    const skip = session.isHost ? button('skipTurn', 'عدّي دوره', { style: '' }) : '';
     return `
-      <div class="who">${face(player.avatar)}<div><h2>${nameOf(turn)}</h2><p>${player.online ? 'بيختار القسم والصعوبة…' : 'نته فصل. مستنيينه يرجع.'}</p></div></div>
-      ${skip}`;
+      ${top()}
+      <div class="grow"></div>
+      <div class="thief">${avatar(player)}<h2>${player.online ? `${nameOf(turn)} بيختار القسم` : `${nameOf(turn)} نته فصل`}</h2>
+        <p class="soft">${player.online ? `السؤال ${player.answered + 1} من ${settings.questionsPerPlayer}` : 'مستنيينه يرجع.'}</p></div>
+      <div class="grow"></div>
+      ${session.isHost ? button('skipTurn', 'عدّي دوره', { style: 'plain small' }) : ''}
+      ${leave()}
+      ${upNext()}`;
   }
-  return session.category ? levelPicker() : categoryPicker(player, settings);
-}
-
-function categoryPicker(player, settings) {
-  const left = MAX_IMPOSSIBLE - player.impossibleCount;
-  const card = (c) => {
-    const impossible = c.group === 'impossible';
+  if (session.category)
     return `
-      <button data-action="roomCategory" data-category="${c.id}" style="--c:${c.color}"${impossible && left <= 0 ? ' disabled' : ''}>
-        ${categoryIcon(c.id)}<span>${c.name}${impossible ? `<small>10 نقط، والغلط −5. فاضل لك ${left}</small>` : ''}</span>
-      </button>`;
-  };
+      ${bar(getCategory(session.category).name)}
+      ${levelButtons('roomLevel', ROOM_CHOICE_POINTS)}`;
   return `
-    <div class="who">${face(player.avatar)}<div><h2>دورك!</h2><p>السؤال ${player.answered + 1} من ${settings.questionsPerPlayer}. عايز تتسأل في إيه؟</p></div></div>
-    ${GROUPS.map(
-      (g) =>
-        `<h3 class="gh">${g.title}</h3><div class="cats">${categories
-          .filter((c) => c.group === g.id)
-          .map(card)
-          .join('')}</div>`,
-    ).join('')}`;
+    ${bar('دورك!', { note: `السؤال ${player.answered + 1} من ${settings.questionsPerPlayer}، ومعاك ${player.score}`, player, back: false })}
+    ${categoryTiles(availableCategories(session.view, player), player.impossibleCount, 'roomCategory')}
+    ${leave()}`;
 }
-
-const LEVEL_HINTS = ['نقطة، باختيارات', '3 نقط بالكتابة، 2 بالاختيارات', '5 نقط بالكتابة، 4 بالاختيارات'];
-const levelPicker = () => `
-  <h3 class="gh">${getCategory(session.category).name}: صعوبته إيه؟</h3>
-  <div class="lv">${LEVELS.slice(0, IMPOSSIBLE_LEVEL)
-    .map(
-      (l, i) =>
-        `<button data-action="roomLevel" data-level="${i}" style="--c:${l.color}"><span class="big">${l.name}</span><span>${LEVEL_HINTS[i]}</span></button>`,
-    )
-    .join('')}</div>
-  ${button('roomCategory', 'غيّر القسم', { data: 'data-category=""', style: '' })}`;
 
 // ---------- السؤال ----------
 
-function card({ small = false } = {}) {
-  const { question: q, phase } = session.view;
-  const category = getCategory(q.category);
-  const level = q.level === IMPOSSIBLE_LEVEL ? '' : LEVELS[q.level].name + ': ';
-  return `
-    <div class="qc${small ? ' sm' : ''}" style="--c:${category.color}">
-      ${categoryIcon(q.category)}
-      <div class="mt"><span>${category.name}</span>${phase === 'result' ? '' : `<b>${level}${formatPoints(q.points)}</b>${clock()}`}</div>
-      <h2 class="q">${q.text}</h2>
-    </div>`;
+function roomCard({ mini = false, time = true } = {}) {
+  const { question: q } = session.view;
+  return card(q.text, {
+    category: q.category,
+    level: q.level,
+    points: q.points,
+    extra: !mini && time ? clock() : '',
+    mini,
+  });
 }
 
-const choices = (q, mine) => `
-  <div class="op">${q.choices
-    .map(
-      (c, i) =>
-        `<button data-action="roomPick" data-position="${i}" class="${c === null ? 'h' : ''}"${mine ? '' : ' disabled'}><i>${LETTERS[i]}</i><span>${c ?? ''}</span></button>`,
-    )
+const options = (q, mine) => `
+  <div class="options${mine ? '' : ' two'}">${q.choices
+    .map((c, i) => {
+      if (c === null) return mine ? '' : '<div class="gone" aria-hidden="true"></div>';
+      return mine ? `<button data-action="roomPick" data-position="${i}">${c}</button>` : `<div>${c}</div>`;
+    })
     .join('')}</div>`;
 
 const typing = (q) => `
-  <form class="room-type" data-form="roomAnswer">
+  <form class="type-box" data-form="roomAnswer">
     <input id="room-answer" data-room="draft" maxlength="60" autocomplete="off" enterkeyhint="send" value="${escapeHtml(session.draft)}" placeholder="اكتب إجابتك" aria-label="اكتب إجابتك">
-    <button class="go">ابعت (${formatPoints(q.points)})</button>
+    <button class="btn">ابعت <b dir="ltr">${signed(q.points)}</b></button>
   </form>
-  ${button('roomShowChoices', `وريني الاختيارات (${formatPoints(q.choicePoints)})`, { style: 'go alt' })}`;
+  ${button('roomShowChoices', `وريني الاختيارات <b dir="ltr">${signed(q.choicePoints)}</b>`, { style: 'plain small' })}`;
 
 function helps(q) {
   const { usedHelps } = session.view.players[session.me];
   if (q.via) return '';
   const help = (id, label, blocked) =>
     `<button data-action="roomHelp" data-help="${id}"${usedHelps[id] || blocked ? ' disabled' : ''}>${icon(`help/${id}`)}${label}</button>`;
-  return `<div class="hp room-helps">
+  return `<div class="helps">
     ${help('removeTwo', 'حذف إجابتين', !q.choices)}${help('passOn', 'لبّس صاحبك', q.doubled)}${help('double', 'الضعف', q.doubled)}
   </div>`;
 }
@@ -171,87 +170,85 @@ function passTo() {
   const others = session.view.players.map((p, i) =>
     isMe(i) || !p.online
       ? ''
-      : `<button data-action="roomPassTo" data-player="${i}">${face(p.avatar)}${escapeHtml(p.name)}</button>`,
+      : `<button data-action="roomPassTo" data-player="${i}">${avatar(p)}${escapeHtml(p.name)}</button>`,
   );
-  return `<h3 class="gh">هتلبّسها لمين؟</h3><div class="ppl">${others.join('')}</div>${button('roomHelp', 'ارجع للسؤال', { data: 'data-help=""', style: '' })}`;
+  return `${bar('هتلبّسها لمين؟')}${roomCard({ mini: true })}<div class="people">${others.join('')}</div>`;
 }
 
 function questionPhase() {
   const { question: q, turn } = session.view;
   const mine = isMe(q.answeredBy);
-  const who = mine ? 'إنت' : nameOf(q.answeredBy);
-  const notes = {
-    steal: `${who} خطف${mine ? 'ت' : ''} السؤال!`,
-    passOn: `${nameOf(turn)} لبّس السؤال لـ${mine ? 'ك' : nameOf(q.answeredBy)}!`,
-  };
-  const note = notes[q.via] ?? (q.doubled ? 'السؤال ده بالضعف!' : '');
-  const banner = note ? `<div class="note">${note}</div>` : '';
-  if (!mine) {
-    const doing = q.choices ? 'بيختار الإجابة…' : 'بيكتب الإجابة…';
-    return `${banner}${card()}${waiting(`${who} ${doing}`)}${q.choices ? choices(q, false) : ''}`;
+  if (mine && session.passing) return passTo();
+  if (mine) {
+    const notes = { steal: 'خطفت السؤال!', passOn: `${nameOf(turn)} لبّسك السؤال!` };
+    const note = notes[q.via] ?? (q.doubled ? 'السؤال ده بالضعف!' : '');
+    return `${top()}${note ? `<div class="note">${note}</div>` : ''}${roomCard()}${q.choices ? options(q, true) : typing(q)}${helps(q)}`;
   }
-  if (session.passing) return card({ small: true }) + passTo();
-  return `${banner}${card()}${q.choices ? choices(q, true) : typing(q)}${helps(q)}`;
+  const notes = { steal: 'خطف السؤال', passOn: `${nameOf(turn)} لبّسه السؤال` };
+  const removed = q.choices?.includes(null) && !q.via;
+  const note = notes[q.via] ?? (q.doubled ? 'استخدم «الضعف»' : removed ? 'استخدم «حذف إجابتين»' : '');
+  return `
+    ${top()}
+    ${doing(q.answeredBy, `${nameOf(q.answeredBy)} ${q.choices ? 'بيفكر' : 'بيكتب الإجابة'}`, note, clock())}
+    ${roomCard({ time: false })}
+    ${q.choices ? options(q, false) : ''}
+    ${upNext()}`;
 }
 
 function stealPhase() {
   const { question: q } = session.view;
   const canSteal = q.thieves.includes(session.me);
-  const penalty = LEVELS[q.level].otherPenalty;
   const claimed = q.claimed.includes(session.me);
-  const action = canSteal
-    ? `${button('roomSteal', claimed ? 'استنى…' : 'اخطف!', { style: 'go room-steal', disabled: claimed })}
-       <p class="mut">أسرع واحد ياخده. الغلط يتخصم ${formatPoints(penalty)} ويتحرم من سؤال.</p>`
-    : waiting('مستنيين حد يخطف…');
+  const title = q.reason === 'time' ? 'الوقت خلص' : isMe(q.answeredBy) ? 'إجابتك غلط' : `${nameOf(q.answeredBy)} غلط`;
   return `
-    <div class="res"><h2>${q.reason === 'time' ? 'الوقت خلص!' : `${nameOf(q.answeredBy)} غلط!`}</h2></div>
-    ${card()}${action}`;
+    ${doing(q.answeredBy, title, q.wrong ? `جاوب «${escapeHtml(q.wrong)}»` : '', clock())}
+    <h2 style="font-size:20px">${q.text}</h2>
+    ${
+      canSteal
+        ? `<div class="grab"><button data-action="roomSteal"${claimed ? ' disabled' : ''}>${claimed ? 'استنى' : 'اخطف'}</button></div>
+           <p class="center">أسرع واحد ياخده. الغلط <b dir="ltr">${signed(-LEVELS[q.level].otherPenalty)}</b> ويضيع سؤال.</p>`
+        : `<div class="grow"></div>${waiting('مستنيين حد يخطف…')}<div class="grow"></div>`
+    }`;
 }
 
 function votePhase() {
   const { question: q } = session.view;
   const mine = isMe(q.answeredBy);
   const voted = q.voted.includes(session.me);
-  const buttons = `<div class="two">${button('roomVote', 'أيوه، صح', { data: 'data-yes="1"', style: 'go yes' })}${button('roomVote', 'لا، غلط', { data: 'data-yes=""', style: 'go no' })}</div>`;
+  const buttons = `<h2 class="center">تتحسب صح؟</h2><div class="pair">${button('roomVote', 'أيوه، صح', { data: 'data-yes="1"', style: 'ok' })}${button('roomVote', 'لا، غلط', { data: 'data-yes=""', style: 'bad' })}</div>`;
   return `
-    ${card()}
-    <div class="room-compare">
-      <div><small>${mine ? 'إنت كتبت' : `${nameOf(q.answeredBy)} كتب`}</small><b>${escapeHtml(q.typed)}</b></div>
-      <div><small>الإجابة</small><b>${q.answer}</b></div>
+    ${top()}${roomCard()}
+    <div class="compare">
+      <div class="answer"><p>${mine ? 'إنت كتبت' : `${nameOf(q.answeredBy)} كتب`}</p><b>${escapeHtml(q.typed)}</b></div>
+      <div class="answer"><p>الإجابة</p><b>${q.answer}</b></div>
     </div>
-    ${mine ? waiting('الباقيين بيصوّتوا على إجابتك…') : voted ? waiting('صوتك وصل. مستنيين الباقيين…') : `<h3 class="gh">تتحسب صح؟</h3>${buttons}`}`;
+    ${mine ? waiting('الباقيين بيصوّتوا على إجابتك…') : voted ? waiting('صوتك وصل. مستنيين الباقيين…') : buttons}`;
 }
 
 function resultPhase() {
   const { question: q, players } = session.view;
-  const player = players[q.answeredBy];
-  const title = q.correct ? 'صح!' : q.reason === 'time' ? 'الوقت خلص!' : 'غلط.';
-  const change =
-    q.points > 0 ? `كسب ${formatPoints(q.points)}` : q.points < 0 ? `اتخصم ${formatPoints(-q.points)}` : 'من غير خصم';
+  const extra = [
+    q.typed && `اتكتبت: ${escapeHtml(q.typed)}`,
+    q.voteResult && `التصويت: ${q.voteResult.yes} صح، ${q.voteResult.no} غلط`,
+  ].filter(Boolean);
   return `
-    <div class="res${q.correct ? ' k' : ''}">
-      <h2>${title} ${q.comment}</h2>
-      <p>${escapeHtml(player.name)} ${change}${q.lostTurn ? ' واتحرم من سؤال' : ''}. المجموع: ${formatPoints(player.score)}.</p>
-      ${q.voteResult ? `<p>التصويت: ${q.voteResult.yes} صح، ${q.voteResult.no} غلط.</p>` : ''}
-    </div>
-    ${card({ small: true })}
-    <div class="ans"><small>الإجابة الصح</small>${q.answer}</div>
-    ${q.typed ? `<p class="mut">الإجابة اللي اتكتبت: ${escapeHtml(q.typed)}</p>` : ''}
-    <div class="row">${button('roomNext', 'كمّلوا')}</div>`;
+    ${outcome({ player: players[q.answeredBy], question: q, text: q.text, answer: q.answer, extra: extra.map((t) => `<p>${t}</p>`).join('') })}
+    ${button('roomNext', 'كمّلوا')}`;
 }
 
 const finalPhase = () => `
   ${winnersSummary()}
+  <div class="grow"></div>
   ${session.isHost ? button('startRoom', 'دور جديد بنفس الناس') : waiting(`لو عايزين دور تاني، ${nameOf(0)} يبدأه.`)}
   ${leave()}`;
 
 const PHASES = {
   lobby: lobbyView,
-  choosing: () => strip() + choosingView() + leave(),
-  question: () => strip() + questionPhase(),
-  steal: () => strip() + stealPhase(),
-  vote: () => strip() + votePhase(),
-  result: () => strip() + resultPhase(),
+  choosing: choosingView,
+  question: questionPhase,
+  steal: stealPhase,
+  vote: votePhase,
+  result: resultPhase,
   final: finalPhase,
 };
 
@@ -262,13 +259,24 @@ export function roomView() {
   return lost + PHASES[session.view.phase]();
 }
 
+export function roomTheme() {
+  const { phase, question } = session.view ?? {};
+  if (phase === 'result') return question.correct ? 'ok' : 'bad';
+  return ['steal', 'final'].includes(phase) ? 'navy' : 'light';
+}
+
 // بيتغير لما الشاشة تتغير فعلًا، عشان حركة الدخول ما تشتغلش مع كل تحديث
 export function roomKey() {
-  const { view, status, category } = session;
+  const { view, status, category, passing, showSettings } = session;
   if (!view) return `room ${status}`;
-  return ['room', view.phase, view.turn, view.question?.answeredBy, view.players[view.turn]?.answered, category].join(
-    '|',
-  );
+  return [
+    'room',
+    view.phase,
+    view.turn,
+    view.question?.answeredBy,
+    view.players[view.turn]?.answered,
+    category,
+    passing,
+    showSettings,
+  ].join('|');
 }
-export const roomCelebrates = () =>
-  session.view?.phase === 'final' || (session.view?.phase === 'result' && session.view.question.correct);

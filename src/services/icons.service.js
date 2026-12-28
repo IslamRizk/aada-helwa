@@ -1,10 +1,14 @@
 // بيحمّل ملفات assets/icons مرة واحدة في الأول، وبعدها الشاشات تستخدمها على طول
 import { CATEGORIES } from '../core/config.js';
 
+const UI = [
+  ...['back', 'menu', 'close', 'plus', 'edit', 'gear', 'share', 'dice', 'one', 'many'],
+  ...['play', 'pause', 'speak', 'sound', 'mute', 'chart', 'minus', 'restart', 'flag', 'exit'],
+];
 const ICONS = [
   ...CATEGORIES.map((c) => `categories/${c.id}`),
   ...['removeTwo', 'callFriend', 'passOn', 'double'].map((name) => `help/${name}`),
-  ...['speaker', 'play', 'pause', 'join', 'create'].map((name) => `ui/${name}`),
+  ...UI.map((name) => `ui/${name}`),
 ];
 const loaded = {};
 

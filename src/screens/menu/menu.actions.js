@@ -2,7 +2,8 @@ import { DEFAULT_QUESTIONS, IMPOSSIBLE, QUESTION_COUNTS } from '../../core/confi
 import { endGame, startGame } from '../../core/game.js';
 import { closeOverlay, openOverlay } from '../../core/navigation.js';
 import { NO_RENDER } from '../../core/render.js';
-import { currentPlayer, state } from '../../core/state.js';
+import { currentPlayer, startFresh, state } from '../../core/state.js';
+import { ask } from '../../shared/confirm.js';
 
 // «سؤال زيادة لكل واحد» بيزود العدد، فنرجّعه لرقم موجود في الإعدادات
 function resetQuestionCount() {
@@ -10,8 +11,11 @@ function resetQuestionCount() {
 }
 
 // في نص اللعبة بس. بعد ما تخلص مفيش حاجة تضيع
-const confirmed = (question) =>
-  state.screen === 'final' || !state.players.some((p) => p.history?.length) || window.confirm(question);
+function askFirst(question, run) {
+  if (state.screen === 'final' || !state.players.some((p) => p.history?.length)) return run();
+  ask(question, run);
+  return NO_RENDER;
+}
 
 export const menuActions = {
   openMenu() {
@@ -26,18 +30,17 @@ export const menuActions = {
     state.screen = 'category';
   },
   restart() {
-    if (!confirmed('دور جديد؟ النقط الحالية هتتمسح.')) return NO_RENDER;
-    resetQuestionCount();
-    startGame(state.players);
+    return askFirst({ title: 'دور جديد؟', note: 'النقط الحالية هتتمسح.', yes: 'ابدأ دور جديد' }, () => {
+      resetQuestionCount();
+      startGame(state.players);
+    });
   },
   newGame() {
-    if (!confirmed('لعبة جديدة؟ النقط الحالية هتتمسح.')) return NO_RENDER;
-    resetQuestionCount();
-    state.players = state.players.map(({ name, members, avatar }) => ({ name, members: members || '', avatar }));
-    state.screen = 'setup';
+    return askFirst({ title: 'لعبة جديدة؟', note: 'النقط والأسامي هتتمسح.', yes: 'ابدأ لعبة جديدة' }, () =>
+      startFresh(),
+    );
   },
   finishGame() {
-    if (!confirmed('تخلّصوا اللعبة دلوقتي؟')) return NO_RENDER;
-    endGame();
+    return askFirst({ title: 'تخلّصوا دلوقتي؟', note: 'هتظهر النتيجة على كده.', yes: 'خلّصوا اللعبة' }, endGame);
   },
 };

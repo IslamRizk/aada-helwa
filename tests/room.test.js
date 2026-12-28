@@ -1,7 +1,7 @@
 // اختبارات الروم: التصحيح وقواعد اللعب من كذا موبايل
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyAction, createRoom, joinRoom, publicView, tick } from '../src/room/room-game.js';
+import { applyAction, availableCategories, createRoom, joinRoom, publicView, tick } from '../src/room/room-game.js';
 import { checkAnswer } from '../src/room/answer-check.js';
 import { canBeTyped, getCategory } from '../src/questions/index.js';
 import { buildFromDisk } from '../tools/questions.js';
@@ -157,4 +157,33 @@ test('المساعدات مرة واحدة، و«لبّس صاحبك» بينق�
   tick(room, 1e9);
   assert.deepEqual(scores(room), [0, 0, -5]);
   assert.equal(room.phase, 'result');
+});
+
+test('إعدادات القعدة: عدد الخطف ومنع تكرار القسم', () => {
+  const room = createRoom('123456');
+  for (let i = 0; i < 2; i++) joinRoom(room, { key: `k${i}`, id: `p${i}`, name: `لاعب ${i}`, avatar: i });
+  const act = (player, action) => applyAction(room, player, action, 0, {});
+  assert.equal(act(1, { type: 'settings', maxSteals: 0 }), false);
+  act(0, { type: 'settings', questionsPerPlayer: 20, maxSteals: 0, noRepeatCategory: 1, code: 5 });
+  assert.deepEqual(room.settings, { questionsPerPlayer: 20, timeLimit: 60, maxSteals: 0, noRepeatCategory: 1 });
+  act(0, { type: 'start' });
+  act(0, { type: 'choose', category: 'geo', level: 0 });
+  act(0, { type: 'pick', position: room.question.order.indexOf(1) });
+  assert.equal(room.phase, 'result'); // من غير خطف
+  act(0, { type: 'next' });
+  assert.equal(act(1, { type: 'choose', category: 'geo', level: 0 }), true); // القسم يتشال من عند اللي اختاره بس
+  act(1, { type: 'pick', position: room.question.order.indexOf(0) });
+  act(1, { type: 'next' });
+  assert.equal(act(0, { type: 'choose', category: 'geo', level: 0 }), false);
+  for (const c of availableCategories(room, room.players[0])) room.players[0].usedCategories.push(c.id);
+  assert.equal(act(0, { type: 'choose', category: 'geo', level: 0 }), true); // خلصوا كلهم فرجعوا
+});
+
+test('الوش اللي جاي من موبايل تاني بيتراجع قبل ما يترسم', () => {
+  const room = createRoom('123456');
+  joinRoom(room, { key: 'a', id: 'a', name: 'أ', avatar: '5010072' });
+  joinRoom(room, { key: 'b', id: 'b', name: 'ب', avatar: '<script>' });
+  joinRoom(room, { key: 'c', id: 'c', name: 'ج', avatar: 3 });
+  assert.equal(room.players[0].avatar, '5010072');
+  for (const p of room.players) assert.match(p.avatar, /^\d{7}$/);
 });
