@@ -588,6 +588,17 @@ test('الشات: بيقف وقت السؤال، وآخر 30 رسالة بس، �
   assert.equal(applyAction(moved, 1, { type: 'chat', text: 'أهو' }, 6, {}), true);
 });
 
+test('كل واحد يغيّر شكله واسمه هو بس', () => {
+  const room = createRoom('123456');
+  for (let i = 0; i < 2; i++) joinRoom(room, { key: `k${i}`, id: `p${i}`, name: `لاعب ${i}`, avatar: i });
+  const act = (player, action) => applyAction(room, player, action, 0, {});
+  assert.equal(act(1, { type: 'profile', name: '  سوسو  ', avatar: '5010072' }), true);
+  assert.deepEqual([room.players[1].name, room.players[1].avatar, room.players[0].name], ['سوسو', '5010072', 'لاعب 0']);
+  act(1, { type: 'profile', name: '   ', avatar: '<script>' });
+  assert.equal(room.players[1].name, 'سوسو');
+  assert.match(room.players[1].avatar, /^\d{7}$/);
+});
+
 test('أسامي الفرق: صاحب القعدة بس يكتبها، وبتوصل للكل وبتفضل بعد النقل', () => {
   const { room, act } = teamGame([2, 2, 2]);
   assert.equal(act(1, 'nameTeam', { team: 0, name: 'هاك' }), false);

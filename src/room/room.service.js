@@ -107,7 +107,13 @@ function remember() {
   }
 }
 
-export const saveProfile = () => remember();
+// ولو هو جوه قعدة، الباقي يشوفوه بشكله الجديد
+export function saveProfile() {
+  const inRoom = session.view?.players[session.me];
+  if (inRoom && !profile.name.trim()) profile.name = inRoom.name;
+  remember();
+  if (inRoom) send('profile', { name: profile.name, avatar: profile.avatar });
+}
 
 // القعدة اللي كان فيها قبل ما اللعبة تتقفل، أو null
 export const savedRoom = () => (saved.code && (!saved.isHost || saved.room) ? saved : null);

@@ -588,6 +588,16 @@ const ACTIONS = {
     room.reactions = [...room.reactions, { id, by: player, kind, at: now }].slice(-6);
     return true;
   },
+  // شكله واسمه. الزرار بيظهر وهم واقفين بس، لكن لو اللعبة بدأت وهو بيغيّر بنقبلها. الاسم الفاضي يفضل القديم
+  profile(room, player, { name, avatar }) {
+    const p = room.players[player];
+    p.name =
+      String(name ?? '')
+        .trim()
+        .slice(0, 18) || p.name;
+    p.avatar = cleanAvatar(avatar);
+    return true;
+  },
   chat(room, player, { text: message }, now) {
     const clean = String(message ?? '')
       .trim()

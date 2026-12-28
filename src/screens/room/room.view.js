@@ -68,6 +68,8 @@ function table({ players, code }) {
     const angle = (i / seats.length) * 2 * Math.PI;
     const place = `left:${50 + 38 * Math.sin(angle)}%;top:${48 - 38 * Math.cos(angle)}%`;
     if (!p) return `<div class="seat soft" style="${place}"><i></i><span>فاضي</span></div>`;
+    if (p.id === profile.id)
+      return `<button class="seat" data-action="openFace" data-player="me" aria-label="غيّر شكلك واسمك" style="${place}">${avatar(p)}<u>${icon('ui/edit')}</u><span>${escapeHtml(p.name)}</span></button>`;
     return `<div class="seat${p.online ? '' : ' off'}" style="${place}">${avatar(p)}<span>${escapeHtml(p.name)}</span></div>`;
   };
   return `
@@ -110,6 +112,7 @@ function lobbyView() {
     })}
     ${teams && !isHost ? teamsBoard() : table(view)}
     ${shareButton()}
+    ${myLook()}
     <div class="grow"></div>
     ${isHost ? host : ''}`;
 }
@@ -117,6 +120,8 @@ function lobbyView() {
 // ---------- الكود ومين موجود، في أي وقت ----------
 
 const spaced = (code) => `<b dir="ltr">${code.slice(0, 3)} ${code.slice(3)}</b>`;
+const myLook = () =>
+  button('openFace', `${icon('ui/edit')}شكلي واسمي`, { data: 'data-player="me"', style: 'plain small' });
 const shareButton = () => button('shareRoom', `${icon('ui/share')}ابعت اللينك والكود`, { style: 'dark small' });
 
 const unread = () => (session.view.chat ?? []).filter((m) => m.id > session.seenChat && m.by !== profile.id).length;
@@ -136,7 +141,7 @@ function chatPage() {
     const mine = by === profile.id;
     const first = chat[i - 1]?.by !== by;
     const player = players.find((p) => p.id === by);
-    return `<div class="message${mine ? ' mine' : ''}${first ? ' first' : ''}">${first && !mine ? `${player ? avatar(player) : ''}<b>${escapeHtml(name)}</b>` : ''}<p dir="auto">${escapeHtml(text)}</p></div>`;
+    return `<div class="message${mine ? ' mine' : ''}${first ? ' first' : ''}">${first && !mine ? `${player ? avatar(player) : ''}<b>${escapeHtml(player?.name ?? name)}</b>` : ''}<p dir="auto">${escapeHtml(text)}</p></div>`;
   };
   return `
     ${bar('الشات', { note: 'بيتمسح لما القعدة تخلص' })}
@@ -368,6 +373,7 @@ const finalPhase = () => `
   ${inTeams(session.view) ? teamsSummary() : winnersSummary()}
   <div class="grow"></div>
   ${session.isHost ? button('startRoom', 'دور جديد بنفس الناس') : waiting(`لو عايزين دور تاني، ${nameOf(session.view.host)} يبدأه.`)}
+  ${myLook()}
   ${leave()}`;
 
 const PHASES = {

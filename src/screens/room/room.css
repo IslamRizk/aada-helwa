@@ -623,3 +623,22 @@ button.member {
   height: 100dvh;
   min-height: 0;
 }
+
+/* وشي أنا في الترابيزة: دوسة تغيّره */
+.seat u {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--page);
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+}
+.seat u svg {
+  width: 14px;
+  height: 14px;
+}

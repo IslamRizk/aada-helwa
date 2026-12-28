@@ -84,6 +84,8 @@ export function restoreState(screens) {
   const old = read(V5_KEY);
   const saved = read(STORAGE_KEY) ?? (old && migrateV5(old));
   if (isUsable(saved, screens)) state = { ...initialState(), ...saved };
+  // كان بيغيّر شكله في الأونلاين: نرجّعه للقعدة نفسها
+  if (state.screen === 'face' && state.faceOf === 'me') state.screen = 'room';
 }
 
 // لعبة الموبايل الواحد اللي ما خلصتش، لو سابها وفتح لينك دعوة

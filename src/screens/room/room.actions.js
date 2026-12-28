@@ -18,6 +18,7 @@ import {
   watchVisibility,
 } from '../../room/room.service.js';
 import { inTeams } from '../../room/teams.js';
+import { faceActions } from '../face/face.actions.js';
 import { syncEmojiBall } from './emoji-ball.js';
 import { watchTeamDrag } from './team-drag.js';
 import { passwordRequired } from '../../services/password.service.js';
@@ -363,6 +364,9 @@ export function startRoomSupport() {
     return;
   }
   onRoomChange((before) => {
+    // اللعبة بدأت (أو القعدة اتقفلت) وهو بيغيّر شكله
+    const editing = state.screen === 'face' && state.faceOf === 'me';
+    if (editing && (!session.view || (before && before.phase !== session.view.phase))) faceActions.closeFace();
     if (state.screen !== 'room') return;
     announce(before);
     showAway(before);
