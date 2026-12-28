@@ -522,3 +522,104 @@ button.member {
   font-size: 15px;
   font-weight: 700;
 }
+
+/* الشات */
+.code-line {
+  display: flex;
+  gap: 8px;
+  margin: -8px 0 -6px;
+}
+.code-line .room-code {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.chat-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--panel, var(--tint));
+}
+.bar .chat-button {
+  height: 48px;
+  border-radius: 50%;
+  background: var(--card);
+}
+.chat-button b {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 13px;
+  line-height: 22px;
+}
+.messages {
+  flex: 1 1 0;
+  min-height: 160px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.message {
+  --size: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-top: 4px;
+}
+.message.first {
+  padding-top: 12px;
+}
+.message > b {
+  flex: 1 0 calc(100% - 46px); /* الاسم جنب الوش، والرسالة تحتهم */
+  color: var(--soft);
+  font-size: 13px;
+}
+.message p {
+  max-width: 82%;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--card);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.message.mine {
+  justify-content: flex-end;
+}
+.message.mine p {
+  background: var(--navy);
+  color: #fff;
+}
+.chat-form {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+}
+.chat-form input {
+  flex: 1;
+  height: 56px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 17px;
+}
+.chat-form .btn {
+  width: auto;
+  min-height: 56px;
+  padding: 0 20px;
+}
+/* الشات على قد الشاشة، والرسايل هي اللي بتتحرك */
+#screen:has(.chat-form) {
+  height: 100dvh;
+  min-height: 0;
+}

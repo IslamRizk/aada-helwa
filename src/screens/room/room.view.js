@@ -1,5 +1,5 @@
 // شاشات الأونلاين. كل موبايل بيرسم نفس الحالة (session.view) بس حسب هو مين
-import { FIRST_EMOJI, LEVELS, REACTIONS, ROOM_CHOICE_POINTS } from '../../core/config.js';
+import { CHAT, FIRST_EMOJI, LEVELS, REACTIONS, ROOM_CHOICE_POINTS } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { climbed } from '../../core/stats.js';
 import { getCategory } from '../../questions/index.js';
@@ -103,7 +103,11 @@ function lobbyView() {
     ${problem ? '' : button('startRoom', alone ? 'لازم واحد كمان يدخل' : 'ابدأ اللعب', { disabled: alone })}
     <p class="soft center" style="font-size:13px">سيب اللعبة مفتوحة، القعدة شغالة من موبايلك.</p>`;
   return `
-    ${bar(isHost ? 'مستنيين الباقي' : `مستنيين ${nameOf(session.view.host)} يبدأ`, { note: `${view.players.length} في القعدة`, sound: !isHost || alone, extra: isHost && !alone ? roundButton('openRoomMenu', 'many', 'مين في القعدة') : '' })}
+    ${bar(isHost ? 'مستنيين الباقي' : `مستنيين ${nameOf(session.view.host)} يبدأ`, {
+      note: `${view.players.length} في القعدة`,
+      sound: alone,
+      extra: alone ? '' : roundButton('openRoomMenu', 'many', 'مين في القعدة') + chatButton(),
+    })}
     ${teams && !isHost ? teamsBoard() : table(view)}
     ${shareButton()}
     <div class="grow"></div>
@@ -115,8 +119,34 @@ function lobbyView() {
 const spaced = (code) => `<b dir="ltr">${code.slice(0, 3)} ${code.slice(3)}</b>`;
 const shareButton = () => button('shareRoom', `${icon('ui/share')}ابعت اللينك والكود`, { style: 'dark small' });
 
+const unread = () => (session.view.chat ?? []).filter((m) => m.id > session.seenChat && m.by !== profile.id).length;
+const chatButton = () => {
+  const n = unread();
+  return `<button class="chat-button" data-action="openChat" aria-label="الشات${n ? `، ${n} جديدة` : ''}">${icon('ui/chat')}${n ? `<b>${n > 9 ? '9+' : n}</b>` : ''}</button>`;
+};
+
 const codeLine = () =>
-  `<button class="room-code" data-action="openRoomMenu">${icon('ui/many')}<span>كود القعدة</span>${spaced(session.view.code)}<u>ادعي حد</u></button>`;
+  `<div class="code-line"><button class="room-code" data-action="openRoomMenu">${icon('ui/many')}<span>كود القعدة</span>${spaced(session.view.code)}<u>ادعي حد</u></button>${chatButton()}</div>`;
+
+// كل اللي بعت كذا رسالة ورا بعض، اسمه يظهر مرة
+function chatPage() {
+  const { chat = [], phase, players } = session.view;
+  const closed = CHAT.closedIn.includes(phase);
+  const message = ({ by, name, text }, i) => {
+    const mine = by === profile.id;
+    const first = chat[i - 1]?.by !== by;
+    const player = players.find((p) => p.id === by);
+    return `<div class="message${mine ? ' mine' : ''}${first ? ' first' : ''}">${first && !mine ? `${player ? avatar(player) : ''}<b>${escapeHtml(name)}</b>` : ''}<p dir="auto">${escapeHtml(text)}</p></div>`;
+  };
+  return `
+    ${bar('الشات', { note: 'بيتمسح لما القعدة تخلص' })}
+    <div class="messages" id="live"><!--live-->${chat.length ? chat.map(message).join('') : '<p class="soft center">لسه محدش كتب حاجة. ابدأ إنت!</p>'}<!--/live--></div>
+    ${closed ? '<p class="note">الشات بيقف وقت السؤال، ويرجع بعد الإجابة.</p>' : ''}
+    <form class="chat-form" data-form="chat">
+      <input id="chat-text" data-room="chat" maxlength="${CHAT.length}" autocomplete="off" enterkeyhint="send" value="${escapeHtml(session.chatDraft)}" placeholder="اكتب رسالة" aria-label="اكتب رسالة"${closed ? ' disabled' : ''}>
+      <button class="btn"${closed ? ' disabled' : ''}>ابعت</button>
+    </form>`;
+}
 
 function menuPage() {
   const { view } = session;
@@ -159,7 +189,7 @@ const reactions = () =>
 
 function choosingNow(player) {
   const { turn, browsing } = session.view;
-  if (player.away) return [`${nameOf(turn)} بره اللعبة`, 'لو الوقت خلص، السيستم هيتصرف.'];
+  if (player.away) return [`${nameOf(turn)} بره اللعبة`, 'لو الوقت خلص، الدور هيعدّي.'];
   if (!player.online) return [`${nameOf(turn)} نته فصل`, 'لو ما رجعش، الدور هيعدّي.'];
   if (browsing) return [`${nameOf(turn)} اختار ${getCategory(browsing).name}`, 'وبيختار الصعوبة'];
   return [`${nameOf(turn)} بيختار القسم`, `السؤال ${player.answered + 1} من ${player.quota}`];
@@ -364,12 +394,13 @@ export function roomView() {
   const silent = isSilent()
     ? `<button class="note" data-action="hearMe">دوس هنا عشان موبايلك ينبّهك لما دورك ييجي${icon('ui/sound')}</button>`
     : '';
+  if (session.showChat) return lost + chatPage();
   if (session.showMenu) return lost + menuPage();
   return lost + silent + (session.view.phase === 'lobby' ? '' : codeLine()) + PHASES[session.view.phase]();
 }
 
 export function roomTheme() {
-  if (!joined() || session.showMenu) return 'light';
+  if (!joined() || session.showMenu || session.showChat) return 'light';
   const { phase, question } = session.view;
   // اتلبّس لي: الشاشة تفضل حمرا لحد ما أجاوب
   if (phase === 'reveal' || (phase === 'question' && question.via === 'passOn' && isMe(question.answeredBy)))
@@ -380,7 +411,7 @@ export function roomTheme() {
 
 // بيتغير لما الشاشة تتغير فعلًا، عشان حركة الدخول ما تشتغلش مع كل تحديث
 export function roomKey() {
-  const { view, status, category, passing, showSettings, showMenu } = session;
+  const { view, status, category, passing, showSettings, showMenu, showChat } = session;
   if (!joined()) return `room ${status}`;
   return [
     'room',
@@ -392,5 +423,6 @@ export function roomKey() {
     passing,
     showSettings,
     showMenu,
+    showChat,
   ].join('|');
 }

@@ -1,4 +1,4 @@
-import { FIRST_EMOJI, IMPOSSIBLE, LAST_SECONDS, LEVELS, REACTIONS, ROOM_SECONDS } from '../../core/config.js';
+import { CHAT, FIRST_EMOJI, IMPOSSIBLE, LAST_SECONDS, LEVELS, REACTIONS, ROOM_SECONDS } from '../../core/config.js';
 import { inviteIn } from '../../core/navigation.js';
 import { KEEP_SCROLL, NO_RENDER, render, showClock } from '../../core/render.js';
 import { leaveRoomScreen, openInvitedRoom, saveState, state } from '../../core/state.js';
@@ -54,7 +54,8 @@ export const roomActions = {
   // خطوة واحدة: من اختيار جوه الدور، وبعدها الخروج من الروم، وبعدها شاشة البداية
   backInRoom() {
     if (session.status === 'entry') return roomActions.exitRoomScreen();
-    if (session.showMenu) session.showMenu = false;
+    if (session.showChat) session.showChat = false;
+    else if (session.showMenu) session.showMenu = false;
     else if (session.showSettings) session.showSettings = false;
     else if (session.showTeams) session.showTeams = false;
     else if (session.passing) session.passing = false;
@@ -64,6 +65,10 @@ export const roomActions = {
     } else return roomActions.leaveRoom();
   },
   hearMe: () => playSound('turn'),
+  openChat() {
+    session.showChat = true;
+    session.seenChat = session.view.chat?.at(-1)?.id ?? 0;
+  },
   openRoomMenu() {
     session.showMenu = true;
   },
@@ -195,9 +200,22 @@ export function submitRoomAnswer() {
   if (answer) send('type', { answer });
 }
 
+// الخانة مش بتترسم تاني، فبنفضيها بإيدينا
+let chatSentAt = 0;
+export function submitChat() {
+  const input = byId('chat-text');
+  const text = input.value.trim();
+  if (!text || Date.now() - chatSentAt < CHAT.every || CHAT.closedIn.includes(session.view.phase)) return;
+  chatSentAt = Date.now();
+  input.value = '';
+  session.chatDraft = '';
+  send('chat', { text });
+}
+
 export function roomInput({ room: field, team }, value) {
   if (field === 'name') profile.name = value;
   else if (field === 'code') session.code = value;
+  else if (field === 'chat') session.chatDraft = value;
   else if (field === 'teamName') send('nameTeam', { team: Number(team), name: value });
   else if (field === 'draft') {
     session.draft = value;
@@ -348,6 +366,10 @@ export function startRoomSupport() {
     if (state.screen !== 'room') return;
     announce(before);
     showAway(before);
+    if (before && !session.showChat && session.view) {
+      const last = session.view.chat?.at(-1);
+      if (last && last.id !== before.chat?.at(-1)?.id && last.by !== profile.id) playSound('message');
+    }
     showNewHost(before);
     if (before?.question?.via !== session.view?.question?.via) showDanger(before);
     render({ scrollToTop: false });

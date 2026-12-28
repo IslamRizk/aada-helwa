@@ -22,7 +22,10 @@ let lastShape = '';
 // الشاشة من غير اللي بيتغير لوحده: الكلام اللي بيتكتب، والعدّاد. لو الباقي زي ما هو ما نرسمهاش تاني،
 // عشان الشاشة ما تترعشش مع كل رد فعل، والكيبورد ما يتقطعش
 const shapeOf = (html) =>
-  html.replace(/(<input[^>]*?) value="[^"]*"/g, '$1').replace(/(<time id="room-time">)\d*/g, '$1');
+  html
+    .replace(/(<input[^>]*?) value="[^"]*"/g, '$1')
+    .replace(LIVE, '')
+    .replace(/(<time id="room-time">)\d*/g, '$1');
 
 // بيتغير لما الشاشة أو السؤال أو اللي بيجاوب يتغير، عشان نعرف نشغّل حركة الدخول
 function viewKey() {
@@ -32,6 +35,18 @@ function viewKey() {
   const parts = [state.screen, state.turn];
   if (q) parts.push(q.category, q.level, q.index, q.answeredBy, q.askedToSteal.length);
   return parts.join('|');
+}
+
+// الجزء اللي بين العلامتين بيتغير لوحده (رسايل الشات)، من غير ما الخانة اللي بيتكتب فيها تترسم تاني
+const LIVE = /<!--live-->([\s\S]*?)<!--\/live-->/;
+function updateLive(html) {
+  const live = byId('live');
+  const content = html.match(LIVE)?.[1];
+  if (!live || content === undefined) return;
+  if (live.dataset.shown === content) return; // عشان اللي طالع يقرا القديم ما ينزلش
+  live.innerHTML = content;
+  live.dataset.shown = content;
+  live.scrollTop = live.scrollHeight;
 }
 
 export function render({ scrollToTop = true } = {}) {
@@ -46,6 +61,7 @@ export function render({ scrollToTop = true } = {}) {
   const shape = shapeOf(html);
   if (!keepSame || isNewView || shape !== lastShape)
     replaceContent(screen, html + (html.includes('class="winner"') && isNewView ? confetti() : ''));
+  updateLive(html);
   document.body.dataset.theme = themeName;
   document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[themeName];
   lastShape = shape;

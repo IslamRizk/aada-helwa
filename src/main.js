@@ -8,7 +8,7 @@ import { SCREENS } from './screens/index.js';
 import { faceOwner } from './screens/face/face.actions.js';
 import { submitPassword } from './screens/password/password.actions.js';
 import { askToResume } from './screens/resume/resume.actions.js';
-import { roomInput, startRoomSupport, submitRoomAnswer } from './screens/room/room.actions.js';
+import { roomInput, startRoomSupport, submitChat, submitRoomAnswer } from './screens/room/room.actions.js';
 import { nextName } from './screens/setup/setup.actions.js';
 import { loadIcons } from './services/icons.service.js';
 import { wakeSound } from './services/sound.service.js';
@@ -29,6 +29,7 @@ document.addEventListener('click', wakeSound, { capture: true });
 document.addEventListener('submit', (event) => {
   event.preventDefault();
   if (event.target.dataset.form === 'roomAnswer') submitRoomAnswer();
+  else if (event.target.dataset.form === 'chat') submitChat();
   else submitPassword();
 });
 

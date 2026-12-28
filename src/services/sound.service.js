@@ -51,6 +51,10 @@ const SOUNDS = {
     tone(700, 0, 0.14, { type: 'square', volume: 0.12 });
     tone(470, 0.16, 0.3, { type: 'square', volume: 0.12 });
   },
+  message() {
+    tone(880, 0, 0.1, { type: 'sine', volume: 0.14 });
+    tone(1320, 0.09, 0.14, { type: 'sine', volume: 0.14 });
+  },
   // دورك جه
   turn() {
     [784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.16, i === 3 ? 0.5 : 0.15, { volume: 0.3 }));
@@ -67,6 +71,7 @@ const VIBRATION = {
   help: 30,
   danger: [400, 100, 400, 100, 600],
   tick: 40,
+  message: 25,
   away: [80, 60, 80],
   turn: [350, 120, 350],
   timeUp: [120, 60, 120, 60, 400],

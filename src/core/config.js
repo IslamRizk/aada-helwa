@@ -110,6 +110,9 @@ export const ROOM_SECONDS = {
 export const ANTI_CHEAT = { off: 0, notify: 1, lose: 2 };
 export const AWAY_GRACE = 5;
 
+// الشات: بيقف وقت السؤال عشان محدش يبعت الإجابة فيه
+export const CHAT = { length: 80, keep: 30, every: 1000, closedIn: ['question', 'reveal', 'steal', 'vote'] };
+
 // ردود الفعل اللي بتطير على شاشة الكل. اللي بيتبعت رقمها، فالجديد في الآخر
 const EMOJIS = ['😂', '👏', '🔥', '😱', '💔', '😡', '🤡', '👑', '😴'];
 const WORDS = ['هههه', 'برافو', 'يا ساتر', 'بسرعة', 'يلا البس'];

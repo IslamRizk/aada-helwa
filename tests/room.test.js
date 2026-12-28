@@ -247,6 +247,11 @@ test('وقت اختيار القسم: السيستم يختار سهل، وال�
   assert.equal(room.turn, 1);
   tick(room, 50000);
   assert.deepEqual([room.turn, room.phase, room.players[1].answered], [2, 'choosing', 1]);
+  // بره اللعبة وقت الاختيار: دوره يعدّي، والسيستم ما يختارش لحد مش موجود
+  const other = newGame();
+  other.act(0, 'away', { at: 1 }, 1000);
+  tick(other.room, 30000);
+  assert.deepEqual([other.room.turn, other.room.phase], [1, 'choosing']);
   // فصل في نص اختياره، وبعدها رجع
   setOnline(room, 2, false, 51000);
   assert.equal(room.deadline, 61000);
@@ -551,6 +556,36 @@ test('منع الغش: رسالة الخروج ما وصلتش، واللي كا
   skipTime(room, 60000);
   act(0, 'back', { at: 2, seconds: 60 }, 61000);
   assert.equal(room.question.reason, 'away');
+});
+
+test('الشات: بيقف وقت السؤال، وآخر 30 رسالة بس، وبيفضل بعد نقل القعدة', () => {
+  const game = newGame();
+  const { room, act } = game;
+  assert.equal(act(1, 'chat', { text: '  مساء الخير  ' }, 1000), true);
+  assert.equal(act(1, 'chat', { text: 'بسرعة' }, 1500), false); // من غير إغراق
+  assert.equal(act(2, 'chat', { text: '   ' }, 1500), false);
+  act(2, 'chat', { text: 'م'.repeat(500) }, 1500);
+  assert.deepEqual(
+    room.chat.map((m) => [m.by, m.name, m.text.length]),
+    [
+      ['p1', 'لاعب 1', 10],
+      ['p2', 'لاعب 2', 80],
+    ],
+  );
+  typedQuestion(game);
+  assert.equal(act(1, 'chat', { text: 'الإجابة القاهرة' }, 9000), false);
+  act(0, 'type', { answer: 'Cairo' });
+  assert.equal(room.phase, 'vote');
+  assert.equal(act(1, 'chat', { text: 'صح' }, 9000), false);
+  act(1, 'vote', { yes: true });
+  act(2, 'vote', { yes: true });
+  for (let i = 0; i < 40; i++) act(1, 'chat', { text: `رسالة ${i}` }, 10000 + i * 2000);
+  assert.equal(room.chat.length, 30);
+  assert.equal(room.chat.at(-1).id, 42);
+  const sent = JSON.parse(JSON.stringify({ ...publicView(room, 0), backup: backupOf(room) }));
+  const moved = takeOver(sent, 1, 5);
+  assert.deepEqual(moved.chat, room.chat);
+  assert.equal(applyAction(moved, 1, { type: 'chat', text: 'أهو' }, 6, {}), true);
 });
 
 test('أسامي الفرق: صاحب القعدة بس يكتبها، وبتوصل للكل وبتفضل بعد النقل', () => {

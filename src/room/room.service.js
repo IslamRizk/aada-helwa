@@ -52,6 +52,9 @@ export const session = {
   showSettings: false, // صاحب القعدة فاتح الإعدادات
   showTeams: false, // أو تقسيم الفرق
   showMenu: false, // الكود ومين في القعدة
+  showChat: false,
+  chatDraft: '',
+  seenChat: 0, // آخر رسالة اتقرت
   held: -1, // اللاعب اللي داس عليه عشان يحطه في فرقة
 };
 
@@ -133,7 +136,11 @@ function showView(view) {
   }
   session.view = view;
   session.me = view.players.findIndex((p) => p.id === profile.id);
-  if (!sameMoment && needsMe()) session.showMenu = false;
+  if (!sameMoment && needsMe()) session.showMenu = session.showChat = false;
+  // السؤال نزل: الكل يتفرج عليه
+  if (!sameMoment && view.phase === 'question') session.showChat = false;
+  if (!before) session.seenChat = view.chat?.at(-1)?.id ?? 0; // اللي اتكتب قبل ما أدخل
+  if (session.showChat) session.seenChat = view.chat?.at(-1)?.id ?? 0;
   session.status = 'ready';
   deadline = view.remaining ? Date.now() + view.remaining : 0;
   setRoomPlayers(view.players);
@@ -405,6 +412,9 @@ function reset({ remove }) {
     showSettings: false,
     showTeams: false,
     showMenu: false,
+    showChat: false,
+    chatDraft: '',
+    seenChat: 0,
     held: -1,
     status: 'entry',
     view: null,

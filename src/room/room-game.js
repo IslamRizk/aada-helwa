@@ -3,6 +3,7 @@
 import {
   ANTI_CHEAT,
   AWAY_GRACE,
+  CHAT,
   COMFORT,
   HARD,
   IMPOSSIBLE,
@@ -72,6 +73,7 @@ export const createRoom = (code) => ({
   question: null,
   deadline: 0,
   browsing: '', // القسم اللي صاحب الدور داس عليه ولسه بيختار الصعوبة
+  chat: [], // آخر الرسايل: { id, by, name, text }، وby هو id اللاعب. بتتمسح مع القعدة
   reactions: [], // آخر كام رد فعل: { id, by, kind }
 });
 
@@ -183,10 +185,10 @@ function startChoosing(room, now) {
   hurryAbsent(room, now);
 }
 
-// وقت الاختيار خلص: القسم اللي كان داس عليه أو أي قسم، ومستوى سهل. والفاصل دوره يعدّي
+// وقت الاختيار خلص: القسم اللي كان داس عليه أو أي قسم، ومستوى سهل. واللي مش موجود دوره يعدّي
 function chooseForHim(room, now, used) {
   const player = owner(room);
-  if (!player.online) {
+  if (!player.online || player.away) {
     player.answered++;
     nextTurn(room, now);
     return;
@@ -586,6 +588,17 @@ const ACTIONS = {
     room.reactions = [...room.reactions, { id, by: player, kind, at: now }].slice(-6);
     return true;
   },
+  chat(room, player, { text: message }, now) {
+    const clean = String(message ?? '')
+      .trim()
+      .slice(0, CHAT.length);
+    const { id: by, name, chatAt } = room.players[player];
+    if (!clean || CHAT.closedIn.includes(room.phase) || (chatAt && now - chatAt < CHAT.every)) return false;
+    room.players[player].chatAt = now;
+    const id = (room.chat.at(-1)?.id ?? 0) + 1;
+    room.chat = [...room.chat, { id, by, name, text: clean }].slice(-CHAT.keep);
+    return true;
+  },
   showChoices(room, player) {
     const q = room.question;
     if (room.phase !== 'question' || player !== q.answeredBy || q.showChoices) return false;
@@ -729,6 +742,7 @@ export function publicView(room, now) {
     turn: room.turn,
     browsing: room.browsing ?? '',
     reactions: room.reactions ?? [],
+    chat: room.chat,
     settings: room.settings,
     teamNames: room.teamNames,
     leftScores: room.leftScores,
@@ -830,10 +844,11 @@ export function takeOver({ backup, ...packed }, host, now) {
     turn: view.turn,
     settings: { ...createRoom('').settings, ...view.settings },
     leftScores: view.leftScores ?? {},
+    chat: view.chat ?? [],
     teamNames: view.teamNames ?? createRoom('').teamNames,
     host,
     epoch: view.epoch + 1,
-    players: view.players.map((p, i) => ({ ...p, key: keys[i], online: p.online && i !== view.host })),
+    players: view.players.map((p, i) => ({ ...p, chatAt: 0, key: keys[i], online: p.online && i !== view.host })),
   };
   // وقت جديد للمرحلة اللي وقفوا عندها، عشان محدش يتظلم
   const seconds = { ...ROOM_SECONDS, question: room.settings.timeLimit, choosing: room.settings.chooseTime }[

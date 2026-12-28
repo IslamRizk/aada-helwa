@@ -1,6 +1,6 @@
 // بيحفظ اللعبة على الموبايل عشان تشتغل من غير نت.
 // السطرين دول بيتكتبوا لوحدهم بالأمر: npm run release. ما تعدلهمش بالإيد
-const VERSION = 'f85b7e554f';
+const VERSION = 'b7d41e5aa5';
 const FILES = [
   './',
   'index.html',
@@ -31,6 +31,7 @@ const FILES = [
   'assets/icons/help/removeTwo.svg',
   'assets/icons/ui/back.svg',
   'assets/icons/ui/chart.svg',
+  'assets/icons/ui/chat.svg',
   'assets/icons/ui/close.svg',
   'assets/icons/ui/crown.svg',
   'assets/icons/ui/dice.svg',

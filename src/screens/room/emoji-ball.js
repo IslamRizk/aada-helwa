@@ -13,8 +13,17 @@ let place = null; // { x, y } بعد السحب
 
 // اللي عليه السؤال أو بيختار ما يظهرش له، عشان ما يغطيش على الأزرار
 function wanted() {
-  const { view, me, showMenu, showSettings, showTeams, status } = session;
-  if (state.screen !== 'room' || status === 'entry' || !view || me < 0 || showMenu || showSettings || showTeams)
+  const { view, me, showMenu, showChat, showSettings, showTeams, status } = session;
+  if (
+    state.screen !== 'room' ||
+    status === 'entry' ||
+    !view ||
+    me < 0 ||
+    showMenu ||
+    showChat ||
+    showSettings ||
+    showTeams
+  )
     return false;
   if (view.phase === 'choosing') return view.turn !== me;
   if (view.phase === 'question') return view.question.answeredBy !== me;
