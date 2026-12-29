@@ -1,4 +1,6 @@
 // اختبارات الروم: التصحيح وقواعد اللعب من كذا موبايل
+import { isPhotoText, receivePhoto } from '../src/services/photos.service.js';
+import { PEOPLE, cleanAvatar, face, presetAvatar } from '../src/shared/avatars.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -209,8 +211,9 @@ test('الوش اللي جاي من موبايل تاني بيتراجع قبل 
   joinRoom(room, { key: 'a', id: 'a', name: 'أ', avatar: '5010072' });
   joinRoom(room, { key: 'b', id: 'b', name: 'ب', avatar: '<script>' });
   joinRoom(room, { key: 'c', id: 'c', name: 'ج', avatar: 3 });
-  assert.equal(room.players[0].avatar, '5010072');
-  for (const p of room.players) assert.match(p.avatar, /^\d{7}$/);
+  // الوش المرسوم القديم بيتحول لشخصية، والحجاب يفضل حجاب
+  assert.ok(['p01', 'p09', 'p24', 'p25'].includes(room.players[0].avatar.slice(0, 3)));
+  for (const p of room.players) assert.match(p.avatar, /^p\d\d[0-4]$/);
 });
 
 test('اللي بيتفرج: القسم اللي اتداس عليه، وبيكتب، وردود الفعل', () => {
@@ -592,11 +595,14 @@ test('كل واحد يغيّر شكله واسمه هو بس', () => {
   const room = createRoom('123456');
   for (let i = 0; i < 2; i++) joinRoom(room, { key: `k${i}`, id: `p${i}`, name: `لاعب ${i}`, avatar: i });
   const act = (player, action) => applyAction(room, player, action, 0, {});
-  assert.equal(act(1, { type: 'profile', name: '  سوسو  ', avatar: '5010072' }), true);
-  assert.deepEqual([room.players[1].name, room.players[1].avatar, room.players[0].name], ['سوسو', '5010072', 'لاعب 0']);
+  assert.equal(act(1, { type: 'profile', name: '  سوسو  ', avatar: 's0123456789ab' }), true);
+  assert.deepEqual(
+    [room.players[1].name, room.players[1].avatar, room.players[0].name],
+    ['سوسو', 's0123456789ab', 'لاعب 0'],
+  );
   act(1, { type: 'profile', name: '   ', avatar: '<script>' });
   assert.equal(room.players[1].name, 'سوسو');
-  assert.match(room.players[1].avatar, /^\d{7}$/);
+  assert.match(room.players[1].avatar, /^p\d{3}$/);
 });
 
 test('أقسام القعدة: صاحبها بس يختارها، والكل بيلعب فيها، وبتفضل بعد النقل', () => {
@@ -671,4 +677,14 @@ test('صاحب القعدة فصل: موبايل تاني يكمّل من نفس
   joinRoom(moved, { key: 'k0', id: 'p0', name: 'رجع', avatar: 0 });
   assert.equal(moved.players.length, 3);
   assert.deepEqual([moved.players[0].name, moved.players[0].online, moved.players[0].score], ['رجع', true, 3]);
+});
+
+test('صورة اللاعب: أي نص مش صورة بيترفض، والشكل الغلط بيتحول لشخصية', () => {
+  assert.equal(isPhotoText('jpeg:/9j/4AAQSkZJRg=='), true);
+  for (const bad of ['', 'jpeg:', 'svg:PHN2Zz4=', 'jpeg:"onerror=alert(1)', `jpeg:${'A'.repeat(20000)}`, null])
+    assert.equal(isPhotoText(bad), false);
+  assert.equal(receivePhoto('0123456789ab', 'jpeg:<script>'), false);
+  assert.match(face('s0123456789ab'), /src="assets\/people\/none\.svg"/); // لسه ما وصلتش
+  for (const bad of ['s"onerror', 'p990', 'p017', 's01', undefined]) assert.match(cleanAvatar(bad), /^p\d{3}$/);
+  for (let i = 0; i < PEOPLE; i++) assert.equal(cleanAvatar(presetAvatar(i)), presetAvatar(i));
 });

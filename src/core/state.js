@@ -92,6 +92,7 @@ export function restoreState(screens) {
   const saved = read(STORAGE_KEY) ?? (old && migrateV5(old));
   if (isUsable(saved, screens)) state = { ...initialState(), questionsVersion: 1, ...saved };
   if (state.questionsVersion !== QUESTIONS_VERSION) newQuestions();
+  state.photoProblem = '';
   // كان بيغيّر شكله في الأونلاين: نرجّعه للقعدة نفسها
   if (state.screen === 'face' && state.faceOf === 'me') state.screen = 'room';
 }

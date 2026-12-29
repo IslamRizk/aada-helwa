@@ -583,7 +583,7 @@ const ACTIONS = {
   browse(room, player, { category, group }) {
     if (room.phase !== 'choosing' || player !== room.turn) return false;
     room.browsing = getCategory(category) ? category : '';
-    if (GROUPS.some((g) => g.id === group)) room.browsingGroup = group;
+    if (group !== undefined) room.browsingGroup = GROUPS.some((g) => g.id === group) ? group : '';
     return true;
   },
   typing(room, player) {

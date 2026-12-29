@@ -6,7 +6,7 @@ import { watchPhoneBack } from './core/navigation.js';
 import { loadQuestions } from './questions/index.js';
 import { ACTIONS } from './screens/actions.js';
 import { SCREENS } from './screens/index.js';
-import { faceOwner } from './screens/face/face.actions.js';
+import { faceOwner, takePhoto } from './screens/face/face.actions.js';
 import { submitPassword } from './screens/password/password.actions.js';
 import { askToResume } from './screens/resume/resume.actions.js';
 import { roomInput, startRoomSupport, submitChat, submitRoomAnswer } from './screens/room/room.actions.js';
@@ -45,6 +45,15 @@ document.addEventListener('input', ({ target }) => {
   else if (name) state.players[name].name = target.value;
   else if (faceName !== undefined) faceOwner().name = target.value;
   saveState();
+});
+
+// صورة جديدة من الكاميرا أو من الصور. الخانة بتفضى عشان لو اختار نفس الصورة تاني
+document.addEventListener('change', async ({ target }) => {
+  if (target.dataset?.photo === undefined || !target.files?.[0]) return;
+  const [file] = target.files;
+  target.value = '';
+  await takePhoto(file);
+  render({ scrollToTop: false });
 });
 
 document.addEventListener('keydown', (event) => {
