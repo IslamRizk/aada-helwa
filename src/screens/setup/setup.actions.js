@@ -2,7 +2,6 @@ import { MAX_PLAYERS } from '../../core/config.js';
 import { startGame } from '../../core/game.js';
 import { KEEP_SCROLL, NO_RENDER, render } from '../../core/render.js';
 import { emptyPlayer, startFresh, state } from '../../core/state.js';
-import { passwordRequired } from '../../services/password.service.js';
 
 const namedPlayers = () => state.players.filter((p) => p.name.trim());
 const focusPlayer = (i) => document.getElementById(`player-${i}`)?.focus();
@@ -43,8 +42,8 @@ export const setupActions = {
       return NO_RENDER;
     }
     state.passwordFor = '';
-    if (passwordRequired()) state.screen = 'password';
-    else startWithNamedPlayers();
+    state.topicsFrom = 'setup';
+    state.screen = 'topics';
   },
 };
 

@@ -599,6 +599,26 @@ test('كل واحد يغيّر شكله واسمه هو بس', () => {
   assert.match(room.players[1].avatar, /^\d{7}$/);
 });
 
+test('أقسام القعدة: صاحبها بس يختارها، والكل بيلعب فيها، وبتفضل بعد النقل', () => {
+  const room = createRoom('123456');
+  for (let i = 0; i < 2; i++) joinRoom(room, { key: `k${i}`, id: `p${i}`, name: `لاعب ${i}`, avatar: i });
+  const act = (player, action, now = 0) => applyAction(room, player, action, now, {});
+  assert.equal(act(1, { type: 'topics', list: ['geo'] }), false);
+  act(0, { type: 'topics', list: ['imp'] });
+  assert.equal(act(0, { type: 'start' }), false); // لازم قسم عادي واحد على الأقل
+  act(0, { type: 'topics', list: ['wcup', 'geo', 'مش موجود'] });
+  assert.deepEqual(room.categories, ['wcup', 'geo']);
+  act(0, { type: 'start' });
+  assert.equal(act(0, { type: 'topics', list: ['sci'] }), false); // في نص اللعب
+  assert.equal(act(0, { type: 'choose', category: 'sci', level: 0 }), false);
+  act(0, { type: 'browse', category: '', group: 'football' });
+  assert.equal(publicView(room, 0).browsingGroup, 'football');
+  tick(room, 30000);
+  assert.ok(['wcup', 'geo'].includes(room.question.category));
+  const sent = JSON.parse(JSON.stringify({ ...publicView(room, 0), backup: backupOf(room) }));
+  assert.deepEqual(takeOver(sent, 1, 5).categories, ['wcup', 'geo']);
+});
+
 test('أسامي الفرق: صاحب القعدة بس يكتبها، وبتوصل للكل وبتفضل بعد النقل', () => {
   const { room, act } = teamGame([2, 2, 2]);
   assert.equal(act(1, 'nameTeam', { team: 0, name: 'هاك' }), false);

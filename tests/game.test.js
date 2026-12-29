@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import {
   answerQuestion,
+  availableCategories,
   drawQuestion,
   goToNextTurn,
   passQuestionTo,
@@ -13,6 +14,9 @@ import {
 import { migrateV5 } from '../src/core/migrate.js';
 import { climbed, leaders } from '../src/core/stats.js';
 import { state } from '../src/core/state.js';
+import { CATEGORIES, GROUPS, PRESETS } from '../src/core/config.js';
+import { getCategory } from '../src/questions/index.js';
+import { normalCount, presetTopics, topicsSummary } from '../src/questions/topics.js';
 import { buildFromDisk } from '../tools/questions.js';
 
 buildFromDisk();
@@ -98,16 +102,6 @@ test('الضعف بيضاعف المكسب بس', () => {
   assert.equal(scores()[0], 5);
 });
 
-test('السؤال ما بيتكررش لحد ما المستوى يخلص', () => {
-  state.usedQuestions = {};
-  const seen = new Set();
-  for (let i = 0; i < 100; i++) {
-    drawQuestion('geo', EASY);
-    seen.add(state.question.index);
-  }
-  assert.equal(seen.size, 100);
-});
-
 test('كل لاعب يخلّص أسئلته ورا بعض، وبعدها النتيجة', () => {
   const turns = [];
   while (state.screen !== 'final') {
@@ -145,4 +139,45 @@ test('التاج: صاحب أعلى نقط، والمتعادلين كلهم، �
   assert.deepEqual(leaders([5, 5, 1]), [true, true, false]);
   assert.deepEqual(leaders([0, 0]), [false, false]);
   assert.deepEqual(leaders([-1, 0]), [false, true]);
+});
+
+test('اختيار الأقسام: اللي اتختار بس بيظهر، والمستحيل بيمشي عليه', () => {
+  state.categories = ['geo', 'quran', 'imp'];
+  assert.deepEqual(
+    availableCategories().map((c) => c.id),
+    ['quran', 'geo', 'imp'],
+  );
+  const { topics } = getCategory('imp');
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    drawQuestion('imp', IMPOSSIBLE);
+    seen.add(topics[state.question.index]);
+  }
+  assert.deepEqual([...seen].sort(), ['info', 'islamic']);
+  state.categories = null;
+});
+
+test('السؤال ما بيتكررش لحد ما أسئلة القسم تخلص', () => {
+  state.usedQuestions = {};
+  const total = getCategory('geo').questions[EASY].length;
+  const seen = new Set();
+  for (let i = 0; i < total; i++) {
+    drawQuestion('geo', EASY);
+    seen.add(state.question.index);
+  }
+  assert.equal(seen.size, total);
+  const last = state.question.index;
+  drawQuestion('geo', EASY);
+  assert.notEqual(state.question.index, last);
+});
+
+test('كل اختيار جاهز فيه أقسام، وكل قسم رئيسي ليه أقسام فرعية', () => {
+  for (const p of PRESETS) assert.ok(normalCount(presetTopics(p)) > 5, p.id);
+  for (const g of GROUPS)
+    assert.ok(
+      CATEGORIES.some((c) => c.group === g.id),
+      g.id,
+    );
+  assert.equal(topicsSummary(null), 'كل الأقسام');
+  assert.equal(topicsSummary(presetTopics(PRESETS[1])), PRESETS[1].name);
 });

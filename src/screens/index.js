@@ -16,6 +16,7 @@ import { roomKey, roomTheme, roomView } from './room/room.view.js';
 import { scoreboardView } from './scoreboard/scoreboard.view.js';
 import { settingsView } from './settings/settings.view.js';
 import { stealView } from './steal/steal.view.js';
+import { topicsView } from './topics/topics.view.js';
 import { state } from '../core/state.js';
 
 // view: دالة بترجع HTML الشاشة
@@ -25,6 +26,7 @@ export const SCREENS = {
   resume: { view: resumeView, theme: 'navy' },
   setup: { view: setupView },
   settings: { view: settingsView },
+  topics: { view: topicsView },
   face: { view: faceView },
   password: { view: passwordView },
   category: { view: categoryView },

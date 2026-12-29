@@ -5,6 +5,7 @@ import {
   AWAY_GRACE,
   CHAT,
   COMFORT,
+  GROUPS,
   HARD,
   IMPOSSIBLE,
   IMPOSSIBLE_LEVEL,
@@ -18,7 +19,8 @@ import {
   ROOM_TEAMS,
   TEAM_NAME_LENGTH,
 } from '../core/config.js';
-import { acceptedAnswers, canBeTyped, categories, getCategory } from '../questions/index.js';
+import { acceptedAnswers, canBeTyped, getCategory } from '../questions/index.js';
+import { chosenCategories, cleanTopics, nextQuestion, normalCount } from '../questions/topics.js';
 import { cleanAvatar } from '../shared/avatars.js';
 import { checkAnswer } from './answer-check.js';
 import {
@@ -72,6 +74,8 @@ export const createRoom = (code) => ({
   lastInTeam: {}, // آخر واحد لعب من كل فرقة
   question: null,
   deadline: 0,
+  categories: null, // الأقسام المختارة، و null يعني كله
+  browsingGroup: '', // القسم الرئيسي المفتوح عند صاحب الدور
   browsing: '', // القسم اللي صاحب الدور داس عليه ولسه بيختار الصعوبة
   chat: [], // آخر الرسايل: { id, by, name, text }، وby هو id اللاعب. بتتمسح مع القعدة
   reactions: [], // آخر كام رد فعل: { id, by, kind }
@@ -154,12 +158,13 @@ export function pointsFor(q) {
 // ---------- الدور ----------
 
 // الأقسام اللي اللاعب يقدر يختارها. لو منع التكرار مفتوح وخلصوا كلهم، يرجعوا من الأول
-export function availableCategories({ settings }, player) {
-  if (!settings.noRepeatCategory) return categories;
-  const left = categories.filter(
+export function availableCategories({ settings, categories: chosen }, player) {
+  const all = chosenCategories(chosen);
+  if (!settings.noRepeatCategory) return all;
+  const left = all.filter(
     (c) => !player.usedCategories.includes(c.id) && !(c.id === IMPOSSIBLE && player.impossibleCount >= MAX_IMPOSSIBLE),
   );
-  return left.length ? left : categories;
+  return left.length ? left : all;
 }
 
 function startGame(room, now) {
@@ -197,7 +202,7 @@ function chooseForHim(room, now, used) {
   let list = easy(availableCategories(room, player));
   if (!list.length) {
     player.usedCategories = [];
-    list = easy(categories);
+    list = easy(chosenCategories(room.categories));
   }
   const category = (list.find((c) => c.id === room.browsing) ?? pick(list)).id;
   player.usedCategories.push(category);
@@ -212,6 +217,7 @@ function nextTurn(room, now) {
 function giveTurnTo(room, next, now) {
   room.question = null;
   room.browsing = '';
+  room.browsingGroup = '';
   room.deadline = 0;
   if (next < 0) {
     room.phase = 'final';
@@ -224,11 +230,9 @@ function giveTurnTo(room, next, now) {
 
 function drawQuestion(room, category, level, used, now) {
   const key = category + level;
-  const total = getCategory(category).questions[level].length;
-  let seen = [...new Set([...(used[key] || []), ...(room.asked[key] || [])])];
-  if (seen.length >= total) seen = seen.slice(-1);
-  const index = pick([...Array(total).keys()].filter((i) => !seen.includes(i)));
-  used[key] = [...seen, index];
+  const already = [...new Set([...(used[key] || []), ...(room.asked[key] || [])])];
+  const { index, seen } = nextQuestion(category, level, already, room.categories);
+  used[key] = seen;
   room.asked[key] = [...(room.asked[key] || []), index];
 
   const mustChoose = !canBeTyped(getCategory(category).questions[level][index]);
@@ -512,6 +516,11 @@ const ACTIONS = {
     for (const name of Object.keys(room.settings)) if (name in changes) room.settings[name] = Number(changes[name]);
     return true;
   },
+  topics(room, player, { list }) {
+    if (player !== room.host || isPlaying(room)) return false;
+    room.categories = cleanTopics(list);
+    return true;
+  },
   // تقسيم الفرق
   assign(room, player, { who, team }) {
     if (player !== room.host || room.phase !== 'lobby' || !room.players[who]) return false;
@@ -548,6 +557,7 @@ const ACTIONS = {
   start(room, player, _, now) {
     if (player !== room.host || !['lobby', 'final'].includes(room.phase) || room.players.length < 2) return false;
     if (inTeams(room) && teamsProblem(room)) return false;
+    if (!normalCount(room.categories)) return false;
     startGame(room, now);
     return true;
   },
@@ -555,7 +565,7 @@ const ACTIONS = {
     if (room.phase !== 'choosing' || player !== room.turn || !getCategory(category)) return false;
     const p = room.players[player];
     const available = availableCategories(room, p);
-    if (available === categories) p.usedCategories = [];
+    if (!available.some((c) => !p.usedCategories.includes(c.id))) p.usedCategories = [];
     if (!available.some((c) => c.id === category)) return false;
     if (category === IMPOSSIBLE) {
       if (p.impossibleCount >= MAX_IMPOSSIBLE) return false;
@@ -570,9 +580,10 @@ const ACTIONS = {
     return true;
   },
   // بيختار، وبيكتب: للي بيتفرج بس، ومش بيأثروا على اللعب
-  browse(room, player, { category }) {
+  browse(room, player, { category, group }) {
     if (room.phase !== 'choosing' || player !== room.turn) return false;
     room.browsing = getCategory(category) ? category : '';
+    if (GROUPS.some((g) => g.id === group)) room.browsingGroup = group;
     return true;
   },
   typing(room, player) {
@@ -750,7 +761,9 @@ export function publicView(room, now) {
     epoch: room.epoch,
     phase: room.phase,
     turn: room.turn,
+    categories: room.categories,
     browsing: room.browsing ?? '',
+    browsingGroup: room.browsingGroup ?? '',
     reactions: room.reactions ?? [],
     chat: room.chat,
     settings: room.settings,
@@ -790,6 +803,8 @@ function publicQuestion(room, q) {
       ['reveal', 'steal'].includes(room.phase) && !['time', 'away'].includes(q.reason)
         ? (answers[q.wrongPicks.at(-1)] ?? q.typed ?? '')
         : '',
+    // اختارها من الأسئلة نفسها، مش كلام كتبه (الآيات والأعلام فيها HTML)
+    wrongIsChoice: q.reason !== 'time' && q.reason !== 'away' && Boolean(answers[q.wrongPicks.at(-1)]),
     typing: Boolean(q.typing),
     typed: room.phase === 'vote' || finished ? (q.typed ?? '') : '',
     answer: room.phase === 'vote' || finished ? answers[RIGHT] : '',
@@ -855,6 +870,7 @@ export function takeOver({ backup, ...packed }, host, now) {
     settings: { ...createRoom('').settings, ...view.settings },
     leftScores: view.leftScores ?? {},
     chat: view.chat ?? [],
+    categories: view.categories ?? null,
     teamNames: view.teamNames ?? createRoom('').teamNames,
     host,
     epoch: view.epoch + 1,

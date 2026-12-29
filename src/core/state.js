@@ -4,6 +4,8 @@ import { DEFAULT_QUESTIONS } from './config.js';
 import { getCategory } from '../questions/index.js';
 import { migrateV5 } from './migrate.js';
 
+// بيزيد لو ترتيب الأسئلة اتغير: الأرقام المحفوظة ساعتها تبقى لأسئلة تانية
+const QUESTIONS_VERSION = 2;
 const STORAGE_KEY = 'family-quiz-6';
 const V5_KEY = 'family-quiz-5';
 
@@ -12,6 +14,7 @@ export const emptyPlayer = (index = 0) => ({ name: '', avatar: presetAvatar(inde
 function initialState() {
   return {
     screen: 'home',
+    questionsVersion: QUESTIONS_VERSION,
 
     // الإعدادات
     questionsPerPlayer: DEFAULT_QUESTIONS,
@@ -21,6 +24,8 @@ function initialState() {
     noRepeatCategory: 0,
     soundOn: 1,
     readAloud: 0, // 0 لا، 1 السؤال، 2 السؤال والاختيارات
+
+    categories: null, // الأقسام المختارة، و null يعني كله
 
     // اللعب
     players: [emptyPlayer(0), emptyPlayer(1)], // لاعيبة أو فرق، نفس القواعد
@@ -83,9 +88,19 @@ export function restoreState(screens) {
   restored = true;
   const old = read(V5_KEY);
   const saved = read(STORAGE_KEY) ?? (old && migrateV5(old));
-  if (isUsable(saved, screens)) state = { ...initialState(), ...saved };
+  if (isUsable(saved, screens)) state = { ...initialState(), questionsVersion: 1, ...saved };
+  if (state.questionsVersion !== QUESTIONS_VERSION) newQuestions();
   // كان بيغيّر شكله في الأونلاين: نرجّعه للقعدة نفسها
   if (state.screen === 'face' && state.faceOf === 'me') state.screen = 'room';
+}
+
+// الأسئلة اتغيرت واللعبة محفوظة: النقط زي ما هي، والسؤال اللي كان مفتوح يتختار من جديد
+function newQuestions() {
+  Object.assign(state, { questionsVersion: QUESTIONS_VERSION, usedQuestions: {} });
+  if (!state.question) return;
+  state.question = null;
+  if (Array.isArray(state.players[0]?.history) && !['final', 'room'].includes(state.screen)) state.screen = 'category';
+  state.beforeOverlay = '';
 }
 
 // لعبة الموبايل الواحد اللي ما خلصتش، لو سابها وفتح لينك دعوة

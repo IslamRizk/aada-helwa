@@ -14,6 +14,8 @@ import { escapeHtml, formatQuestions, signed } from '../../shared/text.js';
 import { categoryTiles, questionNumber } from '../category/category.view.js';
 import { winnersSummary } from '../final/final.view.js';
 import { teamStrip, teamTotal, teamsBoard, teamsPage, teamsSummary } from './teams.view.js';
+import { topicsSummary } from '../../questions/topics.js';
+import { topicsPage, topicsRow } from '../topics/topics.view.js';
 import { levelButtons } from '../level/level.view.js';
 import { outcome } from '../result/result.view.js';
 import { roomSettings, settingsForm, settingsSummary } from '../settings/settings.js';
@@ -94,6 +96,8 @@ const modeChoice = (teams) => `
 function lobbyView() {
   const { view, isHost, showSettings } = session;
   if (isHost && showSettings) return settingsPage();
+  if (isHost && session.showTopics)
+    return topicsPage(view.categories, session.startAfterTopics ? 'ابدأ اللعب' : 'تمام كده');
   if (isHost && inTeams(view) && session.showTeams) return teamsPage();
   const teams = inTeams(view);
   const alone = view.players.length < 2;
@@ -101,6 +105,7 @@ function lobbyView() {
   const host = `
     ${modeChoice(teams)}
     ${settingsSummary(view.settings, teams ? `${formatQuestions(teamQuestions(view))} لكل فرقة` : undefined)}
+    ${topicsRow(topicsSummary(view.categories))}
     ${teams ? button('openTeams', 'قسّم الفرق', { style: problem ? '' : 'plain small' }) : ''}
     ${problem ? '' : button('startRoom', alone ? 'لازم واحد كمان يدخل' : 'ابدأ اللعب', { disabled: alone })}
     <p class="soft center" style="font-size:13px">سيب اللعبة مفتوحة، القعدة شغالة من موبايلك.</p>`;
@@ -207,7 +212,7 @@ function choosingView() {
     return `
       ${top()}
       ${doing(turn, ...choosingNow(player), clock())}
-      ${player.online ? `<div class="watching">${categoryTiles(availableCategories(session.view, player), player.impossibleCount, '', { chosen: session.view.browsing })}</div>` : '<div class="grow"></div>'}
+      ${player.online ? `<div class="watching">${categoryTiles(availableCategories(session.view, player), player.impossibleCount, '', { chosen: session.view.browsing, group: getCategory(session.view.browsing)?.group ?? session.view.browsingGroup })}</div>` : '<div class="grow"></div>'}
       ${reactions()}
       ${session.isHost ? button('skipTurn', 'عدّي دوره', { style: 'plain small' }) : ''}
       ${upNext()}`;
@@ -218,7 +223,7 @@ function choosingView() {
       ${levelButtons('roomLevel', ROOM_CHOICE_POINTS)}`;
   return `
     ${bar('دورك!', { note: `${questionNumber(player.answered + 1, player.quota)}، ومعاك ${player.score}`, player, back: false, extra: clock() + exitButton() })}
-    ${categoryTiles(availableCategories(session.view, player), player.impossibleCount, 'roomCategory')}`;
+    ${categoryTiles(availableCategories(session.view, player), player.impossibleCount, 'roomCategory', { group: session.group, tab: 'roomGroup' })}`;
 }
 
 // ---------- السؤال ----------
@@ -296,6 +301,9 @@ function questionPhase() {
     ${upNext()}`;
 }
 
+// الاختيار نص من ملفات الأسئلة، واللي اتكتب لازم يعدي على escapeHtml
+const wrongAnswer = (q) => (q.wrongIsChoice ? q.wrong : escapeHtml(q.wrong));
+
 const wrongTitle = (q) =>
   q.reason === 'away'
     ? isMe(q.answeredBy)
@@ -313,7 +321,7 @@ function revealPhase() {
   const player = session.view.players[q.answeredBy];
   return `
     <div class="outcome">${avatar(player)}<h1>${wrongTitle(q)}</h1><b dir="ltr">${signed(q.lastPoints)}</b></div>
-    <div class="answer"><p>${q.text}</p>${q.wrong ? `<b>جاوب: ${escapeHtml(q.wrong)}</b>` : ''}</div>`;
+    <div class="answer"><p>${q.text}</p>${q.wrong ? `<b>جاوب: ${wrongAnswer(q)}</b>` : ''}</div>`;
 }
 
 function stealPhase() {
@@ -321,7 +329,7 @@ function stealPhase() {
   const canSteal = q.thieves.includes(session.me);
   const claimed = q.claimed.includes(session.me);
   return `
-    ${doing(q.answeredBy, wrongTitle(q), q.wrong ? `جاوب «${escapeHtml(q.wrong)}»` : '', clock())}
+    ${doing(q.answeredBy, wrongTitle(q), q.wrong ? `جاوب «${wrongAnswer(q)}»` : '', clock())}
     <h2 style="font-size:20px">${q.text}</h2>
     ${
       canSteal
@@ -369,10 +377,13 @@ function resultPhase() {
     ${button('roomNext', 'كمّلوا')}`;
 }
 
-const finalPhase = () => `
+const finalPhase = () =>
+  session.isHost && session.showTopics
+    ? topicsPage(session.view.categories, 'تمام كده')
+    : `
   ${inTeams(session.view) ? teamsSummary() : winnersSummary()}
   <div class="grow"></div>
-  ${session.isHost ? button('startRoom', 'دور جديد بنفس الناس') : waiting(`لو عايزين دور تاني، ${nameOf(session.view.host)} يبدأه.`)}
+  ${session.isHost ? topicsRow(topicsSummary(session.view.categories)) + button('startRoom', 'دور جديد بنفس الناس') : waiting(`لو عايزين دور تاني، ${nameOf(session.view.host)} يبدأه.`)}
   ${myLook()}
   ${leave()}`;
 
@@ -412,12 +423,13 @@ export function roomTheme() {
   if (phase === 'reveal' || (phase === 'question' && question.via === 'passOn' && isMe(question.answeredBy)))
     return 'bad';
   if (phase === 'result') return question.correct ? 'ok' : 'bad';
+  if (phase === 'final' && session.showTopics) return 'light';
   return ['steal', 'final'].includes(phase) ? 'navy' : 'light';
 }
 
 // بيتغير لما الشاشة تتغير فعلًا، عشان حركة الدخول ما تشتغلش مع كل تحديث
 export function roomKey() {
-  const { view, status, category, passing, showSettings, showMenu, showChat } = session;
+  const { view, status, category, passing, showSettings, showMenu, showChat, showTopics } = session;
   if (!joined()) return `room ${status}`;
   return [
     'room',
@@ -430,5 +442,6 @@ export function roomKey() {
     showSettings,
     showMenu,
     showChat,
+    showTopics,
   ].join('|');
 }

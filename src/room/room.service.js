@@ -51,6 +51,10 @@ export const session = {
   draft: '', // اللي بكتبه
   showSettings: false, // صاحب القعدة فاتح الإعدادات
   showTeams: false, // أو تقسيم الفرق
+  showTopics: false, // أو اختيار الأقسام
+  topicsSeen: false,
+  startAfterTopics: false,
+  group: '', // القسم الرئيسي المفتوح عندي
   showMenu: false, // الكود ومين في القعدة
   showChat: false,
   chatDraft: '',
@@ -247,7 +251,7 @@ function stepDown() {
   clearInterval(clock);
   link.close({ remove: false });
   room = null;
-  Object.assign(session, { showSettings: false, showTeams: false, held: -1 });
+  Object.assign(session, { showSettings: false, showTeams: false, showTopics: false, held: -1 });
   enterRoom(code);
 }
 
@@ -417,6 +421,9 @@ function reset({ remove }) {
   Object.assign(session, {
     showSettings: false,
     showTeams: false,
+    showTopics: false,
+    topicsSeen: false,
+    startAfterTopics: false,
     showMenu: false,
     showChat: false,
     chatDraft: '',

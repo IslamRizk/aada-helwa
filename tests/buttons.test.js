@@ -38,6 +38,7 @@ buildFromDisk();
 const HARD = 2;
 
 function newGame() {
+  state.categories = null;
   Object.assign(state, { soundOn: 0, readAloud: 0, timeLimit: 30, questionsPerPlayer: 2, maxSteals: 999 });
   startGame(['أ', 'ب', 'ج'].map((name) => ({ name, avatar: 0 })));
 }
@@ -81,8 +82,23 @@ const SITUATIONS = {
     startFresh('setup');
     state.players[0].name = 'أ';
     ACTIONS.startPressed();
+    ACTIONS.topicsDone();
+  },
+  topics: () => {
+    startFresh('setup');
+    state.players[0].name = 'أ';
+    ACTIONS.startPressed();
+  },
+  'topics: شوية أقسام': () => {
+    startFresh('setup');
+    state.players[0].name = 'أ';
+    ACTIONS.startPressed();
+    ACTIONS.topicPreset({ preset: 'football' });
   },
   category: () => {},
+  'category: أقسام قليلة': () => {
+    state.categories = ['geo', 'hist', 'imp'];
+  },
   level: () => ACTIONS.chooseCategory?.({ category: 'geo' }) ?? (state.screen = 'level'),
   question: question(1),
   'question: صعب': question(HARD),

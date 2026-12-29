@@ -1,28 +1,60 @@
 // كل قواعد اللعبة وأرقامها في مكان واحد. عايز تغيّر نقط أو خصم أو تضيف قسم؟ ابدأ من هنا
 
-// ترتيب الأقسام بيظهر كده في اللعبة. الاسم والأسئلة في assets/questions/<id>.json والأيقونة في assets/icons/categories/<id>.svg
-export const CATEGORIES = [
-  { id: 'quran', group: 'islamic' },
-  { id: 'sira', group: 'islamic' },
-  { id: 'khulafa', group: 'islamic' },
-  { id: 'bayt', group: 'islamic' },
-  { id: 'anbia', group: 'islamic' },
-  { id: 'fiqh', group: 'islamic' },
-  { id: 'film', group: 'general' },
-  { id: 'song', group: 'general' },
-  { id: 'hist', group: 'general' },
-  { id: 'geo', group: 'general' },
-  { id: 'sci', group: 'general' },
-  { id: 'foot', group: 'general' },
-  { id: 'sport', group: 'general' },
-  { id: 'imp', group: 'impossible' },
-];
+// القسم الرئيسي تحته أقسام فرعية. الترتيب هنا هو اللي بيظهر في اللعبة.
+// كل قسم فرعي: الاسم والأسئلة في assets/questions/<id>.json والأيقونة في assets/icons/categories/<id>.svg
 export const GROUPS = [
   { id: 'islamic', title: 'إسلاميات' },
-  { id: 'general', title: 'منوعات' },
+  { id: 'football', title: 'كورة' },
+  { id: 'art', title: 'فن' },
+  { id: 'info', title: 'معلومات' },
+  { id: 'life', title: 'منوعات' },
   { id: 'impossible', title: 'للجامدين بس' },
 ];
+const inGroup = (group, ids) => ids.map((id) => ({ id, group }));
+export const CATEGORIES = [
+  ...inGroup('islamic', ['quran', 'sira', 'khulafa', 'bayt', 'anbia', 'fiqh']),
+  ...inGroup('football', [
+    'wcup',
+    'ucl',
+    'epl',
+    'liga',
+    'calcio',
+    'bundes',
+    'ligue1',
+    'messi',
+    'cr7',
+    'egyfoot',
+    'afarab',
+    'legends',
+    'whoami',
+    'foot',
+  ]),
+  ...inGroup('art', ['film', 'series', 'play', 'fforeign', 'song', 'songnew']),
+  ...inGroup('info', ['geo', 'flags', 'hist', 'sci', 'animals', 'sport']),
+  ...inGroup('life', ['anime', 'food', 'tech', 'proverbs', 'brands', 'riddles']),
+  ...inGroup('impossible', ['imp']),
+];
 export const IMPOSSIBLE = 'imp';
+
+// اختيارات جاهزة في شاشة «هتلعبوا في إيه؟». groups أقسام رئيسية كلها، و ids أقسام فرعية لوحدها
+export const PRESETS = [
+  { id: 'all', name: 'كله', groups: GROUPS.map((g) => g.id) },
+  {
+    id: 'family',
+    name: 'مع العيلة',
+    groups: ['islamic', 'impossible'],
+    ids: ['film', 'series', 'play', 'song', 'geo', 'flags', 'hist', 'sci', 'animals', 'food', 'proverbs', 'riddles'],
+  },
+  {
+    id: 'friends',
+    name: 'مع الصحاب',
+    groups: ['football', 'life', 'impossible'],
+    ids: ['film', 'series', 'fforeign', 'songnew', 'flags', 'animals', 'sport'],
+  },
+  { id: 'football', name: 'كورة بس', groups: ['football', 'impossible'] },
+];
+// لو الأقسام أكتر من كده، بتتعرض وقت اللعب قسم رئيسي قسم رئيسي
+export const MAX_TILES = 12;
 
 export const HARD = 2;
 export const IMPOSSIBLE_LEVEL = 3;

@@ -1,6 +1,6 @@
 // قواعد اللعب: سحب السؤال، حساب النقط، الخطف، والدور
 import { COMFORT, HARD, IMPOSSIBLE_LEVEL, LEVELS, MAX_PLAYERS, PRAISE } from './config.js';
-import { categories, getCategory } from '../questions/index.js';
+import { chosenCategories, nextQuestion } from '../questions/topics.js';
 import { playSound } from '../services/sound.service.js';
 import { currentPlayer, state } from './state.js';
 
@@ -39,6 +39,7 @@ export function startGame(players) {
   }));
   rememberPlayers(state.players);
   state.turn = 0;
+  state.openGroup = '';
   state.penaltyLog = [];
   state.stealQueue = state.players.map((_, i) => (i + 1) % state.players.length);
   state.screen = 'category';
@@ -49,11 +50,8 @@ export function startGame(players) {
 // سؤال ما اتسألش قبل كده؛ لما يخلصوا يبدأوا من الأول
 export function drawQuestion(category, level) {
   const key = category + level;
-  const total = getCategory(category).questions[level].length;
-  let used = state.usedQuestions[key] || [];
-  if (used.length >= total) used = used.slice(-1);
-  const index = randomItem([...Array(total).keys()].filter((i) => !used.includes(i)));
-  state.usedQuestions[key] = [...used, index];
+  const { index, seen } = nextQuestion(category, level, state.usedQuestions[key] ?? [], state.categories);
+  state.usedQuestions[key] = seen;
 
   state.question = {
     category,
@@ -74,9 +72,12 @@ export function drawQuestion(category, level) {
 // الأقسام المتاحة للي عليه الدور؛ لو خلصوا كلهم يرجعوا من الأول
 export function availableCategories() {
   const player = currentPlayer();
-  if (!state.noRepeatCategory) return categories;
-  if (player.usedCategories.length >= categories.length) player.usedCategories = [];
-  return categories.filter((c) => !player.usedCategories.includes(c.id));
+  const chosen = chosenCategories(state.categories);
+  if (!state.noRepeatCategory) return chosen;
+  const left = chosen.filter((c) => !player.usedCategories.includes(c.id));
+  if (left.length) return left;
+  player.usedCategories = [];
+  return chosen;
 }
 
 // اللاعب بيجاوب بصوته من غير اختيارات. الخطف دايمًا بالاختيارات

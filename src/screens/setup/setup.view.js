@@ -32,4 +32,4 @@ export const setupView = () => `
   ${known()}
   <div class="grow"></div>
   ${settingsSummary(state)}
-  ${button('startPressed', 'ابدأ اللعب')}`;
+  ${button('startPressed', 'كمّل واختار الأقسام')}`;

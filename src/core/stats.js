@@ -56,9 +56,14 @@ const AWARDS = [
     value: (p) => pointsWhere(p, (h) => h.correct && getCategory(h.category).group === 'islamic'),
   },
   {
-    name: 'بتاع زمان',
+    name: 'كابتن القعدة',
+    note: 'نقط في الكورة',
+    value: (p) => pointsWhere(p, (h) => h.correct && getCategory(h.category).group === 'football'),
+  },
+  {
+    name: 'بتاع الفن',
     note: 'نقط في الأفلام والأغاني',
-    value: (p) => pointsWhere(p, (h) => h.correct && ['film', 'song'].includes(h.category)),
+    value: (p) => pointsWhere(p, (h) => h.correct && getCategory(h.category).group === 'art'),
   },
   { name: 'القلب الجامد', note: 'الأسئلة الصعبة اللي اتجربت', value: (p) => countWhere(p, (h) => h.level >= HARD) },
   { name: 'مركّز آخر حاجة', note: 'نسبة الإجابات الصح', unit: '%', value: accuracy },

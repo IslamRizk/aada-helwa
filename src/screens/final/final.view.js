@@ -45,6 +45,7 @@ export const finalView = () => `
   ${winnersSummary()}
   <div class="grow"></div>
   ${button('restart', 'دور جديد بنفس الأسامي')}
+  ${button('openTopics', 'غيّر الأقسام والعبوا تاني', { style: 'dark small' })}
   <div class="pair">
     ${button('extraQuestion', 'سؤال زيادة لكل واحد', { style: 'dark small' })}
     ${button('newGame', 'لعبة جديدة', { style: 'dark small' })}

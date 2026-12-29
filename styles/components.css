@@ -603,3 +603,26 @@ dialog p {
     transform: none;
   }
 }
+
+/* علم في السؤال أو في الاختيارات */
+.flag {
+  display: block;
+  width: min(100%, 230px);
+  height: auto;
+  margin-top: 10px;
+  border: 1px solid rgb(14 31 54 / 0.25);
+  border-radius: 8px;
+}
+.options .flag {
+  width: 92px;
+  margin: 4px 0;
+}
+.options.two .flag {
+  margin: 4px auto;
+}
+.answer .flag {
+  width: 120px;
+}
+.qcard.mini .flag {
+  width: 110px;
+}

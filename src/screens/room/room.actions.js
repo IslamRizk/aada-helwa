@@ -57,6 +57,7 @@ export const roomActions = {
     if (session.status === 'entry') return roomActions.exitRoomScreen();
     if (session.showChat) session.showChat = false;
     else if (session.showMenu) session.showMenu = false;
+    else if (session.showTopics) session.showTopics = session.startAfterTopics = false;
     else if (session.showSettings) session.showSettings = false;
     else if (session.showTeams) session.showTeams = false;
     else if (session.passing) session.passing = false;
@@ -166,7 +167,19 @@ export const roomActions = {
   removeTeam: ({ team }) => sendAndWait('removeTeam', { team: Number(team) }),
   shuffleTeams: () => sendAndWait('shuffleTeams'),
 
-  startRoom: () => sendAndWait('start'),
+  // أول مرة بيعدي على اختيار الأقسام الأول
+  startRoom() {
+    if (session.view.phase === 'lobby' && !session.topicsSeen) {
+      session.topicsSeen = session.showTopics = session.startAfterTopics = true;
+      return;
+    }
+    return sendAndWait('start');
+  },
+  roomGroup({ group }) {
+    session.group = group;
+    send('browse', { category: '', group });
+    return KEEP_SCROLL;
+  },
   skipTurn: () => sendAndWait('skip'),
   roomCategory({ category }) {
     if (category === IMPOSSIBLE) return sendAndWait('choose', { category });

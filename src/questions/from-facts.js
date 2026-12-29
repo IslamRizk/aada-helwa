@@ -14,7 +14,7 @@ function numberPool(answer, groupAnswers) {
 }
 
 export function addFactQuestions(file, levelIndex, add) {
-  const groups = file.facts.map((g) => ({
+  const groups = (file.facts ?? []).map((g) => ({
     level: levelIndex[g.level],
     question: g.question,
     reverse: g.reverse,

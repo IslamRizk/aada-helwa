@@ -16,6 +16,7 @@ import { scoreboardActions } from './scoreboard/scoreboard.actions.js';
 import { settingsActions } from './settings/settings.actions.js';
 import { setupActions } from './setup/setup.actions.js';
 import { stealActions } from './steal/steal.actions.js';
+import { topicsActions } from './topics/topics.actions.js';
 import { KEEP_SCROLL, NO_RENDER } from '../core/render.js';
 import { state } from '../core/state.js';
 import { playSound } from '../services/sound.service.js';
@@ -26,6 +27,7 @@ import { answerYes, closeAsk } from '../shared/confirm.js';
 const BACK = {
   setup: setupActions.backToHome,
   settings: settingsActions.closeSettings,
+  topics: topicsActions.closeTopics,
   face: faceActions.closeFace,
   level() {
     state.screen = 'category';
@@ -71,6 +73,7 @@ export const ACTIONS = {
   ...resumeActions,
   ...setupActions,
   ...settingsActions,
+  ...topicsActions,
   ...faceActions,
   ...passwordActions,
   ...categoryActions,

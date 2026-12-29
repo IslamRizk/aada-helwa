@@ -8,21 +8,8 @@ const IMPOSSIBLE = 3;
 const ayah = (text) => `<span class="ay">﴿${text}﴾</span>`;
 
 const WELL_KNOWN = [18, 36, 55, 67]; // الكهف ويس والرحمن والملك
-const COUNT_IMPOSSIBLE = [
-  'النساء',
-  'المائدة',
-  'الأنعام',
-  'الأعراف',
-  'التوبة',
-  'هود',
-  'النحل',
-  'طه',
-  'المؤمنون',
-  'الشعراء',
-  'الصافات',
-  'ص',
-];
-const ORDER_IMPOSSIBLE = [25, 28, 32, 34, 39, 41, 43, 45, 46, 51, 58, 61, 64, 66, 70, 74, 77];
+const COUNT_IMPOSSIBLE = ['النساء', 'الأعراف', 'التوبة', 'الشعراء', 'الصافات'];
+const ORDER_IMPOSSIBLE = [25, 39, 46, 58, 70];
 const COUNT_NORMAL = [1, 2, 3, 12, 18, 36, 55, 56, 67, 78, 93, 94, 95, 97, 99, 103, 105, 108, 110, 112, 113, 114];
 
 function nextSurahLevel(n) {
@@ -48,14 +35,15 @@ export function addQuranQuestions(surahs, add) {
       const level = s.o.k ? EASY : n >= 78 ? MEDIUM : HARD; // k: اسم السورة موجود في الآية
       quran(level, `أنهي سورة بتبدأ بـ ${ayah(s.o.t)}`, s.n, around(i));
     }
-    if (i < surahs.length - 1) {
+    // ترتيب السور: جزء عم وأول المصحف بس، الباقي حفظ أرقام مش لعبة
+    if (i < surahs.length - 1 && (n <= 9 || n >= 78)) {
       const pool = around(i + 1).filter((x) => x !== s.n);
       quran(nextSurahLevel(n), `إيه السورة اللي بعد سورة ${s.n} في المصحف؟`, surahs[i + 1].n, pool);
     }
-    for (const [current, next, wrong] of s.nx ?? []) {
+    for (const [current, next, wrong] of (s.nx ?? []).slice(0, n >= 93 ? 3 : 2)) {
       quran(nextAyahLevel(n), `في سورة ${s.n}، إيه الآية اللي بعد ${ayah(current)}`, ayah(next), wrong.map(ayah));
     }
-    for (const text of s.v ?? []) {
+    for (const text of (s.v ?? []).slice(0, 3)) {
       quran(WELL_KNOWN.includes(n) ? MEDIUM : HARD, `الآية دي من أنهي سورة؟ ${ayah(text)}`, s.n, withSamples);
     }
   });

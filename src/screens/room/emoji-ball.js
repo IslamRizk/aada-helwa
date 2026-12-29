@@ -13,7 +13,7 @@ let place = null; // { x, y } بعد السحب
 
 // اللي عليه السؤال أو بيختار ما يظهرش له، عشان ما يغطيش على الأزرار
 function wanted() {
-  const { view, me, showMenu, showChat, showSettings, showTeams, status } = session;
+  const { view, me, showMenu, showChat, showSettings, showTeams, showTopics, status } = session;
   if (
     state.screen !== 'room' ||
     status === 'entry' ||
@@ -22,7 +22,8 @@ function wanted() {
     showMenu ||
     showChat ||
     showSettings ||
-    showTeams
+    showTeams ||
+    showTopics
   )
     return false;
   if (view.phase === 'choosing') return view.turn !== me;

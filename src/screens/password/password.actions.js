@@ -7,7 +7,7 @@ import { startWithNamedPlayers } from '../setup/setup.actions.js';
 
 export const passwordActions = {
   backToSetup() {
-    state.screen = state.passwordFor === 'room' ? 'room' : 'setup';
+    state.screen = state.passwordFor === 'room' ? 'room' : 'topics';
     state.passwordFor = '';
   },
 };

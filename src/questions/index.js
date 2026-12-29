@@ -7,7 +7,7 @@ import { addQuranQuestions } from './from-quran.js';
 
 const LEVEL_INDEX = { easy: 0, medium: 1, hard: 2, impossible: 3 };
 
-// { id, group, color, name, questions: [سهل، متوسط، صعب، مستحيل] }
+// { id, group, name, topics, questions: [سهل، متوسط، صعب، مستحيل] }
 export const categories = [];
 export const getCategory = (id) => categories.find((c) => c.id === id);
 export const countQuestions = () => categories.reduce((sum, c) => sum + c.questions.flat().length, 0);
@@ -19,7 +19,7 @@ const keyOf = ([question, answer]) => question + '|' + answer;
 
 export function canBeTyped(q) {
   const [question, answer] = q;
-  if (needsChoices.has(keyOf(q)) || answer.includes('class="ay"')) return false;
+  if (needsChoices.has(keyOf(q)) || /class="ay"|<img/.test(answer)) return false;
   if (/من دول|صح عن/.test(question)) return false;
   return answer.length <= 28 && answer.split(' ').length <= 4;
 }
@@ -44,16 +44,24 @@ export function buildQuestions(files, surahs) {
     levelRules[id].find((rule) => rule.match.test(question + '|' + answer))?.level ?? fallback;
 
   files.forEach((file, i) => {
-    levelRules[file.id] = file.levels.map((r) => ({ match: new RegExp(r.match), level: LEVEL_INDEX[r.level] }));
+    levelRules[file.id] = (file.levels ?? []).map((r) => ({ match: new RegExp(r.match), level: LEVEL_INDEX[r.level] }));
     const levelCount = CATEGORIES[i].group === 'impossible' ? 4 : 3;
     const questions = Array.from({ length: levelCount }, () => []);
-    for (const level of Object.keys(LEVEL_INDEX)) {
+    // المستحيل متقسم مواضيع، وكل موضوع اسمه اسم قسم رئيسي
+    const topics = levelCount === 4 ? [] : undefined;
+    for (const [topic, list] of Object.entries(file.questions.impossible ?? {})) {
+      for (const q of list) {
+        questions[LEVEL_INDEX.impossible].push(q);
+        topics.push(topic);
+      }
+    }
+    for (const level of ['easy', 'medium', 'hard']) {
       for (const q of file.questions[level] ?? []) {
         questions[levelFor(file.id, q[0], q[1], LEVEL_INDEX[level])].push(q);
         seen.add(q[0] + q[1]);
       }
     }
-    categories.push({ ...CATEGORIES[i], name: file.name, questions });
+    categories.push({ ...CATEGORIES[i], name: file.name, questions, topics });
   });
 
   // reverse: السؤال المعكوس ليه أكتر من إجابة فمحتاج اختيارات، عشان كده ما بيدخلش الصعب
@@ -70,6 +78,7 @@ export function buildQuestions(files, surahs) {
     if (reverse) needsChoices.add(keyOf([question, answer]));
     if (accept.length) alternatives.set(keyOf([question, answer]), accept);
     getCategory(category).questions[finalLevel].push([question, answer, ...wrong]);
+    getCategory(category).topics?.push('islamic'); // من from-quran.js بس
   }
 
   for (const file of files) addFactQuestions(file, LEVEL_INDEX, add);
