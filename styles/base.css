@@ -136,8 +136,8 @@ svg {
   line-height: 2.1;
 }
 
-/* دخول الشاشة: أقل من ثلث ثانية */
-.in > * {
+/* اللي بيدخل جديد على الشاشة بس. أقل من ثلث ثانية */
+.enter {
   animation: enter 0.24s ease-out backwards;
 }
 @keyframes enter {

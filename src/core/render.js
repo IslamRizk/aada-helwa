@@ -5,6 +5,7 @@ import { confetti } from '../shared/confetti.js';
 import { playSound } from '../services/sound.service.js';
 import { LAST_SECONDS } from './config.js';
 import { answerQuestion } from './game.js';
+import { morph } from './morph.js';
 import { syncHistory } from './navigation.js';
 import { saveState, state } from './state.js';
 
@@ -18,6 +19,8 @@ const THEME_COLORS = { light: '#f2f4f7', navy: '#14365f', ok: '#14664a', bad: '#
 let countdown;
 let lastView = '';
 let lastShape = '';
+let newViewAt = 0;
+export const sinceNewView = () => performance.now() - newViewAt;
 
 // الشاشة من غير اللي بيتغير لوحده: الكلام اللي بيتكتب، والعدّاد. لو الباقي زي ما هو ما نرسمهاش تاني،
 // عشان الشاشة ما تترعشش مع كل رد فعل، والكيبورد ما يتقطعش
@@ -60,14 +63,14 @@ export function render({ scrollToTop = true } = {}) {
   const html = view();
   const shape = shapeOf(html);
   if (!keepSame || isNewView || shape !== lastShape)
-    replaceContent(screen, html + (html.includes('class="winner"') && isNewView ? confetti() : ''));
+    morph(screen, html + (html.includes('class="winner"') && isNewView ? confetti() : ''), isNewView);
   updateLive(html);
   document.body.dataset.theme = themeName;
   document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[themeName];
   lastShape = shape;
 
   if (isNewView) {
-    playEntrance(screen);
+    newViewAt = performance.now();
     runCounters(screen);
     if (state.screen === 'question' && state.readAloud && !state.question.call) speakQuestion();
   }
@@ -79,16 +82,6 @@ export function render({ scrollToTop = true } = {}) {
   if (state.screen === 'password') byId('password').focus();
   if (scrollToTop) window.scrollTo(0, 0);
   saveState();
-}
-
-// لو حد بيكتب والشاشة اترسمت تاني، نرجّعه لنفس الخانة ونفس المكان
-function replaceContent(screen, html) {
-  const { id, selectionStart } = document.activeElement ?? {};
-  const typing = document.activeElement?.matches('#screen input[id]');
-  screen.innerHTML = html;
-  if (!typing || !byId(id)) return;
-  byId(id).focus({ preventScroll: true });
-  byId(id).setSelectionRange?.(selectionStart, selectionStart);
 }
 
 const COUNT_TIME = 600;
@@ -105,12 +98,6 @@ function runCounters(screen) {
     };
     requestAnimationFrame(step);
   }
-}
-
-function playEntrance(screen) {
-  screen.classList.remove('in');
-  void screen.offsetWidth; // بيخلي المتصفح يبدأ الحركة من الأول
-  screen.classList.add('in');
 }
 
 // لو اللاعيبة كتير، شريط النقط يتحرك لحد اللي عليه الدور

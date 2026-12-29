@@ -1,5 +1,5 @@
 // شاشات الأونلاين. كل موبايل بيرسم نفس الحالة (session.view) بس حسب هو مين
-import { CHAT, FIRST_EMOJI, LEVELS, REACTIONS, ROOM_CHOICE_POINTS } from '../../core/config.js';
+import { CHAT, FIRST_EMOJI, LAST_SECONDS, LEVELS, REACTIONS, ROOM_CHOICE_POINTS } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { climbed } from '../../core/stats.js';
 import { getCategory } from '../../questions/index.js';
@@ -23,7 +23,8 @@ import { roomSettings, settingsForm, settingsSummary } from '../settings/setting
 const nameOf = (i) => escapeHtml(session.view.players[i]?.name ?? '');
 const isMe = (i) => i === session.me;
 const waiting = (text) => `<p class="soft center" style="padding:14px 0">${text}</p>`;
-const clock = () => `<span class="clock" style="flex:none"><time id="room-time">${secondsLeft()}</time></span>`;
+const clock = () =>
+  `<span class="clock${secondsLeft() <= LAST_SECONDS ? ' last' : ''}" style="flex:none"><time id="room-time">${secondsLeft()}</time></span>`;
 const exitButton = () => roundButton('leaveRoom', 'exit', session.isHost ? 'اقفل القعدة' : 'اخرج من القعدة');
 const leave = () =>
   `<button class="link" data-action="leaveRoom" style="align-self:center">${session.isHost ? 'اقفل القعدة' : 'اخرج من القعدة'}</button>`;
