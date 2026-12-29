@@ -9,8 +9,9 @@
   <script type="module">
     // بيلعب لعبة كاملة بـ3 لاعيبة على Firebase الحقيقي، ويقول كل خطوة خدت قد إيه
     import { loadQuestions } from './src/questions/index.js';
-    import { joinRoom } from './src/room/firebase.transport.js';
-    import { hostRoom, leaveRoom, profile, send, session } from './src/room/room.service.js';
+    import { joinRoom, readPhoto } from './src/room/firebase.transport.js';
+    import { keepPhoto, photoText } from './src/services/photos.service.js';
+    import { hostRoom, leaveRoom, profile, saveProfile, send, session } from './src/room/room.service.js';
 
     const log = (text) => (document.getElementById('log').textContent += text + '\n');
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -47,6 +48,23 @@
         await until(() => session.view.players.some((p) => p.id === guest.id), 'دخول ' + guest.name);
       }
       log('الاتنين دخلوا');
+      // صورة لاعب: ترفع، وموبايل تاني يقراها زي ما هي، وتتمسح
+      const canvas = Object.assign(document.createElement('canvas'), { width: 200, height: 200 });
+      canvas.getContext('2d').fillText('صورة', 50, 100);
+      const photo = keepPhoto(canvas, []);
+      profile.avatar = `s${photo}`;
+      saveProfile();
+      let copy = '';
+      for (let i = 0; i < 20 && !copy; i++) {
+        await sleep(300);
+        copy = await readPhoto(session.code, photo);
+      }
+      if (!copy || copy !== photoText(photo)) throw new Error('الصورة ما وصلتش');
+      await until(() => guests.every((g) => g.view.players[0].avatar === profile.avatar), 'رقم الصورة عند الباقي');
+      profile.avatar = 'p000';
+      saveProfile();
+      await sleep(1500);
+      log(`الصورة: وصلت سليمة (${copy.length} حرف)، و${(await readPhoto(session.code, photo)) ? 'ما اتمسحتش!' : 'اتمسحت'}`);
       send('settings', { questionsPerPlayer: 5, timeLimit: 60 });
       send('start');
       const times = [];
