@@ -6,7 +6,7 @@ import { ACTIONS } from '../src/screens/actions.js';
 import { SCREENS } from '../src/screens/index.js';
 import { canGoBack } from '../src/core/navigation.js';
 import { answerQuestion, drawQuestion, startGame } from '../src/core/game.js';
-import { startFresh, state } from '../src/core/state.js';
+import { restoreState, startFresh, state } from '../src/core/state.js';
 import { askToResume } from '../src/screens/resume/resume.actions.js';
 import { session } from '../src/room/room.service.js';
 import { buildFromDisk } from '../tools/questions.js';
@@ -249,4 +249,22 @@ test('اللعبة اتقفلت واتفتحت: بيسأل يكمّل، ولو �
   ACTIONS.confirmYes();
   askToResume();
   assert.equal(state.screen, 'home');
+});
+
+test('لعبة محفوظة من قبل ما الأسئلة تتغير: بترجع بنفس النقط، والسؤال يتختار من جديد', () => {
+  drawQuestion('geo', 1);
+  state.players[0].score = 7;
+  const saved = JSON.parse(JSON.stringify(state));
+  delete saved.questionsVersion;
+  delete saved.categories;
+  saved.question.index = 9999;
+  globalThis.localStorage = {
+    getItem: (key) => (key === 'family-quiz-6' ? JSON.stringify(saved) : null),
+    setItem() {},
+  };
+  restoreState(Object.keys(SCREENS));
+  assert.deepEqual([state.screen, state.players[0].score, state.question], ['category', 7, null]);
+  assert.deepEqual(state.usedQuestions, {});
+  askToResume();
+  assert.equal(state.screen, 'resume');
 });

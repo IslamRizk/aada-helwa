@@ -79,6 +79,8 @@ function isUsable(saved, screens) {
   if (!saved || !screens.includes(saved.screen) || !Array.isArray(saved.players)) return false;
   const inGame = Array.isArray(saved.players[0]?.history);
   if (inGame && !Array.isArray(saved.stealQueue)) return false;
+  // من قبل ما الأسئلة تتغير: السؤال نفسه هيتشال في newQuestions، واللعبة تكمّل
+  if (saved.questionsVersion !== QUESTIONS_VERSION) return true;
   const q = saved.question;
   return !q || Boolean(q.wrongPicks && getCategory(q.category)?.questions[q.level]?.[q.index]);
 }
