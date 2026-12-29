@@ -7,6 +7,6 @@ export const scoreboardView = () => `
   <div class="grow"></div>
   <div class="pair">
     ${button('toggleEditScores', state.editScores ? 'خلصت تعديل' : 'عدّل النقط', { style: 'plain small' })}
-    ${button('openPenalty', 'اخصم من حد', { style: 'warn small' })}
+    ${button('openPenalty', 'اخصم من حد', { style: 'plain small' })}
   </div>
   ${button('closeScoreboard', 'ارجع للعبة')}`;

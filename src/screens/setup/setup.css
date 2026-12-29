@@ -1,16 +1,15 @@
 .player-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border-radius: 14px;
-  background: var(--card);
+  --size: 50px;
+  padding-inline-end: 4px;
+}
+.player-row > button:first-child {
+  border-radius: 50%;
 }
 .player-row input {
   flex: 1;
   height: 48px;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
 }
 .player-row .remove {
   display: grid;
@@ -20,25 +19,17 @@
   color: var(--muted);
 }
 .player-row .remove svg {
-  width: 18px;
+  width: 19px;
 }
 .add-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 8px 10px;
-  border: 2px dashed #9aa8bd;
-  border-radius: 14px;
-  color: var(--navy);
-  font-size: 17px;
-  font-weight: 700;
+  background: none;
+  box-shadow: none;
+  border: 2px dashed #9fb3a7;
+  color: var(--green);
 }
-.add-row span {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--tint);
+.player-row:focus-within {
+  box-shadow: inset 0 0 0 2.5px var(--green);
+}
+.player-row input:focus-visible {
+  outline: 0;
 }

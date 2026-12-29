@@ -16,7 +16,8 @@ const HAS_BACK = [
   ...Object.keys(OVERLAYS),
 ];
 
-export const canGoBack = () => HAS_BACK.includes(state.screen);
+export const canGoBack = () =>
+  HAS_BACK.includes(state.screen) || (state.screen === 'category' && Boolean(state.openGroup));
 
 // شاشة اللعب اللي تحت القايمة أو الخصم أو النتايج
 export function baseScreen() {

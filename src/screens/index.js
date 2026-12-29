@@ -22,7 +22,7 @@ import { state } from '../core/state.js';
 // view: دالة بترجع HTML الشاشة
 // theme: لون الشاشة، light (الافتراضي) أو navy أو ok أو bad، أو دالة بترجعه
 export const SCREENS = {
-  home: { view: homeView, theme: 'navy' },
+  home: { view: homeView },
   resume: { view: resumeView, theme: 'navy' },
   setup: { view: setupView },
   settings: { view: settingsView },
@@ -33,11 +33,11 @@ export const SCREENS = {
   level: { view: levelView },
   question: { view: questionView },
   choosePlayer: { view: choosePlayerView },
-  steal: { view: stealView },
-  result: { view: resultView, theme: () => (state.question.correct ? 'ok' : 'bad') },
+  steal: { view: stealView, theme: 'navy' },
+  result: { view: resultView, theme: () => (state.question.correct ? 'ok' : 'navy') },
   penalty: { view: penaltyView },
   scoreboard: { view: scoreboardView },
-  menu: { view: menuView, theme: 'navy' },
+  menu: { view: menuView },
   // key: الروم ليها حالتها، مش من state. keepSame: ما نعيدش رسم شاشة ما اتغيرتش، عشان اللي بيكتب
   room: { view: roomView, key: roomKey, theme: roomTheme, keepSame: true },
   final: { view: finalView, theme: 'navy' },

@@ -1,7 +1,7 @@
 import { nextPlayerIndex } from '../../core/game.js';
 import { questionText, state } from '../../core/state.js';
 import { climbed } from '../../core/stats.js';
-import { avatar, button, countUp } from '../../shared/components.js';
+import { avatar, button, countUp, go } from '../../shared/components.js';
 import { escapeHtml, signed } from '../../shared/text.js';
 
 function nextLabel() {
@@ -41,5 +41,5 @@ export function resultView() {
   );
   return `
     ${outcome({ player: state.players[q.answeredBy], question: q, text, answer, climb })}
-    ${button('nextTurn', nextLabel())}`;
+    ${button('nextTurn', nextLabel() + go())}`;
 }

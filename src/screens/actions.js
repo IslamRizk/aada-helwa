@@ -29,6 +29,9 @@ const BACK = {
   settings: settingsActions.closeSettings,
   topics: topicsActions.closeTopics,
   face: faceActions.closeFace,
+  category() {
+    state.openGroup = '';
+  },
   level() {
     state.screen = 'category';
   },

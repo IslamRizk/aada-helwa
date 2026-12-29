@@ -3,12 +3,12 @@
 // القسم الرئيسي تحته أقسام فرعية. الترتيب هنا هو اللي بيظهر في اللعبة.
 // كل قسم فرعي: الاسم والأسئلة في assets/questions/<id>.json والأيقونة في assets/icons/categories/<id>.svg
 export const GROUPS = [
-  { id: 'islamic', title: 'إسلاميات' },
-  { id: 'football', title: 'كورة' },
-  { id: 'art', title: 'فن' },
-  { id: 'info', title: 'معلومات' },
-  { id: 'life', title: 'منوعات' },
-  { id: 'impossible', title: 'للجامدين بس' },
+  { id: 'islamic', title: 'إسلاميات', icon: 'quran' },
+  { id: 'football', title: 'كورة', icon: 'foot' },
+  { id: 'art', title: 'فن', icon: 'film' },
+  { id: 'info', title: 'معلومات', icon: 'geo' },
+  { id: 'life', title: 'منوعات', icon: 'riddles' },
+  { id: 'impossible', title: 'للجامدين بس', icon: 'imp' },
 ];
 const inGroup = (group, ids) => ids.map((id) => ({ id, group }));
 export const CATEGORIES = [
@@ -156,10 +156,10 @@ export const FIRST_EMOJI = WORDS.length; // الكلام تحت، والإيمو
 // فرق الأونلاين بالترتيب. الاسم ده لو صاحب القعدة ما كتبش اسم، واللون للتمييز بس
 export const TEAM_NAME_LENGTH = 18;
 export const ROOM_TEAMS = [
-  { name: 'الفريق الأول', color: '#14365f', text: '#fff' },
-  { name: 'الفريق التاني', color: '#e0ad4f', text: '#0e1f36' },
-  { name: 'الفريق التالت', color: '#14664a', text: '#fff' },
-  { name: 'الفريق الرابع', color: '#7a2e3f', text: '#fff' },
-  { name: 'الفريق الخامس', color: '#1f6b78', text: '#fff' },
-  { name: 'الفريق السادس', color: '#6b5138', text: '#fff' },
+  { name: 'الفريق الأول', color: '#00704f', text: '#fff' },
+  { name: 'الفريق التاني', color: '#ff7350', text: '#06291f' },
+  { name: 'الفريق التالت', color: '#fbd382', text: '#06291f' },
+  { name: 'الفريق الرابع', color: '#2f6f8f', text: '#fff' },
+  { name: 'الفريق الخامس', color: '#7a4f8c', text: '#fff' },
+  { name: 'الفريق السادس', color: '#8c4a2a', text: '#fff' },
 ];

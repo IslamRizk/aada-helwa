@@ -82,7 +82,7 @@ export function teamsPage() {
       ${button('addTeam', 'زوّد فرقة', { style: 'plain small', disabled: !canAdd })}
       ${button('shuffleTeams', 'قسّمنا عشوائي', { style: 'plain small', disabled: view.players.length < 4 })}
     </div>
-    ${button('startRoom', problem || 'ابدأ اللعب', { disabled: Boolean(problem) })}`;
+    ${button('startRoom', problem || 'ابدأ اللعب', { disabled: Boolean(problem), style: 'hot' })}`;
 }
 
 // ---------- وقت اللعب ----------

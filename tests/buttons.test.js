@@ -96,6 +96,7 @@ const SITUATIONS = {
     ACTIONS.topicPreset({ preset: 'football' });
   },
   category: () => {},
+  'category: قسم رئيسي مفتوح': () => ACTIONS.openGroup({ group: 'football' }),
   'category: أقسام قليلة': () => {
     state.categories = ['geo', 'hist', 'imp'];
   },
@@ -275,6 +276,7 @@ test('مفيش مكان في الكود بيمسح الشاشة ويرسمها �
     'src/core/morph.js': 2,
     'src/main.js': 1,
     'src/shared/confirm.js': 1,
+    'src/shared/crop.js': 1,
     'src/screens/room/emoji-ball.js': 1,
     'src/screens/room/room.actions.js': 3,
   };

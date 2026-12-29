@@ -13,11 +13,11 @@ const choosePlayer = () => `
     .join('')}</div>`;
 
 const chooseAmount = (player) => `
-  <div class="doing">${avatar(player)}<div><h2>${escapeHtml(player.name)}</h2><p class="soft">معاه ${formatPoints(player.score)}</p></div>
+  <div class="row">${avatar(player)}<span>${escapeHtml(player.name)}<small>معاه ${formatPoints(player.score)}</small></span>
     <button class="link" data-action="penaltyPlayer" data-player="-1">حد تاني</button></div>
-  <h3>السبب، لو حابب</h3>
+  <h2>السبب، لو حابب</h2>
   <div class="seg">${PENALTY_REASONS.map((r) => `<button data-action="penaltyReason" data-reason="${r}" aria-pressed="${state.penaltyReason === r}">${r}</button>`).join('')}</div>
-  <h3>هتخصم كام؟</h3>
+  <h2>هتخصم كام؟</h2>
   <div class="amounts">${PENALTY_AMOUNTS.map((n) => `<button data-action="applyPenalty" data-amount="${n}" aria-label="اخصم ${formatPoints(n)}" dir="ltr">−${n}</button>`).join('')}</div>`;
 
 function lastPenalty() {

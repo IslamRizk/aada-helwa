@@ -1,28 +1,35 @@
 .outcome {
-  --size: min(160px, 20vh);
+  --size: min(144px, 19vh);
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   text-align: center;
 }
 .outcome .face {
-  border: 7px solid #fff;
+  box-shadow: 0 0 0 7px #fff;
+}
+[data-theme='navy'] .outcome .face {
+  box-shadow: 0 0 0 7px var(--coral);
 }
 .outcome h1 {
-  font-size: 34px;
+  margin-top: 12px;
+  font-size: 42px;
+  line-height: 1.25;
 }
 .outcome > b {
-  color: var(--gold-soft);
-  font-size: min(88px, 11vh);
-  line-height: 1.15;
+  color: var(--yellow);
+  font-size: min(84px, 11vh);
+  line-height: 1.1;
   animation: pop 0.45s ease-out backwards;
 }
+[data-theme='navy'] .outcome > b {
+  color: var(--coral);
+}
 .outcome p {
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 18px;
 }
 @keyframes pop {
   from {
@@ -34,10 +41,14 @@
   }
 }
 .outcome .climb {
-  padding: 6px 18px;
+  padding: 4px 18px;
   border-radius: 20px;
-  background: var(--gold);
+  background: var(--coral);
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 800;
   animation: pop 0.45s 0.35s ease-out backwards;
+}
+[data-theme='navy'] .outcome .climb {
+  background: var(--panel);
+  color: #fff;
 }

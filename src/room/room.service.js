@@ -2,14 +2,18 @@
 // صاحب الروم: بيشغّل القواعد وبيبعت الحالة للكل. الباقيين: بيبعتوا اللي عايزينه وبيعرضوا الحالة
 import { ROOM_ENABLED, ROOM_MAX_PLAYERS, ROOM_SECONDS } from '../core/config.js';
 import { setRoomPlayers, state } from '../core/state.js';
-import { cleanAvatar, presetAvatar } from '../shared/avatars.js';
+import { hasPhoto, photoText, receivePhoto } from '../services/photos.service.js';
+import { PEOPLE, cleanAvatar, isPhoto, presetAvatar } from '../shared/avatars.js';
 import {
+  deletePhoto,
   deleteRoom,
   findFreeCode,
   hostSilence,
   joinRoom as connect,
   openRoom,
+  readPhoto,
   readView,
+  sendPhoto,
 } from './firebase.transport.js';
 import {
   applyAction,
@@ -59,6 +63,7 @@ export const session = {
   showChat: false,
   chatDraft: '',
   seenChat: 0, // آخر رسالة اتقرت
+  momentLength: 0, // وقت المرحلة دي كله بالثواني، عشان دايرة العدّاد
   held: -1, // اللاعب اللي داس عليه عشان يحطه في فرقة
 };
 
@@ -97,7 +102,7 @@ export const profile = {
   key: randomId(),
   id: randomId().slice(0, 8),
   name: '',
-  avatar: presetAvatar(Math.floor(Math.random() * 9)),
+  avatar: presetAvatar(Math.floor(Math.random() * PEOPLE)),
   ...saved.profile,
 };
 profile.avatar = cleanAvatar(profile.avatar);
@@ -133,6 +138,10 @@ function needsMe() {
   return ['steal', 'vote', 'final'].includes(phase);
 }
 
+// اللي داخل في النص بيشوف الدايرة مكان ما الباقي شايفينها
+const momentSeconds = ({ phase, settings }) =>
+  phase === 'question' ? settings.timeLimit : phase === 'choosing' ? settings.chooseTime : 0;
+
 function showView(view) {
   const before = session.view;
   const sameMoment =
@@ -142,7 +151,7 @@ function showView(view) {
   if (before && view.players.length < before.players.length) session.held = -1;
   if (!sameMoment) {
     shownAt = Date.now();
-    Object.assign(session, { category: '', passing: false, draft: '', typingSent: false });
+    Object.assign(session, { category: '', group: '', passing: false, draft: '', typingSent: false });
   }
   session.view = view;
   session.me = view.players.findIndex((p) => p.id === profile.id);
@@ -151,12 +160,70 @@ function showView(view) {
   if (!sameMoment && view.phase === 'question') session.showChat = false;
   if (!before) session.seenChat = view.chat?.at(-1)?.id ?? 0; // اللي اتكتب قبل ما أدخل
   if (session.showChat) session.seenChat = view.chat?.at(-1)?.id ?? 0;
+  sharePhotos(view);
   session.status = 'ready';
   deadline = view.remaining ? Date.now() + view.remaining : 0;
+  if (!sameMoment || view.remaining > session.momentLength * 1000)
+    session.momentLength = Math.round(Math.max(view.remaining, momentSeconds(view) * 1000) / 1000);
   setRoomPlayers(view.players);
   onChange(before);
   for (const r of view.reactions ?? []) if (before && r.id > lastReaction) onReaction(r);
   lastReaction = view.reactions?.at(-1)?.id ?? 0;
+}
+
+// ---------- صور اللاعيبة ----------
+// الصورة بتترفع مرة واحدة جنب القعدة، والباقي بيقروها مرة. حالة اللعبة نفسها فيها رقم الصورة بس
+
+const SHARED_KEY = 'aada-photo-shared'; // { code, id } عشان نمسحها حتى لو اللعبة اتقفلت فجأة
+const loading = new Set();
+let shared = null;
+try {
+  shared = JSON.parse(localStorage.getItem(SHARED_KEY));
+} catch {
+  // مفيش حاجة مرفوعة
+}
+
+function setShared(value) {
+  shared = value;
+  try {
+    if (value) localStorage.setItem(SHARED_KEY, JSON.stringify(value));
+    else localStorage.removeItem(SHARED_KEY);
+  } catch {
+    // من غير حفظ: الصورة بتتمسح مع القعدة
+  }
+}
+function removeSharedPhoto() {
+  if (!shared) return;
+  deletePhoto(shared.code, shared.id);
+  setShared(null);
+}
+
+async function loadPhoto(code, id) {
+  if (loading.has(id)) return;
+  loading.add(id);
+  // صاحبها ممكن يكون لسه بيرفعها
+  for (let attempt = 1; attempt <= 8 && session.code === code && !hasPhoto(id); attempt++) {
+    const text = await readPhoto(code, id).catch(() => '');
+    if (receivePhoto(id, text)) onChange(session.view);
+    else await new Promise((resolve) => setTimeout(resolve, attempt * 700));
+  }
+  loading.delete(id);
+}
+
+function sharePhotos(view) {
+  const { code, me } = session;
+  for (const [i, { avatar }] of view.players.entries()) {
+    if (!isPhoto(avatar)) continue;
+    const id = avatar.slice(1);
+    if (i !== me) {
+      if (!hasPhoto(id)) loadPhoto(code, id);
+    } else if ((shared?.code !== code || shared.id !== id) && hasPhoto(id)) {
+      removeSharedPhoto();
+      setShared({ code, id });
+      sendPhoto(code, id, photoText(id)).catch(() => setShared(null)); // تتبعت تاني مع أول تحديث
+    }
+  }
+  if (shared?.code === code && me >= 0 && view.players[me].avatar !== `s${shared.id}`) removeSharedPhoto();
 }
 
 function setStatus(status) {
@@ -464,6 +531,7 @@ function tellBack() {
 }
 
 function disconnect() {
+  removeSharedPhoto();
   reset({ remove: !unsure });
   remember();
 }
@@ -483,8 +551,12 @@ async function closeIfMine({ code, epoch }) {
   }
 }
 
+// صورة مرفوعة في قعدة خلصت من غير ما يخرج منها
+if (shared && shared.code !== saved.code) removeSharedPhoto();
+
 // خرج من غير ما يرجع لها. لو هو اللي عاملها تتقفل عند الباقي
 export function closeSavedRoom() {
+  removeSharedPhoto();
   if (saved.isHost) closeIfMine(saved.room);
   leaveRoom();
 }

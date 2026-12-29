@@ -1,5 +1,5 @@
 // أجزاء HTML بتستخدمها أكتر من شاشة
-import { LEVELS } from '../core/config.js';
+import { LAST_SECONDS, LEVELS } from '../core/config.js';
 import { questionValue } from '../core/game.js';
 import { canGoBack } from '../core/navigation.js';
 import { questionText, state } from '../core/state.js';
@@ -18,6 +18,30 @@ export const button = (action, label, { data = '', style = '', disabled = false 
 
 export const roundButton = (action, name, label) =>
   `<button class="round" data-action="${action}" aria-label="${label}">${icon(`ui/${name}`)}</button>`;
+
+// السهم اللي في آخر الزرار
+export const go = () => icon('ui/go').replace('<svg', '<svg class="end"');
+// أيقونة في مربع ملون. اللون من --badge
+export const badge = (picture) => `<span class="badge">${picture}</span>`;
+export const rays = `
+  <svg class="rays" viewBox="0 0 74 30" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" aria-hidden="true"><path d="M6 12l10 14M28 3l4 18M48 3l-4 18M69 12L59 26"/></svg>`;
+
+// اللوجو: فقاعتين كلام. bubble: لون الكبيرة، mark: لون علامة الاستفهام
+export const logo = (className = 'logo', bubble = '#00704f', mark = '#fbf6ec') => `
+  <svg class="${className}" viewBox="0 0 200 150" aria-hidden="true">
+    <path d="M130 34c36 0 62 22 62 52 0 14-5 26-14 35l5 23-27-9c-8 3-17 4-26 4-36 0-62-22-62-53s26-52 62-52z" fill="#ff7350"/>
+    <path d="M76 6C35 6 6 31 6 65c0 17 7 31 18 41l-6 27 32-11c8 2 17 3 26 3 41 0 70-25 70-60S117 6 76 6z" fill="${bubble}"/>
+    ${questionMark('translate(22 8) scale(.205)', mark)}
+  </svg>`;
+// علامة الاستفهام العربي
+export const questionMark = (transform, color) => `
+  <g transform="${transform}"><path d="M352 218A98 98 0 1 0 206 304C240 324 256 340 256 366" fill="none" stroke="${color}" stroke-width="66" stroke-linecap="round"/><circle cx="256" cy="466" r="40" fill="${color}"/></g>`;
+
+// العدّاد: دايرة بتفضى. total: الوقت كله. inside: حاجة تحت الرقم
+export const ring = (id, left, total, { tag = 'span', attributes = '', className = '', inside = '' } = {}) => {
+  const part = total ? Math.round((left / total) * 1000) / 10 : 100;
+  return `<${tag} class="clock ${className}${left <= LAST_SECONDS ? ' last' : ''}" data-total="${total}" style="--p:${part}" ${attributes}><time id="${id}">${left}</time>${inside}</${tag}>`;
+};
 
 const soundButton = () =>
   roundButton('toggleSound', state.soundOn ? 'sound' : 'mute', state.soundOn ? 'اقفل الصوت' : 'شغّل الصوت');
@@ -68,20 +92,21 @@ function textSize(html) {
 // extra: الوقت أو زرار جنب اسم القسم. mini: للشاشات اللي بعد الإجابة
 export const card = (text, { category, level, points, extra = '', mini = false }) => {
   const name = getCategory(category);
-  const levelName = name.group === 'impossible' ? '' : ` ${LEVELS[level].name}`;
+  const levelName = name.group === 'impossible' ? '' : `${LEVELS[level].name}، `;
   return `
     <section class="qcard${mini ? ' mini' : ''}">
-      <header><span>${name.name}${mini ? '' : `،${levelName} بـ${formatPoints(points)}`}</span>${extra}</header>
+      ${mini ? '' : `<header><div class="about"><span class="pill main">${name.name}</span><span class="pill">${levelName}${formatPoints(points)}</span></div>${extra}</header>`}
       <h2 class="${mini ? '' : textSize(text)}">${text}</h2>
     </section>`;
 };
 
-function timer(q) {
-  return `
-    <button class="clock${q.paused ? ' paused' : ''}" data-action="toggleTimer" aria-label="${q.paused ? 'كمّل الوقت' : 'وقّف الوقت'}">
-      ${icon(q.paused ? 'ui/play' : 'ui/pause')}<time id="time-left">${q.timeLeft}</time>
-    </button>`;
-}
+const timer = (q) =>
+  ring('time-left', q.timeLeft, state.timeLimit, {
+    tag: 'button',
+    className: q.paused ? 'paused' : '',
+    attributes: `data-action="toggleTimer" aria-label="${q.paused ? 'كمّل الوقت' : 'وقّف الوقت'}"`,
+    inside: icon(q.paused ? 'ui/play' : 'ui/pause'),
+  });
 
 export function questionCard({ mini = false } = {}) {
   const q = state.question;

@@ -1,19 +1,27 @@
-/* الألوان والمقاسات العامة. كل الألوان من هنا */
+/* الألوان والمقاسات العامة. كل الألوان من هنا
+   الأخضر أساسي، والبرتقالي للحاجة المهمة أو الخطر بس، والباقي ألوان هادية للأقسام */
 :root {
-  --ink: #0e1f36;
-  --navy: #14365f;
-  --deep: #0d2747;
-  --gold: #e0ad4f;
-  --gold-soft: #f0c982;
-  --ground: #f2f4f7;
-  --card: #fff;
-  --muted: #55627a;
-  --line: #d3dae5;
-  --tint: #dfe5ee;
-  --ok: #14664a;
-  --ok-deep: #0e4d37;
-  --bad: #a8322c;
-  --bad-deep: #7f231e;
+  --ink: #06291f;
+  --green: #00704f;
+  --deep: #03382b;
+  --mint: #d5ecdb;
+  --coral: #ff7350;
+  --coral-soft: #ffe0d6;
+  --yellow: #fbd382;
+  --ground: #fbf6ec;
+  --card: #fffdf8;
+  --muted: #546d64;
+  --line: #cfd5c9;
+  --tint: #ece9dd;
+  --bad: #a92a12;
+  --red: #c4361a;
+  /* لون لكل قسم رئيسي */
+  --islamic: #a9d8b8;
+  --football: #b3d0dc;
+  --art: #efc0b4;
+  --info: #fbd382;
+  --life: #d8bfdd;
+  --edge: inset 0 0 0 1.5px var(--line);
 }
 * {
   box-sizing: border-box;
@@ -30,40 +38,42 @@ body {
   background: var(--page);
   color: var(--text);
   font:
-    500 16px/1.6 Alexandria,
+    600 17px/1.5 'Baloo Bhaijaan 2',
     system-ui,
     sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
-/* الشاشات الغامقة: data-theme بيتحط من render.js */
+/* الشاشات الغامقة: data-theme بيتحط من render.js. navy الخطف والغلط والنهاية، ok الصح، bad حد لبّسك سؤال */
 body[data-theme='navy'],
 body[data-theme='ok'],
 body[data-theme='bad'] {
   --text: #fff;
-  --soft: #d5deea;
-  --rule: #335780;
+  --panel: rgb(255 255 255 / 0.12);
+  --rule: rgb(255 255 255 / 0.25);
 }
 body[data-theme='navy'] {
-  --page: var(--navy);
-  --panel: var(--deep);
+  --page: var(--deep);
+  --soft: #b3d6c7;
 }
 body[data-theme='ok'] {
-  --page: var(--ok);
-  --panel: var(--ok-deep);
+  --page: var(--green);
+  --soft: #d3efe2;
 }
 body[data-theme='bad'] {
-  --page: var(--bad);
-  --panel: var(--bad-deep);
+  --page: var(--red);
+  --soft: #ffe6de;
 }
 #screen {
+  position: relative;
   max-width: 480px;
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(16px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+  --pad: 18px;
+  padding: calc(var(--pad) + env(safe-area-inset-top)) 18px calc(var(--pad) + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 h1,
 h2,
@@ -74,23 +84,28 @@ p {
 h1,
 h2,
 h3 {
-  font-weight: 700;
-  line-height: 1.45;
+  font-weight: 800;
+  line-height: 1.35;
   text-wrap: balance;
 }
 h1 {
   font-size: 24px;
 }
 h2 {
-  font-size: 17px;
+  font-size: 19px;
 }
 h3 {
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--soft);
 }
 b,
 strong {
-  font-weight: 700;
+  font-weight: 800;
+}
+i,
+em {
+  font-style: normal;
 }
 button,
 input {
@@ -107,8 +122,13 @@ button:disabled {
   opacity: 0.4;
   cursor: default;
 }
-button:not(:disabled):active {
-  transform: scale(0.98);
+button,
+label.btn {
+  transition: transform 0.12s;
+}
+button:not(:disabled):active,
+label.btn:active {
+  transform: scale(0.97);
 }
 input {
   min-width: 0;
@@ -117,6 +137,7 @@ input {
 }
 input::placeholder {
   color: var(--muted);
+  font-weight: 600;
   opacity: 1;
 }
 svg {
@@ -126,7 +147,7 @@ svg {
   flex: none;
 }
 :focus-visible {
-  outline: 3px solid #3b82c4;
+  outline: 3px solid #2f86c9;
   outline-offset: 2px;
 }
 .ay {

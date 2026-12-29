@@ -1,42 +1,38 @@
 import { state } from '../../core/state.js';
 import { roomAvailable } from '../../room/room.service.js';
 import { icon } from '../../services/icons.service.js';
-import { face, presetAvatar } from '../../shared/avatars.js';
-import { roundButton } from '../../shared/components.js';
+import { go, logo, questionMark, roundButton } from '../../shared/components.js';
 
-// [رقم الشكل الجاهز، من الشمال، من فوق]
-const SEATS = [
-  [1, 111, 0],
-  [2, 0, 84],
-  [0, 222, 84],
-  [5, 28, 218],
-  [3, 194, 218],
-];
-
-const tea = `
-  <svg class="tea" viewBox="0 0 120 150" aria-hidden="true">
-    <path d="M77 20C76 9 68 4 59 4 49 4 42 11 42 19c0 11 17 11 17 23v3" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/>
-    <circle cx="59" cy="59" r="5" fill="#fff"/><ellipse cx="60" cy="140" rx="42" ry="8" fill="#fff"/>
-    <path d="M33 72h54l-5 27c-1 7 4 11 4 20 0 12-9 19-26 19s-26-7-26-19c0-9 5-13 4-20z" fill="#fff"/>
-    <path d="M39 82h42l-4 18c-1 7 4 11 4 19 0 9-7 14-21 14s-21-5-21-14c0-8 5-12 4-19z" fill="#9c3a22"/>
+const cards = `
+  <svg class="home-cards" viewBox="-18 0 374 206" aria-hidden="true">
+    <g transform="rotate(-14 84 130)"><g class="fan"><rect x="34" y="72" width="104" height="122" rx="16" fill="#a9d8b8"/><path d="M58 112h52M58 134h34" stroke="#00704f" stroke-width="8" stroke-linecap="round"/></g></g>
+    <g transform="rotate(12 254 130)"><g class="fan"><rect x="200" y="68" width="104" height="122" rx="16" fill="#ff7350"/><path d="M226 108h52M244 130h34" stroke="#ffe0d6" stroke-width="8" stroke-linecap="round"/></g></g>
+    <g transform="rotate(-4 170 110)"><rect x="106" y="24" width="126" height="160" rx="20" fill="#03382b"/>${questionMark('translate(94 20) scale(.29)', '#fff')}</g>
+    <path d="M34 62l14 12M56 36l8 18M20 92l16 3" fill="none" stroke="#ff7350" stroke-width="6" stroke-linecap="round"/>
   </svg>`;
+const hill = `
+  <svg class="hill" viewBox="0 0 374 390" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100C70 10 130 100 210 60S320-10 374 20v370H0z" fill="currentColor"/></svg>`;
+const underline = `
+  <svg viewBox="0 0 190 16" aria-hidden="true"><path d="M4 12Q90-4 186 7" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>`;
 
 const mode = (action, picture, title, note, main) => `
-  <button class="mode${main ? ' main' : ''}" data-action="${action}">${icon(`ui/${picture}`)}<span><b>${title}</b><span>${note}</span></span></button>`;
+  <button class="mode${main ? ' main' : ''}" data-action="${action}">${icon(`ui/${picture}`)}<span><b>${title}</b><span>${note}</span></span>${go()}</button>`;
 
-const seat = ([preset, x, y], i) =>
-  face(presetAvatar(preset)).replace(
-    'class="face"',
-    `class="face" style="left:${x}px;top:${y}px;animation-delay:${i * 0.07}s"`,
-  );
+// اللوجو والاسم فوق
+export const brand = () => `
+  <div class="brand">${logo()}<b>قعدة حلوة</b>${roundButton('toggleSound', state.soundOn ? 'sound' : 'mute', state.soundOn ? 'اقفل الصوت' : 'شغّل الصوت')}</div>`;
 
-export const homeView = () => `
-  <div class="corner">${roundButton('toggleSound', state.soundOn ? 'sound' : 'mute', state.soundOn ? 'اقفل الصوت' : 'شغّل الصوت')}</div>
+export const homeView = () => {
+  const online = roomAvailable();
+  return `
+  ${hill}
+  ${brand()}
   <div class="grow"></div>
-  <div class="home-table"><div class="ring"></div>${tea}${SEATS.map(seat).join('')}</div>
-  <h1 class="home-title">قعدة حلوة</h1>
+  <h1 class="home-title">مين هيكسب<br>القعدة؟${underline}</h1>
+  ${cards}
   <div class="grow"></div>
   <div class="stack">
-    ${mode('openSetup', 'one', 'موبايل واحد', 'واحد بيقرا والباقي بيجاوب', true)}
-    ${roomAvailable() ? mode('openRoomScreen', 'many', 'أونلاين', 'كل واحد بيلعب من موبايله') : ''}
+    ${online ? mode('openRoomScreen', 'many', 'العبوا أونلاين', 'كل واحد من موبايله', true) : ''}
+    ${mode('openSetup', 'one', 'موبايل واحد', 'واحد بيقرا والباقي بيجاوب', !online)}
   </div>`;
+};
