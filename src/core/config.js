@@ -95,6 +95,8 @@ export const LEVELS = [
 export const MAX_IMPOSSIBLE = 2; // أقصى عدد أسئلة مستحيل لكل لاعب
 export const MAX_PLAYERS = 12;
 export const CALL_SECONDS = 30;
+// الشاشة لسه متغيرة؟ الدوسة دي كانت على اللي قبلها، فبنتجاهلها. بالملي ثانية
+export const TAP_GUARD = 400;
 export const LAST_SECONDS = 5; // العد التنازلي بصوت
 export const DEFAULT_QUESTIONS = 10;
 export const QUESTION_COUNTS = [5, 10, 15, 20];

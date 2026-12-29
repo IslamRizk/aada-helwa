@@ -1,6 +1,7 @@
 // بداية اللعبة: تحميل الأسئلة والأيقونات، وربط الأزرار والخانات
 import { isReady, restoreState, saveState, state } from './core/state.js';
-import { KEEP_SCROLL, NO_RENDER, render } from './core/render.js';
+import { TAP_GUARD } from './core/config.js';
+import { KEEP_SCROLL, NO_RENDER, render, sinceNewView } from './core/render.js';
 import { watchPhoneBack } from './core/navigation.js';
 import { loadQuestions } from './questions/index.js';
 import { ACTIONS } from './screens/actions.js';
@@ -19,8 +20,13 @@ function runAction(name, data) {
   if (result !== NO_RENDER) render({ scrollToTop: result !== KEEP_SCROLL });
 }
 
+// دوستين ورا بعض على «كمّلوا» ما يفتحوش سؤال بالغلط. «اخطف» سباق، فمن غير انتظار
+const tooSoon = (button) =>
+  Boolean(button.closest('#screen')) && button.dataset.action !== 'roomSteal' && sinceNewView() < TAP_GUARD;
+
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]');
+  if (button && tooSoon(button)) return;
   if (isReady() && button && !button.disabled) runAction(button.dataset.action, button.dataset);
 });
 

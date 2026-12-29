@@ -54,7 +54,8 @@ export function categoryTiles(available, impossibleCount, action, { random = fal
           <b dir="ltr">${signed(LEVELS[IMPOSSIBLE_LEVEL].points)}</b>
         </button>`,
     );
-  return `${normal}<div class="grow"></div>${impossible.join('')}`;
+  // المستحيل فوق: تحت كان مكان «كمّلوا» بالظبط، والدوسة الزيادة كانت بتفتحه بالغلط
+  return `${impossible.join('')}${normal}<div class="grow"></div>`;
 }
 
 export function categoryView() {
