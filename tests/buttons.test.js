@@ -268,3 +268,23 @@ test('لعبة محفوظة من قبل ما الأسئلة تتغير: بترج
   askToResume();
   assert.equal(state.screen, 'resume');
 });
+
+test('مفيش مكان في الكود بيمسح الشاشة ويرسمها من الأول: كله بيعدي على morph', () => {
+  // دول بيعملوا عنصر جديد صغير (رسالة أو سؤال تأكيد)، أو شاشة «الأسئلة ما اتحملتش»
+  const allowed = {
+    'src/core/morph.js': 2,
+    'src/main.js': 1,
+    'src/shared/confirm.js': 1,
+    'src/screens/room/emoji-ball.js': 1,
+    'src/screens/room/room.actions.js': 3,
+  };
+  const found = {};
+  for (const f of readdirSync('src', { recursive: true }).filter((name) => name.endsWith('.js'))) {
+    const file = `src/${f.replaceAll('\\', '/')}`;
+    const count = readFileSync(file, 'utf8').match(
+      /innerHTML\s*=|outerHTML\s*=|replaceChildren|replaceWith|insertAdjacentHTML/g,
+    )?.length;
+    if (count) found[file] = count;
+  }
+  assert.deepEqual(found, allowed);
+});

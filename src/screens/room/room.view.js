@@ -143,11 +143,11 @@ const codeLine = () =>
 function chatPage() {
   const { chat = [], phase, players } = session.view;
   const closed = CHAT.closedIn.includes(phase);
-  const message = ({ by, name, text }, i) => {
+  const message = ({ id, by, name, text }, i) => {
     const mine = by === profile.id;
     const first = chat[i - 1]?.by !== by;
     const player = players.find((p) => p.id === by);
-    return `<div class="message${mine ? ' mine' : ''}${first ? ' first' : ''}">${first && !mine ? `${player ? avatar(player) : ''}<b>${escapeHtml(player?.name ?? name)}</b>` : ''}<p dir="auto">${escapeHtml(text)}</p></div>`;
+    return `<div class="message${mine ? ' mine' : ''}${first ? ' first' : ''}" data-id="${id}">${first && !mine ? `${player ? avatar(player) : ''}<b>${escapeHtml(player?.name ?? name)}</b>` : ''}<p dir="auto">${escapeHtml(text)}</p></div>`;
   };
   return `
     ${bar('الشات', { note: 'بيتمسح لما القعدة تخلص' })}

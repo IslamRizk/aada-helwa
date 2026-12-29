@@ -47,7 +47,7 @@ function updateLive(html) {
   const content = html.match(LIVE)?.[1];
   if (!live || content === undefined) return;
   if (live.dataset.shown === content) return; // عشان اللي طالع يقرا القديم ما ينزلش
-  live.innerHTML = content;
+  morph(live, content);
   live.dataset.shown = content;
   live.scrollTop = live.scrollHeight;
 }
@@ -142,7 +142,7 @@ function every(tick) {
 export function showClock(id, seconds) {
   const time = byId(id);
   if (!time) return;
-  time.textContent = seconds;
+  if (time.textContent !== String(seconds)) time.textContent = seconds;
   time.parentElement.classList.toggle('last', seconds <= LAST_SECONDS);
 }
 

@@ -2,7 +2,7 @@
 // مع كل حركة من لاعب تاني، والصور بتتحمل تاني، واللي بيكتب بيخرج من الخانة
 
 // نفس العنصر؟ النوع، والـid، وأول class، وزرار إيه
-const KEY_ATTRIBUTES = ['id', 'data-action', 'data-category', 'data-player', 'data-kind'];
+const KEY_ATTRIBUTES = ['id', 'data-action', 'data-category', 'data-player', 'data-kind', 'data-id'];
 const keyOf = (node) =>
   node.nodeType === 1
     ? [node.nodeName, node.classList[0], ...KEY_ATTRIBUTES.map((name) => node.getAttribute(name))].join('|')
@@ -19,7 +19,7 @@ function syncNode(from, to, newView) {
     if (from.nodeValue !== to.nodeValue) from.nodeValue = to.nodeValue;
     return;
   }
-  if (from.id === 'live') return; // رسايل الشات، شوف updateLive في render.js
+  if (from.id === 'live') return; // بيتغير لوحده: رسايل الشات، شوف updateLive في render.js
   // اللي بيتكتب دلوقتي ما نلمسهوش، غير لو الشاشة نفسها اتغيرت
   if (from.nodeName === 'INPUT' && (newView || from !== document.activeElement)) {
     const value = to.getAttribute('value') ?? '';
@@ -59,7 +59,7 @@ function syncChildren(from, to, newView, onAdd) {
 }
 
 // newView: شاشة جديدة فعلًا، مش تحديث لنفس الشاشة. اللي بيدخل جديد بس هو اللي بياخد حركة الدخول
-export function morph(screen, html, newView) {
+export function morph(screen, html, newView = false) {
   const template = document.createElement('template');
   if (!template.content) {
     screen.innerHTML = html; // الاختبارات

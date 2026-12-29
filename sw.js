@@ -1,6 +1,6 @@
 // بيحفظ اللعبة على الموبايل عشان تشتغل من غير نت.
 // السطرين دول بيتكتبوا لوحدهم بالأمر: npm run release. ما تعدلهمش بالإيد
-const VERSION = '1e7df87c10';
+const VERSION = 'bb60fc88a2';
 const FILES = [
   './',
   'index.html',
