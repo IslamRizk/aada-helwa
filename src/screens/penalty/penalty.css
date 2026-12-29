@@ -4,10 +4,11 @@
   gap: 10px;
 }
 .amounts button {
-  min-height: 72px;
-  border-radius: 14px;
+  min-height: 92px;
+  border-radius: 22px;
   background: var(--card);
+  box-shadow: var(--edge);
   color: var(--bad);
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 34px;
+  font-weight: 800;
 }

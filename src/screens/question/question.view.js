@@ -19,13 +19,15 @@ function phoneCall({ call }) {
     <div class="note"><span>بيكلم ${escapeHtml(call.name)}، فاضل <strong id="call-left">${call.secondsLeft}</strong> ثانية</span><button class="link" data-action="endCall">خلصنا</button></div>`;
 }
 
+export const letter = (i) => `<i>${'أبجد'[i]}</i>`;
+
 const choices = (q, answers) => `
   <div class="options">${q.order
-    .map((choice) => {
+    .map((choice, i) => {
       const gone = q.hidden.includes(choice) || q.wrongPicks.includes(choice);
       return gone
-        ? `<div class="gone">${answers[choice]}</div>`
-        : `<button data-action="pickAnswer" data-choice="${choice}">${answers[choice]}</button>`;
+        ? `<div class="gone">${letter(i)}<span>${answers[choice]}</span></div>`
+        : `<button data-action="pickAnswer" data-choice="${choice}">${letter(i)}<span>${answers[choice]}</span></button>`;
     })
     .join('')}</div>`;
 

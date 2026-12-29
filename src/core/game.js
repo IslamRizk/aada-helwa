@@ -50,6 +50,7 @@ export function startGame(players) {
 // سؤال ما اتسألش قبل كده؛ لما يخلصوا يبدأوا من الأول
 export function drawQuestion(category, level) {
   const key = category + level;
+  state.openGroup = '';
   const { index, seen } = nextQuestion(category, level, state.usedQuestions[key] ?? [], state.categories);
   state.usedQuestions[key] = seen;
 

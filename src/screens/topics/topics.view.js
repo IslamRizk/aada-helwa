@@ -4,7 +4,8 @@ import { state } from '../../core/state.js';
 import { getCategory } from '../../questions/index.js';
 import { allTopics, normalCount, presetOf } from '../../questions/topics.js';
 import { categoryIcon, icon } from '../../services/icons.service.js';
-import { bar, button } from '../../shared/components.js';
+import { badge, bar, button } from '../../shared/components.js';
+import { groupColor } from '../category/category.view.js';
 
 const tick = `<i class="tick"></i>`;
 
@@ -16,7 +17,7 @@ function groupCard({ id, title }, chosen) {
       `<button data-action="toggleTopic" data-category="${c.id}" aria-pressed="${chosen.includes(c.id)}">${categoryIcon(c.id)}${getCategory(c.id).name}</button>`,
   );
   return `
-    <section class="topic-group">
+    <section class="topic-group" style="${groupColor(id)}">
       <button class="topic-head" data-action="toggleTopicGroup" data-group="${id}" aria-pressed="${on === list.length}"${on && on < list.length ? ' data-some' : ''}>
         ${tick}<b>${title}</b><span>${on} من ${list.length}</span></button>
       <div class="topic-chips">${chips.join('')}</div>
@@ -24,8 +25,8 @@ function groupCard({ id, title }, chosen) {
 }
 
 const impossibleRow = (chosen) => `
-  <button class="topic-head impossible-row" data-action="toggleTopic" data-category="${IMPOSSIBLE}" aria-pressed="${chosen.includes(IMPOSSIBLE)}">
-    ${tick}${categoryIcon(IMPOSSIBLE)}<span><b>${getCategory(IMPOSSIBLE).name}</b>من نفس الأقسام اللي اخترتها</span></button>`;
+  <button class="row impossible impossible-row" data-action="toggleTopic" data-category="${IMPOSSIBLE}" aria-pressed="${chosen.includes(IMPOSSIBLE)}">
+    ${tick}${badge(categoryIcon(IMPOSSIBLE))}<span>${getCategory(IMPOSSIBLE).name}<small>من نفس الأقسام اللي اخترتها</small></span></button>`;
 
 export function topicsPage(list, startLabel) {
   const chosen = list ?? allTopics();

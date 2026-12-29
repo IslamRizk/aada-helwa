@@ -39,6 +39,16 @@ function put() {
   Object.assign(ball.style, { left: `${place.x}px`, top: `${place.y}px`, bottom: 'auto' });
 }
 
+// لحد ما يتسحب: جنب كلام ردود الفعل، والمكان ده فاضي له في room.css
+function rest() {
+  if (place) return;
+  const row = document.querySelector('.reactions')?.getBoundingClientRect();
+  Object.assign(
+    ball.style,
+    row ? { top: `${row.top + (row.height - SIZE) / 2}px`, bottom: 'auto' } : { top: '', bottom: '' },
+  );
+}
+
 function toggle(open) {
   const box = ball.getBoundingClientRect();
   ball.classList.toggle('open', open);
@@ -94,6 +104,7 @@ export function syncEmojiBall() {
   const show = wanted();
   if (!ball && !show) return;
   if (!ball) create();
+  if (show) rest();
   if (ball.hidden === !show) return;
   if (!show) toggle(false);
   ball.hidden = !show;

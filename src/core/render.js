@@ -15,7 +15,7 @@ export const NO_RENDER = 'no-render';
 
 const byId = (id) => document.getElementById(id);
 // لون شريط الموبايل فوق، زي لون الشاشة في base.css
-const THEME_COLORS = { light: '#f2f4f7', navy: '#14365f', ok: '#14664a', bad: '#a8322c' };
+const THEME_COLORS = { light: '#fbf6ec', navy: '#03382b', ok: '#00704f', bad: '#c4361a' };
 let countdown;
 let lastView = '';
 let lastShape = '';
@@ -28,7 +28,8 @@ const shapeOf = (html) =>
   html
     .replace(/(<input[^>]*?) value="[^"]*"/g, '$1')
     .replace(LIVE, '')
-    .replace(/(<time id="room-time">)\d*/g, '$1');
+    .replace(/(<time id="room-time">)\d*/g, '$1')
+    .replace(/(class="clock [^"]*?)( last)?(" data-total="\d+") style="--p:[\d.]+"/g, '$1$3');
 
 // بيتغير لما الشاشة أو السؤال أو اللي بيجاوب يتغير، عشان نعرف نشغّل حركة الدخول
 function viewKey() {
@@ -63,7 +64,11 @@ export function render({ scrollToTop = true } = {}) {
   const html = view();
   const shape = shapeOf(html);
   if (!keepSame || isNewView || shape !== lastShape)
-    morph(screen, html + (html.includes('class="winner"') && isNewView ? confetti() : ''), isNewView);
+    morph(
+      screen,
+      html + (isNewView && (themeName === 'ok' || html.includes('class="winner"')) ? confetti() : ''),
+      isNewView,
+    );
   updateLive(html);
   document.body.dataset.theme = themeName;
   document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[themeName];
@@ -138,12 +143,15 @@ function every(tick) {
   countdown = setInterval(tick, 1000);
 }
 
-// العدّاد بيحمر في آخر 5 ثواني
+// العدّاد بيفضى مع الوقت، وبيحمر في آخر 5 ثواني
 export function showClock(id, seconds) {
   const time = byId(id);
   if (!time) return;
   if (time.textContent !== String(seconds)) time.textContent = seconds;
-  time.parentElement.classList.toggle('last', seconds <= LAST_SECONDS);
+  const clock = time.parentElement;
+  clock.classList.toggle('last', seconds <= LAST_SECONDS);
+  const total = Number(clock.dataset.total);
+  if (total) clock.style.setProperty('--p', Math.round((seconds / total) * 1000) / 10);
 }
 
 function showSeconds(id, seconds) {

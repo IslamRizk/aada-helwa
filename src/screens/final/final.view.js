@@ -1,5 +1,5 @@
 import { awards, placeOf, ranking, titleOf } from '../../core/stats.js';
-import { avatar, button } from '../../shared/components.js';
+import { avatar, button, crown } from '../../shared/components.js';
 import { escapeHtml, formatPoints, joinNames } from '../../shared/text.js';
 
 const placed = (player, place) => avatar(player).replace('class="face"', `class="face ${place}"`);
@@ -12,7 +12,7 @@ function details(player) {
 }
 
 const row = (player) => `
-  <div><b>${placeOf(player)}</b><span>${escapeHtml(player.name)}<small>${details(player)}</small></span><b dir="ltr">${player.score}</b></div>`;
+  <div><b>${placeOf(player)}</b>${avatar(player)}<span>${escapeHtml(player.name)}<small>${details(player)}</small></span><b dir="ltr">${player.score}</b></div>`;
 
 export function awardsList() {
   const list = awards();
@@ -26,7 +26,7 @@ export function awardsList() {
 
 // لحد 3 وشوش: الأول في النص والاتنين حواليه
 export const winnerFaces = ([first, second, third]) => `
-  <div class="winner">${placed(first, 'first')}${second ? placed(second, 'second') : ''}${third ? placed(third, 'third') : ''}</div>`;
+  <div class="winner">${crown()}${placed(first, 'first')}${second ? placed(second, 'second') : ''}${third ? placed(third, 'third') : ''}</div>`;
 
 // بتتعرض برضه في آخر الأونلاين
 export function winnersSummary() {
@@ -45,8 +45,8 @@ export const finalView = () => `
   ${winnersSummary()}
   <div class="grow"></div>
   ${button('restart', 'دور جديد بنفس الأسامي')}
-  ${button('openTopics', 'غيّر الأقسام والعبوا تاني', { style: 'dark small' })}
+  ${button('openTopics', 'غيّر الأقسام والعبوا تاني', { style: 'plain small' })}
   <div class="pair">
-    ${button('extraQuestion', 'سؤال زيادة لكل واحد', { style: 'dark small' })}
-    ${button('newGame', 'لعبة جديدة', { style: 'dark small' })}
+    ${button('extraQuestion', 'سؤال زيادة لكل واحد', { style: 'plain small' })}
+    ${button('newGame', 'لعبة جديدة', { style: 'plain small' })}
   </div>`;

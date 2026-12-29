@@ -1,49 +1,63 @@
 .verdict {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: calc(-16px - env(safe-area-inset-top)) -18px 0;
-  padding: calc(16px + env(safe-area-inset-top)) 22px 16px;
-  background: var(--bad);
-  color: #fff;
+  text-align: center;
 }
 .verdict h1 {
+  font-size: 32px;
   overflow-wrap: anywhere;
 }
 .verdict b {
-  font-size: 32px;
-  line-height: 1.2;
+  display: block;
+  color: var(--coral);
+  font-size: 46px;
+  line-height: 1.1;
 }
 .thief {
-  --size: min(150px, 20vh);
+  --size: min(124px, 17vh);
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   text-align: center;
 }
+.thief .face {
+  box-shadow: 0 0 0 6px var(--coral);
+}
 .thief h2 {
-  font-size: 29px;
+  margin-top: 8px;
+  font-size: 28px;
 }
 .steal-choice {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 10px;
 }
+.steal-choice .btn {
+  min-height: 94px;
+  border-radius: 26px;
+  font-size: 24px;
+}
+.steal-choice .hot {
+  font-size: 36px;
+}
+.steal-choice svg {
+  width: 34px;
+  height: 34px;
+}
 .next-up {
-  --size: 36px;
+  --size: 40px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-height: 48px;
   overflow: hidden;
-  font-size: 14px;
 }
 .next-up .link {
   margin-inline-start: auto;
   flex: none;
-  font-size: 16px;
+}
+.steal-menu {
+  position: absolute;
+  inset-inline-end: 18px;
 }

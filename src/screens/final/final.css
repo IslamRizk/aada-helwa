@@ -1,88 +1,107 @@
 .winner {
   position: relative;
-  width: 310px;
-  height: 300px;
+  width: 330px;
+  height: 188px;
   margin: 4px auto 0;
-}
-.winner::before {
-  content: '';
-  position: absolute;
-  left: 25px;
-  top: 5px;
-  width: 260px;
-  height: 260px;
-  border: 2px solid var(--gold);
-  border-radius: 50%;
-  background: var(--deep);
 }
 .winner .face {
   position: absolute;
 }
+.winner .crown {
+  z-index: 2;
+  top: 0;
+  width: 76px;
+  height: 58px;
+}
+.winner .crown svg {
+  width: 76px;
+  height: 66px;
+  stroke-width: 1;
+}
 .winner .first {
-  --size: 188px;
-  left: 61px;
-  top: 41px;
+  --size: 140px;
+  z-index: 1;
+  left: 95px;
+  bottom: 0;
+  box-shadow: 0 0 0 7px var(--coral);
+}
+.winner .second,
+.winner .third {
+  --size: 92px;
+  bottom: 4px;
 }
 .winner .second {
-  --size: 82px;
-  right: 0;
-  bottom: 0;
+  right: 20px;
 }
 .winner .third {
-  --size: 82px;
-  left: 0;
-  bottom: 0;
+  left: 20px;
 }
 .final-title {
   text-align: center;
 }
 .final-title h1 {
-  font-size: 34px;
+  margin-top: 8px;
+  font-size: 36px;
   overflow-wrap: anywhere;
+}
+.final-title p {
+  color: var(--soft);
+  font-size: 18px;
+}
+.places {
+  --size: 42px;
+  display: grid;
+  gap: 7px;
 }
 .places > div {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  border-bottom: 1px solid var(--rule);
+  gap: 11px;
+  min-height: 56px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.09);
 }
 .places > div > b:first-child {
   width: 18px;
-  color: var(--gold-soft);
 }
-.places span {
+.places > div > span {
   flex: 1;
   min-width: 0;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
 }
 .places small,
 .awards small {
   display: block;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
+}
+.places small {
   color: var(--soft);
 }
 .places > div > b:last-child {
-  font-size: 21px;
+  font-size: 23px;
 }
 .awards {
   --size: 44px;
   display: grid;
-  gap: 12px;
-  margin-top: 10px;
+  gap: 7px;
+  margin-top: 8px;
 }
 .awards > div {
   display: flex;
   align-items: center;
   gap: 12px;
-  line-height: 1.5;
+  padding: 8px 14px;
+  border-radius: 18px;
+  background: var(--yellow);
+  color: var(--ink);
+  line-height: 1.35;
 }
-.resume-list {
-  --size: 48px;
-}
-.resume-list > div {
-  min-height: 66px;
+.resume-logo {
+  width: 150px;
+  height: 113px;
+  margin: 0 auto;
 }

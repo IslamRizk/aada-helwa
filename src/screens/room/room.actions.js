@@ -64,6 +64,9 @@ export const roomActions = {
     else if (session.category) {
       session.category = '';
       send('browse', { category: '' });
+    } else if (session.group) {
+      session.group = '';
+      send('browse', { category: '', group: '' });
     } else return roomActions.leaveRoom();
   },
   hearMe: () => playSound('turn'),
