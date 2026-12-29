@@ -1,16 +1,16 @@
 @font-face {
-  font-family: 'Alexandria';
-  font-weight: 100 900;
+  font-family: 'Baloo Bhaijaan 2';
+  font-weight: 400 800;
   font-display: swap;
-  src: url(../assets/fonts/alexandria-arabic-wght-normal.woff2) format('woff2');
+  src: url(../assets/fonts/baloo-bhaijaan-2-arabic-wght-normal.woff2) format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
 }
 @font-face {
-  font-family: 'Alexandria';
-  font-weight: 100 900;
+  font-family: 'Baloo Bhaijaan 2';
+  font-weight: 400 800;
   font-display: swap;
-  src: url(../assets/fonts/alexandria-latin-wght-normal.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+  src: url(../assets/fonts/baloo-bhaijaan-2-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+2000-200B, U+2010-206F, U+2212;
 }
 @font-face {
   font-family: 'Amiri Quran';
