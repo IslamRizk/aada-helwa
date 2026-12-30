@@ -1,6 +1,6 @@
 // بيحفظ اللعبة على الموبايل عشان تشتغل من غير نت.
 // السطرين دول بيتكتبوا لوحدهم بالأمر: npm run release. ما تعدلهمش بالإيد
-const VERSION = '4974c86956';
+const VERSION = '19c371d049';
 const FILES = [
   './',
   'index.html',
@@ -219,6 +219,8 @@ const FILES = [
   'assets/icons/ui/image.svg',
   'assets/icons/ui/many.svg',
   'assets/icons/ui/menu.svg',
+  'assets/icons/ui/mic.svg',
+  'assets/icons/ui/micoff.svg',
   'assets/icons/ui/minus.svg',
   'assets/icons/ui/mute.svg',
   'assets/icons/ui/one.svg',
@@ -317,6 +319,7 @@ const FILES = [
   'src/room/room-game.js',
   'src/room/room.service.js',
   'src/room/teams.js',
+  'src/room/voice.service.js',
   'src/screens/actions.js',
   'src/screens/category/category.actions.js',
   'src/screens/category/category.css',

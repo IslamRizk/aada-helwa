@@ -6,6 +6,7 @@
 //   rooms/<code>/out/beat   صاحب الروم لسه موجود
 //   rooms/<code>/in/<key>/msgs   اللي اللاعب بعته، وبيتمسح بعد ما يتنفذ
 //   rooms/<code>/in/<key>/beat   اللاعب لسه موجود
+//   rooms/<code>/in/voice/msgs/<id>    مين فاتح المايك، وتعريف الموبايلات على بعض (voice.service.js)
 //   rooms/<code>/in/photos/msgs/<id>   صورة لاعب، متقسمة حتت. بتفضل لحد ما يخرج أو القعدة تتقفل
 import { FIREBASE_DATABASE_URL } from '../core/config.js';
 
@@ -94,18 +95,50 @@ export async function hostSilence(code, key) {
 // الصور. قواعد الداتابيز بتقبل نصوص أقل من 100 حرف بس، فالصورة بتتقسم
 const PHOTOS = 'photos';
 const PIECE = 98;
+const split = (text) => {
+  const pieces = { count: Math.ceil(text.length / PIECE) };
+  for (let i = 0; i < pieces.count; i++) pieces[`c${i}`] = text.slice(i * PIECE, (i + 1) * PIECE);
+  return pieces;
+};
+const join = (message) => Array.from({ length: message.count }, (_, i) => message[`c${i}`] ?? '').join('');
 const photoPath = (code, id) => `${code}/in/${PHOTOS}/msgs/${id}`;
 export function sendPhoto(code, id, text) {
-  const message = { type: 'photo', count: Math.ceil(text.length / PIECE) };
-  for (let i = 0; i < message.count; i++) message[`c${i}`] = text.slice(i * PIECE, (i + 1) * PIECE);
-  return requestWithRetry('PUT', photoPath(code, id), message);
+  return requestWithRetry('PUT', photoPath(code, id), { type: 'photo', ...split(text) });
 }
 export async function readPhoto(code, id) {
   const message = await request('GET', photoPath(code, id));
   if (!message || !(message.count <= 400)) return '';
-  return Array.from({ length: message.count }, (_, i) => message[`c${i}`] ?? '').join('');
+  return join(message);
 }
 export const deletePhoto = (code, id) => request('DELETE', photoPath(code, id)).catch(() => {});
+
+// الكلام: كل الموبايلات بتسمع نفس المكان، وكل واحد بيمسح اللي مبعوت له
+const VOICE = 'voice';
+const voicePath = (code, id) => `${code}/in/${VOICE}/msgs/${id}`;
+export const sendVoice = (code, id, message, text = '') =>
+  requestWithRetry('PUT', voicePath(code, id), text ? { ...message, ...split(text) } : message);
+export const deleteVoice = (code, id) => request('DELETE', voicePath(code, id), undefined, { urgent: true }).catch(() => {});
+// onEntry(id, { message, text }) أو onEntry(id, null) لو اتمسحت
+export function listenVoice(code, onEntry) {
+  const done = new Set();
+  const receive = (id, message) => {
+    if (!message) return onEntry(id, null);
+    if (message.type === 'signal') {
+      if (done.has(id)) return;
+      done.add(id);
+    }
+    onEntry(id, { message, text: message.count > 0 && message.count <= 400 ? join(message) : '' });
+  };
+  return listen(
+    `${code}/in/${VOICE}/msgs`,
+    ([id, field], data) => {
+      if (field) return;
+      if (id) receive(id, data);
+      else for (const [key, message] of Object.entries(data ?? {})) receive(key, message);
+    },
+    () => {},
+  );
+}
 
 export const deleteRoom = (code) => request('DELETE', code).catch(() => {});
 
@@ -118,14 +151,14 @@ export function openRoom(code, { onMessage, onAlive, onStatus }) {
     request('DELETE', `${code}/in/${key}/msgs/${id}`).catch(() => {});
   };
   const receivePlayer = (key, data) => {
-    if (key === PHOTOS) return;
+    if (key === PHOTOS || key === VOICE) return;
     if (data?.beat) onAlive(key);
     for (const [id, message] of Object.entries(data?.msgs ?? {})) receive(key, id, message);
   };
   const stopListening = listen(
     `${code}/in`,
     ([key, field, id], data) => {
-      if (key === PHOTOS) return; // كل موبايل بيقراها لوحده
+      if (key === PHOTOS || key === VOICE) return; // كل موبايل بيقراهم لوحده
       if (!key) for (const [k, player] of Object.entries(data ?? {})) receivePlayer(k, player);
       else if (!field) receivePlayer(key, data);
       else if (field === 'beat') data && onAlive(key);

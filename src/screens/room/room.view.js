@@ -6,10 +6,11 @@ import { getCategory } from '../../questions/index.js';
 import { availableCategories } from '../../room/room-game.js';
 import { activeTeams, inTeams, sameTeam, teamQuestions, teamScore, teamsProblem } from '../../room/teams.js';
 import { profile, secondsLeft, session } from '../../room/room.service.js';
+import { isMicOn, voice, voiceAvailable } from '../../room/voice.service.js';
 import { icon } from '../../services/icons.service.js';
 import { isSilent } from '../../services/sound.service.js';
 import { face } from '../../shared/avatars.js';
-import { avatar, bar, button, card, go, rays, ring, roundButton, strip } from '../../shared/components.js';
+import { avatar, bar, button, card, go, micBadge, rays, ring, roundButton, strip } from '../../shared/components.js';
 import { escapeHtml, formatQuestions, signed } from '../../shared/text.js';
 import { categoryTiles, progress, questionNumber } from '../category/category.view.js';
 import { brand } from '../home/home.view.js';
@@ -24,6 +25,7 @@ import { roomSettings, settingsForm, settingsSummary } from '../settings/setting
 
 const groupTitle = (id) => GROUPS.find((g) => g.id === id)?.title ?? '';
 const nameOf = (i) => escapeHtml(session.view.players[i]?.name ?? '');
+const withMic = (p) => ({ ...p, mic: isMicOn(p.id) });
 const isMe = (i) => i === session.me;
 const waiting = (text) => `<p class="soft center" style="padding:14px 0">${text}</p>`;
 const clock = (className = '') => ring('room-time', secondsLeft(), session.momentLength, { className });
@@ -69,15 +71,15 @@ const connectingView = () =>
 
 // الناس حوالين الترابيزة، وفي النص الكود
 function table({ players, code }) {
-  const seats = players.length < 5 ? [...players, null] : players;
+  const seats = (players.length < 5 ? [...players, null] : players).map((p) => p && withMic(p));
   const many = seats.length > 6;
   const seat = (p, i) => {
     const angle = (i / seats.length) * 2 * Math.PI;
     const place = `left:${50 + (many ? 42 : 38) * Math.sin(angle)}%;top:${(many ? 47 : 50) - (many ? 39 : 34) * Math.cos(angle)}%`;
     if (!p) return `<div class="seat soft" style="${place}"><i></i><span>فاضي</span></div>`;
     if (p.id === profile.id)
-      return `<button class="seat" data-action="openFace" data-player="me" aria-label="غيّر شكلك واسمك" style="${place}">${avatar(p)}<u>${icon('ui/edit')}</u><span>${escapeHtml(p.name)}</span></button>`;
-    return `<div class="seat${p.online ? '' : ' off'}" style="${place}">${avatar(p)}<span>${escapeHtml(p.name)}</span></div>`;
+      return `<button class="seat" data-action="openFace" data-player="me" aria-label="غيّر شكلك واسمك" style="${place}">${avatar(p)}${micBadge(p)}<u>${icon('ui/edit')}</u><span>${escapeHtml(p.name)}</span></button>`;
+    return `<div class="seat${p.online ? '' : ' off'}" style="${place}">${avatar(p)}${micBadge(p)}<span>${escapeHtml(p.name)}</span></div>`;
   };
   return `
     <div class="table${many ? ' many' : ''}">
@@ -121,6 +123,7 @@ function lobbyView() {
       extra: alone ? '' : roundButton('openRoomMenu', 'many', 'مين في القعدة') + chatButton(),
     })}
     ${teams && !isHost ? teamsBoard() : table(view)}
+    ${alone ? '' : bigMicButton()}
     <div class="pair">${button('shareRoom', `${icon('ui/share')}<span>ابعت اللينك</span>`, { style: 'small' })}${myLook()}</div>
     <div class="grow"></div>
     ${isHost ? host : ''}`;
@@ -139,8 +142,26 @@ const chatButton = () => {
   return `<button class="chat-button" data-action="openChat" aria-label="الشات${n ? `، ${n} جديدة` : ''}">${icon('ui/chat')}${n ? `<b>${n > 9 ? '9+' : n}</b>` : ''}</button>`;
 };
 
+// يفتح ويقفل في أي وقت، حتى وأنا عليّا السؤال
+const micLabel = () => (voice.asking ? 'اسمح للمايك…' : voice.on ? 'اقفل المايك' : 'افتح المايك واتكلم');
+const micButton = () =>
+  voiceAvailable()
+    ? `<button class="mic-button" data-action="toggleMic" aria-pressed="${voice.on}" aria-label="${micLabel()}">${icon(voice.on ? 'ui/mic' : 'ui/micoff')}</button>`
+    : '';
+const bigMicButton = () =>
+  voiceAvailable()
+    ? button('toggleMic', `${icon(voice.on ? 'ui/mic' : 'ui/micoff')}<span>${micLabel()}</span>`, {
+        data: `aria-pressed="${voice.on}"`,
+        style: `${voice.on ? '' : 'plain '}small`,
+      })
+    : '';
+const listenRow = () =>
+  voiceAvailable()
+    ? `<button class="row listen" data-action="toggleListening" aria-pressed="${voice.listening}"><span>اسمع الباقي<small>اقفلها لو قاعدين في نفس الأوضة</small></span><b>${voice.listening ? 'شغال' : 'مقفول'}</b></button>`
+    : '';
+
 const codeLine = () =>
-  `<div class="code-line"><button class="room-code" data-action="openRoomMenu">${icon('ui/many')}<span>كود القعدة</span>${spaced(session.view.code)}<u>ادعي حد</u></button>${chatButton()}</div>`;
+  `<div class="code-line"><button class="room-code" data-action="openRoomMenu">${icon('ui/many')}<span>كود القعدة</span>${spaced(session.view.code)}<u>ادعي حد</u></button>${micButton()}${chatButton()}</div>`;
 
 // كل اللي بعت كذا رسالة ورا بعض، اسمه يظهر مرة
 function chatPage() {
@@ -153,7 +174,7 @@ function chatPage() {
     return `<div class="message${mine ? ' mine' : ''}${first ? ' first' : ''}" data-id="${id}">${first && !mine ? `${player ? avatar(player) : ''}<b>${escapeHtml(player?.name ?? name)}</b>` : ''}<p dir="auto">${escapeHtml(text)}</p></div>`;
   };
   return `
-    ${bar('الشات', { note: 'بيتمسح لما القعدة تخلص' })}
+    ${bar('الشات', { note: 'بيتمسح لما القعدة تخلص', extra: micButton() })}
     <div class="messages" id="live"><!--live-->${chat.length ? chat.map(message).join('') : '<p class="soft center">لسه محدش كتب حاجة. ابدأ إنت!</p>'}<!--/live--></div>
     ${closed ? '<p class="note">الشات بيقف وقت السؤال، ويرجع بعد الإجابة.</p>' : ''}
     <form class="chat-form" data-form="chat">
@@ -165,12 +186,13 @@ function chatPage() {
 function menuPage() {
   const { view } = session;
   const row = (p, i) => `
-    <div class="row${p.online ? '' : ' off'}">${avatar(p)}<span>${escapeHtml(p.name)}<small${p.away || p.exits > 0 ? ' class="warn"' : ''}>${[isMe(i) && 'إنت', i === view.host && 'صاحب القعدة', p.away ? 'بره اللعبة' : !p.online && 'فاصل', p.exits > 0 && `خرج ${p.exits === 1 ? 'مرة' : p.exits === 2 ? 'مرتين' : `${p.exits} مرات`}`].filter(Boolean).join('، ')}</small></span>
+    <div class="row${p.online ? '' : ' off'}">${avatar(p)}<span>${escapeHtml(p.name)}<small${p.away || p.exits > 0 ? ' class="warn"' : ''}>${[isMe(i) && 'إنت', isMicOn(p.id) && 'المايك مفتوح', i === view.host && 'صاحب القعدة', p.away ? 'بره اللعبة' : !p.online && 'فاصل', p.exits > 0 && `خرج ${p.exits === 1 ? 'مرة' : p.exits === 2 ? 'مرتين' : `${p.exits} مرات`}`].filter(Boolean).join('، ')}</small></span>
       ${session.isHost && !isMe(i) ? `<button data-action="kickPlayer" data-id="${escapeHtml(p.id)}">خرّج</button>` : ''}</div>`;
   return `
-    ${bar('القعدة', { note: `${view.players.length} في القعدة`, sound: true })}
+    ${bar('القعدة', { note: `${view.players.length} في القعدة`, sound: true, extra: micButton() })}
     <div class="big-code"><p>كود القعدة</p>${spaced(view.code)}</div>
     ${shareButton()}
+    ${listenRow()}
     <div class="roster">${view.players.map(row).join('')}</div>
     <div class="grow"></div>
     ${leave()}`;
@@ -179,7 +201,7 @@ function menuPage() {
 function top() {
   const { players, turn, question, phase } = session.view;
   const active = question && phase !== 'choosing' ? question.answeredBy : turn;
-  return `<div class="top">${inTeams(session.view) ? teamStrip(active) : strip(players, active)}</div>`;
+  return `<div class="top">${inTeams(session.view) ? teamStrip(active) : strip(players.map(withMic), active)}</div>`;
 }
 
 // اللي مش عليه الدور: مين بيعمل إيه دلوقتي
@@ -414,6 +436,9 @@ const PHASES = {
   final: finalPhase,
 };
 
+// صاحب القعدة فاتح صفحة جوه، فالمايك يفضل قدامه
+const lobbyPage = () => session.isHost && (session.showSettings || session.showTopics || session.showTeams);
+
 // الحالة بتوصل قبل ما صاحب القعدة يسجّل اللي لسه داخل
 const joined = () => Boolean(session.view) && session.me >= 0;
 
@@ -429,7 +454,7 @@ export function roomView() {
     : '';
   if (session.showChat) return lost + chatPage();
   if (session.showMenu) return lost + menuPage();
-  return lost + silent + (session.view.phase === 'lobby' ? '' : codeLine()) + PHASES[session.view.phase]();
+  return lost + silent + (session.view.phase === 'lobby' && !lobbyPage() ? '' : codeLine()) + PHASES[session.view.phase]();
 }
 
 export function roomTheme() {

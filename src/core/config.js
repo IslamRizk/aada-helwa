@@ -147,6 +147,21 @@ export const AWAY_GRACE = 3;
 // الشات: بيقف وقت السؤال عشان محدش يبعت الإجابة فيه
 export const CHAT = { length: 80, keep: 30, every: 1000, closedIn: ['question', 'reveal', 'steal', 'vote'] };
 
+// الكلام في القعدة. الأوقات بالملي ثانية
+export const VOICE = {
+  maxMics: 6, // مايكات مفتوحة في نفس الوقت. اللي قافل بيسمع عادي
+  bitrate: 48000,
+  speakingLevel: 0.03,
+  gatherFor: 800,
+  connectWithin: 12000,
+  dropAfter: 4000,
+  warnAfter: 2, // بعد كام محاولة نقول لهم إنهم مش سامعين بعض
+  releaseAfter: 20000, // المايك نفسه بيتساب بعد القفل بكده
+  // STUN بيعرّف الموبايل عنوانه، ومجاني. لو فيه شبكات بتمنع الاتصال المباشر، زوّد هنا سيرفر TURN:
+  // { urls: 'turn:…', username: '…', credential: '…' }
+  iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }],
+};
+
 // ردود الفعل اللي بتطير على شاشة الكل. اللي بيتبعت رقمها، فالجديد في الآخر
 const EMOJIS = ['😂', '👏', '🔥', '😱', '💔', '😡', '🤡', '👑', '😴'];
 const WORDS = ['هههه', 'برافو', 'يا ساتر', 'بسرعة', 'يلا البس'];

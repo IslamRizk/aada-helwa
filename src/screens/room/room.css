@@ -689,3 +689,72 @@ button.member {
   width: 74px;
   height: 30px;
 }
+
+/* المايك */
+.mic-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  min-height: 44px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1.5px var(--rule);
+}
+.bar .mic-button {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+}
+.mic-button svg {
+  width: 24px;
+  height: 24px;
+}
+.mic-button[aria-pressed='true'] {
+  background: var(--green);
+  box-shadow: 0 0 0 2px #fff;
+  color: #fff;
+}
+.mic-badge {
+  position: absolute;
+  z-index: 1;
+  top: 41px;
+  left: calc(50% - 27px);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+}
+.mic-badge svg {
+  width: 12px;
+  height: 12px;
+}
+.seat .mic-badge {
+  top: calc(var(--size) - 24px);
+  left: calc(50% - var(--size) / 2 - 4px);
+  width: 26px;
+  height: 26px;
+}
+.seat .mic-badge svg {
+  width: 16px;
+  height: 16px;
+}
+#screen .face.speaking {
+  box-shadow: 0 0 0 4px var(--coral);
+}
+.listen b {
+  color: var(--green);
+  font-size: 16px;
+}
+.listen[aria-pressed='false'] b {
+  color: var(--bad);
+}
+/* على الموبايلات الضيقة الكود وحده كفاية جنب المايك والشات */
+@media (max-width: 440px) {
+  .code-line .room-code span {
+    display: none;
+  }
+}

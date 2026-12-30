@@ -17,12 +17,13 @@ import {
   watchReactions,
   watchVisibility,
 } from '../../room/room.service.js';
+import { speakers, toggleListening, toggleMic, wakeVoice, watchVoice } from '../../room/voice.service.js';
 import { inTeams } from '../../room/teams.js';
 import { faceActions } from '../face/face.actions.js';
 import { syncEmojiBall } from './emoji-ball.js';
 import { watchTeamDrag } from './team-drag.js';
 import { passwordRequired } from '../../services/password.service.js';
-import { playSound } from '../../services/sound.service.js';
+import { audioContext, playSound } from '../../services/sound.service.js';
 import { face } from '../../shared/avatars.js';
 import { ask } from '../../shared/confirm.js';
 import { escapeHtml, signed } from '../../shared/text.js';
@@ -70,6 +71,14 @@ export const roomActions = {
     } else return roomActions.leaveRoom();
   },
   hearMe: () => playSound('turn'),
+  toggleMic() {
+    toggleMic(audioContext());
+    return NO_RENDER;
+  },
+  toggleListening() {
+    toggleListening();
+    return NO_RENDER;
+  },
   openChat() {
     session.showChat = true;
     session.seenChat = session.view.chat?.at(-1)?.id ?? 0;
@@ -265,6 +274,25 @@ function toast(text, seconds = 6) {
   setTimeout(() => box.remove(), seconds * 1000);
 }
 
+const VOICE_PROBLEMS = {
+  denied: 'المايك مش مسموح. افتح إعدادات الموقع في المتصفح، واسمح بالمايك.',
+  missing: 'مفيش مايك على الجهاز ده.',
+  busy: 'المايك مشغول في مكالمة أو برنامج تاني. اقفله وجرّب تاني.',
+  full: 'المايكات المفتوحة كملت. استنى حد يقفل.',
+};
+function showVoiceProblem(kind, id) {
+  const name = session.view?.players.find((p) => p.id === id)?.name;
+  if (kind !== 'peer') toast(VOICE_PROBLEMS[kind]);
+  else if (name) toast(`مش عارفين نوصّل الصوت بينك وبين ${escapeHtml(name)}. جرّبوا شبكة تانية.`);
+}
+
+// اللي بيتكلم وشه ينوّر، من غير ما الشاشة تترسم
+function showSpeakers() {
+  if (state.screen !== 'room' || !session.view) return;
+  const talking = speakers();
+  for (const el of document.querySelectorAll('[data-voice]')) el.classList.toggle('speaking', talking.has(el.dataset.voice));
+}
+
 // أول ما حد يخرج من اللعبة، الكل يعرف
 function showAway(before) {
   const { view, me } = session;
@@ -397,6 +425,13 @@ export function startRoomSupport() {
   watchTeamDrag();
   watchReactions(showReaction);
   watchVisibility();
+  watchVoice({
+    onChange: () => state.screen === 'room' && render({ scrollToTop: false }),
+    onProblem: showVoiceProblem,
+  });
+  document.addEventListener('click', wakeVoice, { capture: true });
+  document.addEventListener('visibilitychange', wakeVoice);
+  setInterval(showSpeakers, 120);
   setInterval(() => {
     syncEmojiBall();
     const seconds = secondsLeft();

@@ -4,7 +4,7 @@ import { CATEGORIES } from '../core/config.js';
 const UI = [
   ...['back', 'menu', 'close', 'plus', 'edit', 'gear', 'share', 'dice', 'one', 'many'],
   ...['play', 'pause', 'speak', 'sound', 'mute', 'chart', 'minus', 'restart', 'flag', 'exit', 'crown', 'chat'],
-  ...['camera', 'image', 'go', 'open', 'bolt'],
+  ...['camera', 'image', 'go', 'open', 'bolt', 'mic', 'micoff'],
 ];
 const ICONS = [
   ...CATEGORIES.map((c) => `categories/${c.id}`),

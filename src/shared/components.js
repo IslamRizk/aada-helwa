@@ -10,7 +10,10 @@ import { canSpeak } from '../services/speech.service.js';
 import { face } from './avatars.js';
 import { escapeHtml, formatPoints } from './text.js';
 
-export const avatar = (player) => face(player.avatar);
+export const avatar = (player) => face(player.avatar, player.id);
+// مايكه مفتوح
+export const micBadge = (player) =>
+  player.mic ? `<em class="mic-badge" role="img" aria-label="المايك مفتوح">${icon('ui/mic')}</em>` : '';
 
 // style: plain أو dark أو ok أو bad أو warn، ومعاها small لو أصغر. من غيرها الزرار الأساسي
 export const button = (action, label, { data = '', style = '', disabled = false } = {}) =>
@@ -69,7 +72,7 @@ export const strip = (players, active, first = leaders(players.map((p) => p.scor
   <div class="strip">${players
     .map(
       (p, i) =>
-        `<div class="${i === active ? 'on' : ''}${p.online === false ? ' off' : ''}${first[i] ? ' first' : ''}">${first[i] ? crown() : ''}${avatar(p)}${p.away ? '<u class="away">بره</u>' : ''}<span>${escapeHtml(p.name)}</span><b dir="ltr">${p.score}</b></div>`,
+        `<div class="${i === active ? 'on' : ''}${p.online === false ? ' off' : ''}${first[i] ? ' first' : ''}">${first[i] ? crown() : ''}${avatar(p)}${micBadge(p)}${p.away ? '<u class="away">بره</u>' : ''}<span>${escapeHtml(p.name)}</span><b dir="ltr">${p.score}</b></div>`,
     )
     .join('')}</div>`;
 

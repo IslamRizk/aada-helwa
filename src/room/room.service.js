@@ -31,6 +31,7 @@ import {
   unpackView,
 } from './room-game.js';
 import { NO_TEAM } from './teams.js';
+import { stopVoice, syncVoice } from './voice.service.js';
 
 const SESSION_KEY = 'aada-room';
 const SESSION_EXPIRES = 3 * 60 * 60 * 1000;
@@ -161,6 +162,7 @@ function showView(view) {
   if (!before) session.seenChat = view.chat?.at(-1)?.id ?? 0; // اللي اتكتب قبل ما أدخل
   if (session.showChat) session.seenChat = view.chat?.at(-1)?.id ?? 0;
   sharePhotos(view);
+  syncVoice(session.code, profile.id, view.players);
   session.status = 'ready';
   deadline = view.remaining ? Date.now() + view.remaining : 0;
   if (!sameMoment || view.remaining > session.momentLength * 1000)
@@ -477,6 +479,7 @@ export function send(type, data = {}) {
 }
 
 function reset({ remove }) {
+  stopVoice();
   clearInterval(clock);
   link?.close({ remove });
   unsure = false;

@@ -3,6 +3,7 @@
 //   s4f0c91b2a7de  صورة حقيقية حطها اللاعب بنفسه، شوف services/photos.service.js
 // شخصية جديدة؟ صورة في assets/people بالرقم اللي بعده، وزوّد PEOPLE. الترتيب القديم ما يتغيرش
 import { photoUrl } from '../services/photos.service.js';
+import { escapeHtml } from './text.js';
 
 export const PEOPLE = 26;
 export const BACKGROUNDS = ['#f8d99b', '#b5dcc0', '#f3c6ba', '#b9d9e2', '#d8c4de'];
@@ -37,9 +38,10 @@ export const withBackground = (code, background) => person(Math.max(0, personOf(
 export const randomAvatar = () =>
   person(Math.floor(Math.random() * PEOPLE), Math.floor(Math.random() * BACKGROUNDS.length));
 
-export function face(code) {
+// id: اللاعب ده في الأونلاين، عشان وشه ينوّر وهو بيتكلم
+export function face(code, id = '') {
   const clean = cleanAvatar(code);
   const photo = isPhoto(clean);
   const src = photo ? photoUrl(clean.slice(1)) : `assets/people/${clean.slice(1, 3)}.webp`;
-  return `<img class="face" src="${src}" style="background-color:${BACKGROUNDS[backgroundOf(clean)]}" alt="" draggable="false">`;
+  return `<img class="face"${id ? ` data-voice="${escapeHtml(id)}"` : ''} src="${src}" style="background-color:${BACKGROUNDS[backgroundOf(clean)]}" alt="" draggable="false">`;
 }

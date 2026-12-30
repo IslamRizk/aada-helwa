@@ -88,6 +88,9 @@ export function wakeSound() {
   }
 }
 
+// للي محتاج يقيس صوت: voice.service.js
+export const audioContext = () => audio;
+
 // الصوت والاهتزاز مع بعض، والزرار بيقفل الاتنين
 export function playSound(name) {
   if (!state.soundOn) return;

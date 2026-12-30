@@ -20,9 +20,10 @@ function runAction(name, data) {
   if (result !== NO_RENDER) render({ scrollToTop: result !== KEEP_SCROLL });
 }
 
-// دوستين ورا بعض على «كمّلوا» ما يفتحوش سؤال بالغلط. «اخطف» سباق، فمن غير انتظار
+// دوستين ورا بعض على «كمّلوا» ما يفتحوش سؤال بالغلط. «اخطف» سباق، والمايك لازم يستجيب في ساعتها، فمن غير انتظار
+const INSTANT = ['roomSteal', 'toggleMic'];
 const tooSoon = (button) =>
-  Boolean(button.closest('#screen')) && button.dataset.action !== 'roomSteal' && sinceNewView() < TAP_GUARD;
+  Boolean(button.closest('#screen')) && !INSTANT.includes(button.dataset.action) && sinceNewView() < TAP_GUARD;
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]');
