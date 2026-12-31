@@ -28,6 +28,7 @@ let publishing = Promise.resolve();
 const mics = new Map(); // id اللاعب ← { on, session }
 const peers = new Map(); // id اللاعب ← الاتصال بيه
 const failures = new Map(); // id اللاعب ← كام مرة ورا بعض ما وصلناش
+const early = new Map(); // الاتصال ← عناوين وصلت قبله
 const lastHeard = new Map(); // id اللاعب ← آخر مرة صوته طلع
 let onChange = () => {};
 let onProblem = () => {};
@@ -35,7 +36,30 @@ export function watchVoice(callbacks) {
   ({ onChange, onProblem } = callbacks);
 }
 
+// السيرفر الوسيط، لو فيه. لو ما ردش بنكمّل بالاتصال المباشر
+let relay = [];
+let relayReady = null;
+const loadRelay = () =>
+  (relayReady ??= !VOICE.turnUrl
+    ? Promise.resolve()
+    : fetch(VOICE.turnUrl, { signal: AbortSignal.timeout(5000) })
+        .then((response) => (response.ok ? response.json() : Promise.reject(new Error('turn'))))
+        .then((servers) => {
+          relay = Array.isArray(servers) ? servers : [];
+        })
+        .catch(() => {
+          relayReady = null; // نجرّب تاني مع الاتصال الجاي
+        }));
+
 const isOnline = (id) => players.some((p) => p.id === id && p.online);
+// حالة الاتصال بلاعب: '' لو مش محتاجين اتصال لسه
+export function linkOf(id) {
+  if (id === me || !isOnline(id)) return '';
+  const peer = peers.get(id);
+  if (peer?.pc.connectionState === 'connected') return 'on';
+  if (!peer && !voice.on && !mics.get(id)?.on) return '';
+  return mics.has(id) ? ((failures.get(id) ?? 0) >= VOICE.warnAfter ? 'failed' : 'trying') : 'old';
+}
 export const isMicOn = (id) => (id === me ? voice.on : isOnline(id) && Boolean(mics.get(id)?.on));
 
 // ---------- الاتصال بلاعب ----------
@@ -68,13 +92,14 @@ function countFailure(id) {
 
 function makePeer(id, session, call) {
   drop(id);
-  const pc = new RTCPeerConnection({ iceServers: VOICE.iceServers, bundlePolicy: 'max-bundle' });
+  const pc = new RTCPeerConnection({ iceServers: [...VOICE.iceServers, ...relay], bundlePolicy: 'max-bundle' });
   const audio = document.createElement('audio');
   audio.autoplay = true;
   audio.playsInline = true;
   audio.muted = !voice.listening;
   document.body.append(audio);
-  const peer = { id, session, call, pc, audio, sender: null, waiting: [], described: false, connected: false, timer: null };
+  const peer = { id, session, call, pc, audio, sender: null, waiting: early.get(call) ?? [], described: false, connected: false, timer: null };
+  early.delete(call);
   peers.set(id, peer);
 
   pc.ontrack = ({ track: remote }) => {
@@ -91,8 +116,10 @@ function makePeer(id, session, call) {
       clearTimeout(peer.timer);
       peer.connected = true;
       failures.delete(id);
+      audio.play().catch(() => {});
     } else if (connectionState === 'failed') retry(peer, 0);
     else if (connectionState === 'disconnected') retry(peer, VOICE.dropAfter);
+    onChange();
   };
   retry(peer, VOICE.connectWithin);
   return peer;
@@ -184,6 +211,12 @@ async function receiveSignal(message, text) {
   if (!players.some((p) => p.id === message.from)) return;
   if (message.kind === 'offer') return acceptCall(message, text);
   const peer = peers.get(message.from);
+  // الرسايل ما بتوصلش بالترتيب دايمًا: العنوان ممكن يسبق الاتصال نفسه، ومن غيره الشبكتين ما بيوصلوش لبعض
+  if (message.kind === 'ice' && peer?.call !== message.call) {
+    if (early.size > 40) early.clear();
+    early.set(message.call, [...(early.get(message.call) ?? []), JSON.parse(text)]);
+    return;
+  }
   if (!peer || peer.call !== message.call) return;
   if (message.kind === 'answer') {
     if (peer.pc.signalingState !== 'have-local-offer') return;
@@ -245,8 +278,12 @@ export function syncVoice(roomCode, myId, roomPlayers) {
     code = roomCode;
     me = myId;
     mySession = randomId();
-    stopListening = listenVoice(code, receive);
-    publishMic();
+    // الوسيط الأول، عشان أول اتصال يبقى عارفه
+    loadRelay().then(() => {
+      if (code !== roomCode || stopListening) return;
+      stopListening = listenVoice(code, receive);
+      publishMic();
+    });
   }
   for (const id of [...peers.keys()]) if (!players.some((p) => p.id === id)) drop(id);
   connectAll();
@@ -257,8 +294,10 @@ export function stopVoice() {
   const [oldCode, oldMe] = [code, me];
   code = mySession = '';
   stopListening?.();
+  stopListening = null;
+  relayReady = null; // بيانات الوسيط ليها مدة
   for (const id of [...peers.keys()]) drop(id);
-  for (const map of [mics, failures, lastHeard]) map.clear();
+  for (const map of [mics, failures, early, lastHeard]) map.clear();
   voice.on = voice.asking = false;
   releaseMic();
   publishing = publishing.then(() => deleteVoice(oldCode, `m-${oldMe}`));

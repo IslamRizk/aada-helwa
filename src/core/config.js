@@ -157,8 +157,11 @@ export const VOICE = {
   dropAfter: 4000,
   warnAfter: 2, // بعد كام محاولة نقول لهم إنهم مش سامعين بعض
   releaseAfter: 20000, // المايك نفسه بيتساب بعد القفل بكده
-  // STUN بيعرّف الموبايل عنوانه، ومجاني. لو فيه شبكات بتمنع الاتصال المباشر، زوّد هنا سيرفر TURN:
-  // { urls: 'turn:…', username: '…', credential: '…' }
+  // سيرفر وسيط (TURN) للشبكات اللي بتمنع الاتصال المباشر. اللينك بيرجّع قايمة iceServers، زي بتاع metered.ca:
+  // https://<app>.metered.live/api/v1/turn/credentials?apiKey=<key>
+  // فاضي يعني من غير وسيط
+  turnUrl: '',
+  // STUN بيعرّف الموبايل عنوانه، ومجاني
   iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }],
 };
 

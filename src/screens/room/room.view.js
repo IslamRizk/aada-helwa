@@ -6,7 +6,7 @@ import { getCategory } from '../../questions/index.js';
 import { availableCategories } from '../../room/room-game.js';
 import { activeTeams, inTeams, sameTeam, teamQuestions, teamScore, teamsProblem } from '../../room/teams.js';
 import { profile, secondsLeft, session } from '../../room/room.service.js';
-import { isMicOn, voice, voiceAvailable } from '../../room/voice.service.js';
+import { isMicOn, linkOf, voice, voiceAvailable } from '../../room/voice.service.js';
 import { icon } from '../../services/icons.service.js';
 import { isSilent } from '../../services/sound.service.js';
 import { face } from '../../shared/avatars.js';
@@ -155,6 +155,13 @@ const bigMicButton = () =>
         style: `${voice.on ? '' : 'plain '}small`,
       })
     : '';
+// عشان يعرفوا مين مش سامع مين
+const LINKS = {
+  on: 'الصوت واصل',
+  trying: 'الصوت بيوصل…',
+  failed: 'الصوت مش واصل بينكم',
+  old: 'محتاج يفتح اللعبة من جديد',
+};
 const listenRow = () =>
   voiceAvailable()
     ? `<button class="row listen" data-action="toggleListening" aria-pressed="${voice.listening}"><span>اسمع الباقي<small>اقفلها لو قاعدين في نفس الأوضة</small></span><b>${voice.listening ? 'شغال' : 'مقفول'}</b></button>`
@@ -186,7 +193,7 @@ function chatPage() {
 function menuPage() {
   const { view } = session;
   const row = (p, i) => `
-    <div class="row${p.online ? '' : ' off'}">${avatar(p)}<span>${escapeHtml(p.name)}<small${p.away || p.exits > 0 ? ' class="warn"' : ''}>${[isMe(i) && 'إنت', isMicOn(p.id) && 'المايك مفتوح', i === view.host && 'صاحب القعدة', p.away ? 'بره اللعبة' : !p.online && 'فاصل', p.exits > 0 && `خرج ${p.exits === 1 ? 'مرة' : p.exits === 2 ? 'مرتين' : `${p.exits} مرات`}`].filter(Boolean).join('، ')}</small></span>
+    <div class="row${p.online ? '' : ' off'}">${avatar(p)}<span>${escapeHtml(p.name)}<small${p.away || p.exits > 0 ? ' class="warn"' : ''}>${[isMe(i) && 'إنت', isMicOn(p.id) && 'المايك مفتوح', voiceAvailable() && LINKS[linkOf(p.id)], i === view.host && 'صاحب القعدة', p.away ? 'بره اللعبة' : !p.online && 'فاصل', p.exits > 0 && `خرج ${p.exits === 1 ? 'مرة' : p.exits === 2 ? 'مرتين' : `${p.exits} مرات`}`].filter(Boolean).join('، ')}</small></span>
       ${session.isHost && !isMe(i) ? `<button data-action="kickPlayer" data-id="${escapeHtml(p.id)}">خرّج</button>` : ''}</div>`;
   return `
     ${bar('القعدة', { note: `${view.players.length} في القعدة`, sound: true, extra: micButton() })}
